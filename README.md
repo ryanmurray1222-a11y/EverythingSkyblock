@@ -1,20 +1,8 @@
-# Tidekit (Minecraft 26.3, Fabric)
+# Everything Skyblock (Minecraft 26.3, Fabric)
 
-SkyBlock trackers, solvers and helpers.
+`/se` or `/everythingskyblock` opens the menu. Pets: hover in the Pets menu, P = fishing, O = foraging.
 
-Commands: `/tk` (toggle modules), `/tk fishing` (settings; also `best`, `gear`, `sessions`, `reset`,
-`pause`, `debug`, `anypet`), `/tk minions`, `/tk timer <minutes>`.
+To release an update, raise `version` in build.gradle. The popup needs a public repository and a `main` branch.
 
-## Layout
-- `core/` the Module interface and main menu
-- `util/` config, prices, item IDs, screens
-- `features/` trackers and calculators
-- `solvers/`, `helpers/` one file per feature
-
-## Add a feature
-1. Make a class that implements `Module`.
-2. Override what you need (`tick`, `chat`, `hud`, `commands`, `priceIds`).
-3. Add it to the list in `Tidekit.java`.
-
-## Build
-Push to GitHub and download `tidekit-jar` from Actions, or run `gradle build` (JDK 25, Gradle 9.6.0).
+To add a feature, implement `core/Module` (override `pages()` for a menu tab) and add it to the list in
+`EverythingSkyblock.java`.

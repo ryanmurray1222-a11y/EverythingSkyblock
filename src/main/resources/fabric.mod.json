@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "tidekit",
-  "version": "2.0.0",
-  "name": "Tidekit",
+  "id": "everythingskyblock",
+  "version": "3.0.0",
+  "name": "Everything Skyblock",
   "description": "SkyBlock trackers, solvers and helpers. No Hypixel API.",
   "environment": "client",
-  "entrypoints": { "client": ["dev.tidekit.Tidekit"] },
+  "entrypoints": { "client": ["dev.everythingsb.EverythingSkyblock"] },
   "depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
 }
