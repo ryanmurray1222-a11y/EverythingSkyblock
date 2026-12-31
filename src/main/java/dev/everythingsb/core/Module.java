@@ -12,6 +12,8 @@ import java.util.List;
 public interface Module {
     String id();
     String name();
+    /** False if the module menu can't switch it off. */
+    default boolean canDisable() { return true; }
     default void init() {}
     default void tick(Minecraft mc) {}
     default void chat(Component message, boolean overlay) {}

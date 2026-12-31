@@ -2,6 +2,7 @@ package dev.everythingsb;
 
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
+import dev.everythingsb.features.bazaar.BazaarModule;
 import dev.everythingsb.features.fishing.FishingTracker;
 import dev.everythingsb.features.foraging.ForagingTracker;
 import dev.everythingsb.features.minions.MinionModule;
@@ -22,6 +23,7 @@ import java.util.*;
 public class EverythingSkyblock implements ClientModInitializer {
     /** Add new features to this list. */
     private final List<Module> modules = List.of(new FishingTracker(), new ForagingTracker(), new MinionModule(),
+            new BazaarModule(),
             new QuickMathSolver(), new TimerHelper());
 
     private boolean enabled(Module m) { return !Config.INSTANCE.disabled.contains(m.id()); }
@@ -32,7 +34,7 @@ public class EverythingSkyblock implements ClientModInitializer {
         pages.add(new Page("General", ui -> {
             ui.header("Modules");
             for (Module m : modules)
-                ui.toggle(m.name(), enabled(m), () -> { if (!c.disabled.remove(m.id())) c.disabled.add(m.id()); });
+                if (m.canDisable()) ui.toggle(m.name(), enabled(m), () -> { if (!c.disabled.remove(m.id())) c.disabled.add(m.id()); });
             ui.header("Display");
             ui.button("Price source", c.priceMode.name().replace('_', ' '),
                     () -> c.priceMode = Config.PriceMode.values()[(c.priceMode.ordinal() + 1) % 3]);
