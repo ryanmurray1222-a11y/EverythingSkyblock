@@ -6,19 +6,16 @@ import dev.everythingsb.core.*;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
@@ -28,7 +25,7 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class FishingTracker implements Module {
+public class FishingTracker implements Module, Tracker {
     static final Config config = Config.INSTANCE;
     static Session session = new Session();
     static final Pet pet = new Pet("fishing", () -> session.activeMs);
@@ -40,9 +37,11 @@ public class FishingTracker implements Module {
     private static final String[] STAT_KEYS = {"Sea Creature Chance", "Fishing Speed", "Treasure Chance",
             "Double Hook Chance", "Trophy Fish Chance", "Fishing Wisdom"};
 
+    private static final List<String> lastStats = new ArrayList<>();
     private record Drop(String item, long at, int kills) {}
     private final List<Drop> pending = new ArrayList<>();
-    private final List<String> stats = new ArrayList<>();
+    private final List<String> stats = lastStats;
+
     private final Map<Integer, Long> mine = new HashMap<>();   // nametag entity id -> first seen
     private final Set<Integer> seen = new HashSet<>();
     private Map<String, Integer> inventory;
@@ -79,30 +78,27 @@ public class FishingTracker implements Module {
             History.ranking().forEach(ui::note);
             ui.header("Past sessions");
             pastLines().forEach(ui::note);
-        }), new Page("Upgrades", ui -> {
-            var player = Minecraft.getInstance().player;
-            ui.header("Your next fishing upgrades");
-            for (String line : gearLines(player)) {
-                int colon = line.indexOf(':');
-                if (line.startsWith("  ") || colon < 0) { ui.note(line.trim()); continue; }
-                String body = line.substring(colon + 1).trim();
-                boolean upgrade = body.contains("->");
-                ui.card(line.substring(0, colon), upgrade ? "UPGRADE" : "", body.replace("->", ">>"),
-                        upgrade ? Ui.GOLD : Ui.PURPLE, -1);
-            }
+            ui.button("Restore removed items", ">",
+                    () -> config.hidden.removeIf(key -> key.startsWith("fishing:")));
         }));
     }
     @Override public void shutdown() { session.save(); History.save(); }
 
-    @Override
-    public void hud(GuiGraphicsExtractor g, Minecraft mc) {
-        if (config.visible && System.currentTimeMillis() - session.lastActivity < 60_000) draw(g);
+    @Override public String trackerTitle() { return name(); }
+    @Override public Config.HudPos hudPos() { return config.fishingHud; }
+    @Override public boolean showing() {
+        return config.visible && !config.disabled.contains(id())
+                && System.currentTimeMillis() - session.lastActivity < 60_000;
     }
+    @Override public boolean recent() { return System.currentTimeMillis() - session.lastActivity < 300_000 || session.paused; }
+    @Override public boolean paused() { return session.paused; }
+    @Override public void togglePause() { session.paused = !session.paused; }
+    @Override public void resetTracker() { reset(); }
 
     @Override
     public void commands(LiteralArgumentBuilder<FabricClientCommandSource> node) {
         node.executes(c -> { Menu.open("Fishing"); return 1; })
-            .then(ClientCommands.literal("gear").executes(c -> { Menu.open("Upgrades"); return 1; }))
+            .then(ClientCommands.literal("gear").executes(c -> { config.upgradeSkill = "Fishing"; Menu.open("Upgrades"); return 1; }))
             .then(ClientCommands.literal("debug").executes(c -> { debug = !debug; return 1; }))
             .then(ClientCommands.literal("anypet").executes(c -> { pet.clearTarget(); config.save(); return 1; }))
             .then(ClientCommands.literal("reset").executes(c -> { reset(); return 1; }))
@@ -114,7 +110,7 @@ public class FishingTracker implements Module {
         History.load();
         session = Session.load();
         pet.resetRate();
-        pet.registerPicker(InputConstants.KEY_P);
+        pet.registerPicker(Keys.PET_FISHING);
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             if (screen instanceof AbstractContainerScreen<?> container) {
                 ScreenEvents.afterTick(screen).register(sc -> {
@@ -270,13 +266,24 @@ public class FishingTracker implements Module {
         pet.resetRate();
     }
 
-    List<String> gearLines(net.minecraft.client.player.LocalPlayer player) {
+    /** Rod, armor and enchant suggestions, shown on the Upgrades tab. */
+    public static void gearCards(Ui ui) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        ui.header("Your next fishing upgrades");
         double speed = 0;
-        for (String line : stats) {
+        for (String line : lastStats) {
             Matcher m = Pattern.compile("Fishing Speed.*?([\\d,.]+)\\s*$").matcher(line);
             if (m.find()) speed = Pet.number(m.group(1));
         }
-        return Gear.report(player, speed);
+        for (String line : Gear.report(player, speed)) {
+            int colon = line.indexOf(':');
+            if (line.startsWith("  ") || colon < 0) { ui.note(line.trim()); continue; }
+            String body = line.substring(colon + 1).trim();
+            boolean upgrade = body.contains("->");
+            ui.card(line.substring(0, colon), upgrade ? "UPGRADE" : "", body.replace("->", ">>"),
+                    upgrade ? Ui.GOLD : Ui.PURPLE, -1);
+        }
     }
 
     static List<String> pastLines() {
@@ -360,10 +367,9 @@ public class FishingTracker implements Module {
         }
     }
 
-    List<String> lines() {
+    private List<String> lines() {
         var mode = config.priceMode;
         double bait = Session.baitCost(session.baitUsed);
-        double profit = session.value(mode) - bait;
         List<String> out = new ArrayList<>();
         out.add("§b§lFishing Tracker §7" + (session.paused ? "(paused)" : session.active() ? "" : "(idle)"));
         long s = session.activeMs / 1000;
@@ -373,8 +379,6 @@ public class FishingTracker implements Module {
         out.add("Fishing XP/h: §a" + fmt(session.perHour(session.skillXp)));
         out.add((pet.name == null ? "Pet" : pet.name) + " to 100: §a" + pet.eta());
         out.add("Last RNG: §d" + config.lastRng);
-        out.add("Profit: §6" + fmt(profit) + " §7(" + fmt(session.perHour(profit)) + "/h)");
-        if (bait > 0) out.add("Bait cost: §c-" + fmt(bait));
         out.add("§7Prices: " + mode.name().replace('_', ' ').toLowerCase());
         long missing = session.unpriced(mode);
         if (missing > 0) out.add("§7" + missing + " item(s) without a price yet");
@@ -391,16 +395,24 @@ public class FishingTracker implements Module {
         return out;
     }
 
-    void draw(GuiGraphicsExtractor g) {
-        var font = Minecraft.getInstance().font;
-        List<String> lines = lines();
-        int width = lines.stream().mapToInt(font::width).max().orElse(0);
-        g.pose().pushMatrix();
-        g.pose().translate(config.fishingHud.x, config.fishingHud.y);
-        g.pose().scale(config.fishingHud.scale, config.fishingHud.scale);
-        g.fill(-3, -3, width + 3, lines.size() * 10 + 1, 0x90000000);
-        for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), 0, i * 10, 0xFFFFFFFF, true);
-        g.pose().popMatrix();
+    @Override
+    public List<Row> rows() {
+        var mode = config.priceMode;
+        List<Row> rows = new ArrayList<>();
+        lines().forEach(line -> rows.add(new Row(line)));
+        session.drops.forEach((id, n) -> rows.add(new Row(
+                "§7" + Fmt.item(id) + ": §f" + fmt(n) + " §6" + fmt(Math.max(0, Prices.get(id, mode)) * n),
+                () -> {
+                    session.drops.remove(id);
+                    config.hidden.add("fishing:" + id);
+                    config.save();
+                    session.save();
+                })));
+        double bait = Session.baitCost(session.baitUsed), profit = session.value(mode) - bait;
+        if (session.coins > 0) rows.add(new Row("§7coins caught: §6" + fmt(session.coins)));
+        if (bait > 0) rows.add(new Row("Bait cost: §c-" + fmt(bait)));
+        rows.add(new Row("Profit: §6" + fmt(profit) + " §7(" + fmt(session.perHour(profit)) + "/h)"));
+        return rows;
     }
 
     private static String fmt(double v) {

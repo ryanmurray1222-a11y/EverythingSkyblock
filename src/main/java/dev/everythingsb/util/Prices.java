@@ -36,7 +36,7 @@ public final class Prices {
             Price p = CACHE.get(id);
             if (p == null || now - p.at > 300_000) {
                 busy = true;
-                nextRequest = now + 2500;
+                nextRequest = now + 1500;
                 fetch(id);
                 return;
             }

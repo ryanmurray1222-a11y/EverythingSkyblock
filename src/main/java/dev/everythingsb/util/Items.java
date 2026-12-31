@@ -30,6 +30,12 @@ public final class Items {
     }
 
     public static String idFor(String name) {
-        return IDS.getOrDefault(name, name.toUpperCase().replace("'", "").replace(' ', '_'));
+        String plain = name.replaceAll("^[^A-Za-z0-9\\[]+", "").trim();
+        if (IDS.containsKey(plain)) return IDS.get(plain);
+        String id = plain.toUpperCase().replace("'", "").replace(' ', '_');
+        if (id.endsWith("_GEMSTONE")) return id.replace("_GEMSTONE", "_GEM");
+        if (id.endsWith("_GOBLIN_EGG")) return "GOBLIN_EGG_" + id.replace("_GOBLIN_EGG", "").replace("ENCHANTED_", "");
+        if (id.equals("LAPIS_LAZULI")) return "INK_SACK:4";
+        return id;
     }
 }

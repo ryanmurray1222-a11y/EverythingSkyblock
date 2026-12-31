@@ -1,6 +1,10 @@
 # Everything Skyblock (Minecraft 26.3, Fabric)
 
-`/se` or `/everythingskyblock` opens the menu. Pets: hover in the Pets menu, P = fishing, O = foraging.
+`/se` or `/everythingskyblock` opens the menu. Pets: hover in the Pets menu, P = fishing, O = foraging, I = mining.
+
+`/se gui` moves and resizes trackers (drag, then scroll to resize). Keys are under Options > Controls > Key Binds.
+Open your inventory to pause, reset, or click an item off a tracker. Upgrade lists are in
+`src/main/resources/upgrades.txt`, corpse loot tables in `corpses.txt`.
 
 To release an update, raise `version` in build.gradle. The popup needs a public repository and a `main` branch.
 

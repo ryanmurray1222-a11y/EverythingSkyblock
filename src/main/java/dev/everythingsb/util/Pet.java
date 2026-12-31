@@ -31,7 +31,7 @@ public final class Pet {
     }
 
     /** Hover a pet in the Pets menu and press the key to track it. */
-    public void registerPicker(int keyCode) {
+    public void registerPicker(net.minecraft.client.KeyMapping mapping) {
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             hovered = stack;
             lore = lines.stream().map(l -> l.getString().replaceAll("§.", "")).toList();
@@ -40,7 +40,7 @@ public final class Pet {
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             if (!screen.getTitle().getString().contains("Pets")) return;
             ScreenKeyboardEvents.afterKeyPress(screen).register((sc, event) -> {
-                if (event.key() != keyCode || System.currentTimeMillis() - hoveredAt > 500) return;
+                if (!mapping.matches(event) || System.currentTimeMillis() - hoveredAt > 500) return;
                 if (select(hovered.getHoverName().getString().replaceAll("§.", ""), lore))
                     mc.player.sendSystemMessage(Component.literal("[SE] " + key + " now tracks " + target()));
             });

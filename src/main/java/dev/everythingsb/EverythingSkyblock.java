@@ -3,6 +3,9 @@ package dev.everythingsb;
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
 import dev.everythingsb.features.bazaar.BazaarModule;
+import dev.everythingsb.features.calc.CalculatorModule;
+import dev.everythingsb.features.mining.MiningTracker;
+import dev.everythingsb.features.upgrades.UpgradeModule;
 import dev.everythingsb.features.fishing.FishingTracker;
 import dev.everythingsb.features.foraging.ForagingTracker;
 import dev.everythingsb.features.minions.MinionModule;
@@ -18,13 +21,22 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import java.util.*;
 
 public class EverythingSkyblock implements ClientModInitializer {
+    private final MiningTracker mining = new MiningTracker();
+
     /** Add new features to this list. */
-    private final List<Module> modules = List.of(new FishingTracker(), new ForagingTracker(), new MinionModule(),
-            new BazaarModule(),
+    private final List<Module> modules = List.of(new FishingTracker(), new ForagingTracker(), mining,
+            new CalculatorModule(mining), new UpgradeModule(), new MinionModule(), new BazaarModule(),
             new QuickMathSolver(), new TimerHelper());
+
+    private final List<Tracker> trackers = modules.stream()
+            .filter(m -> m instanceof Tracker).map(m -> (Tracker) m).toList();
 
     private boolean enabled(Module m) { return !Config.INSTANCE.disabled.contains(m.id()); }
 
@@ -38,14 +50,43 @@ public class EverythingSkyblock implements ClientModInitializer {
             ui.header("Display");
             ui.button("Price source", c.priceMode.name().replace('_', ' '),
                     () -> c.priceMode = Config.PriceMode.values()[(c.priceMode.ordinal() + 1) % 3]);
-            ui.button("Move and resize trackers", ">", () -> Screens.open(HudEditScreen::new));
+            ui.button("Move and resize trackers", ">", () -> editHud());
         }));
         modules.forEach(m -> pages.addAll(m.pages()));
         return new MenuScreen(pages, start);
     }
 
+    private List<Tracker> enabledTrackers() {
+        return trackers.stream().filter(t -> enabled((Module) t)).toList();
+    }
+
+    private void editHud() { Screens.open(() -> new HudEditScreen(enabledTrackers())); }
+
+    private void keys() {
+        while (Keys.MENU.consumeClick()) Menu.open("General");
+        while (Keys.EDIT_GUI.consumeClick()) editHud();
+        while (Keys.PAUSE.consumeClick()) enabledTrackers().stream().filter(Tracker::recent).forEach(Tracker::togglePause);
+        while (Keys.RESET.consumeClick()) enabledTrackers().stream().filter(Tracker::recent).forEach(Tracker::resetTracker);
+    }
+
+    /** In the inventory, trackers get pause and reset buttons and items can be clicked away. */
+    private void inventoryControls() {
+        ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            if (!(screen instanceof InventoryScreen)) return;
+            List<Hud.Hit> hits = new ArrayList<>();
+            ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> {
+                hits.clear();
+                for (Tracker t : enabledTrackers())
+                    if (t.recent()) Hud.draw(g, mc.font, t, true, mouseX, mouseY, hits);
+            });
+            ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !Hud.click(hits, event.x(), event.y()));
+        });
+    }
+
     @Override
     public void onInitializeClient() {
+        Keys.init();
+        inventoryControls();
         modules.forEach(Module::init);
         Menu.opener = page -> Screens.open(() -> menu(page));
         UpdateChecker.check();
@@ -54,6 +95,7 @@ public class EverythingSkyblock implements ClientModInitializer {
             Screens.tick(mc);
             if (mc.player == null || mc.level == null) return;
             UpdateChecker.tick(mc);
+            keys();
             Set<String> prices = new LinkedHashSet<>();
             for (Module m : modules) {
                 if (!enabled(m)) continue;
@@ -68,8 +110,11 @@ public class EverythingSkyblock implements ClientModInitializer {
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("everythingskyblock", "hud"), (g, delta) -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player != null && !(mc.gui.screen() instanceof HudEditScreen))
-                modules.stream().filter(this::enabled).forEach(m -> m.hud(g, mc));
+            // hidden while any menu is open (chat stays); the inventory draws its own copy
+            if (mc.player == null || !(mc.gui.screen() == null || mc.gui.screen() instanceof ChatScreen)) return;
+            for (Tracker t : enabledTrackers())
+                if (t.showing()) Hud.draw(g, mc.font, t, false, 0, 0, new ArrayList<>());
+            modules.stream().filter(this::enabled).forEach(m -> m.hud(g, mc));
         });
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> {
@@ -80,6 +125,7 @@ public class EverythingSkyblock implements ClientModInitializer {
                     m.commands(node);
                     root.then(node);
                 }
+                root.then(ClientCommands.literal("gui").executes(c -> { editHud(); return 1; }));
                 dispatcher.register(root);
             }
         });

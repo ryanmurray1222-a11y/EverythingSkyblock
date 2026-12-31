@@ -39,11 +39,11 @@ public class MenuScreen extends Screen {
         for (Page p : pages) {
             boolean on = p.title().equals(current);
             if (on) shown = p;
-            g.fill(left + 8, tabY, left + 98, tabY + 18, on ? 0xFF2D3A4F : 0xFF1F2937);
-            if (on) g.fill(left + 8, tabY, left + 10, tabY + 18, Ui.ACCENT);
-            g.text(font, p.title(), left + 16, tabY + 5, on ? 0xFFFFFFFF : 0xFFA0AEC0, false);
-            hits.add(new Ui.Hit(left + 8, tabY, 90, 18, () -> { current = p.title(); scroll = 0; }));
-            tabY += 21;
+            g.fill(left + 8, tabY, left + 98, tabY + 16, on ? 0xFF2D3A4F : 0xFF1F2937);
+            if (on) g.fill(left + 8, tabY, left + 10, tabY + 16, Ui.ACCENT);
+            g.text(font, p.title(), left + 16, tabY + 4, on ? 0xFFFFFFFF : 0xFFA0AEC0, false);
+            hits.add(new Ui.Hit(left + 8, tabY, 90, 16, () -> { current = p.title(); scroll = 0; }));
+            tabY += 18;
         }
 
         int cx = left + 108, cy = top + 28, cw = pw - 118, bottom = top + ph - 8;

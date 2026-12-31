@@ -5,41 +5,73 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import java.util.*;
 
-/** Left-drag moves the fishing tracker, right-drag the foraging one. Scroll resizes the last one dragged. */
+/** Drag a tracker to move it, scroll over it to resize it. */
 public class HudEditScreen extends Screen {
-    private Config.HudPos selected = Config.INSTANCE.fishingHud;
+    private final List<Tracker> trackers;
+    private final Map<Tracker, Hud.Box> boxes = new HashMap<>();
+    private Tracker selected;
+    private double grabX, grabY;
 
-    public HudEditScreen() { super(Component.literal("Move trackers")); }
+    public HudEditScreen(List<Tracker> trackers) {
+        super(Component.literal("Edit trackers"));
+        this.trackers = trackers;
+    }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        g.text(font, "Left-drag: fishing. Right-drag: foraging. Scroll: resize. Esc: done.", 10, height - 16, 0xFFFFFFFF, true);
-        box(g, Config.INSTANCE.fishingHud, "Fishing Tracker");
-        box(g, Config.INSTANCE.foragingHud, "Foraging Tracker");
+        g.text(font, "Drag to move. Scroll to resize. Esc to save.", 10, height - 16, 0xFFFFFFFF, true);
+        for (Tracker t : trackers) boxes.put(t, Hud.draw(g, font, t, false, mouseX, mouseY, new ArrayList<>()));
     }
 
-    private void box(GuiGraphicsExtractor g, Config.HudPos p, String name) {
-        g.pose().pushMatrix();
-        g.pose().translate(p.x, p.y);
-        g.pose().scale(p.scale, p.scale);
-        g.fill(-3, -3, 120, 60, 0x90000000);
-        g.text(font, name, 0, 0, Ui.ACCENT, true);
-        g.pose().popMatrix();
+    @Override
+    protected void init() {
+        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Reset positions"), b -> {
+            int x = 6;
+            for (Tracker t : trackers) {
+                var p = t.hudPos();
+                p.x = x;
+                p.y = 40;
+                p.scale = 1;
+                x += 160;
+            }
+        }).bounds(width / 2 - 60, height - 44, 120, 20).build());
+    }
+
+    private Tracker at(double x, double y) {
+        for (Tracker t : trackers.reversed()) {
+            var p = t.hudPos();
+            var box = boxes.get(t);
+            if (box != null && x >= p.x - 3 && y >= p.y - 3
+                    && x <= p.x + box.width() * p.scale + 3 && y <= p.y + box.height() * p.scale + 3) return t;
+        }
+        return null;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        selected = at(event.x(), event.y());
+        if (selected == null) return super.mouseClicked(event, doubleClick);
+        grabX = event.x() - selected.hudPos().x;
+        grabY = event.y() - selected.hudPos().y;
+        return true;
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        selected = event.button() == 1 ? Config.INSTANCE.foragingHud : Config.INSTANCE.fishingHud;
-        selected.x = Math.clamp((int) event.x(), 3, width - 20);
-        selected.y = Math.clamp((int) event.y(), 3, height - 20);
+        if (selected == null) return super.mouseDragged(event, dx, dy);
+        var p = selected.hudPos();
+        p.x = Math.clamp((int) (event.x() - grabX), 0, width - 20);
+        p.y = Math.clamp((int) (event.y() - grabY), 0, height - 20);
         return true;
     }
 
     @Override
     public boolean mouseScrolled(double x, double y, double sx, double sy) {
-        selected.scale = Math.clamp(selected.scale + (float) sy * 0.1f, 0.5f, 2.5f);
+        Tracker t = at(x, y);
+        if (t != null) t.hudPos().scale = Math.clamp(t.hudPos().scale + (float) sy * 0.1f, 0.5f, 2.5f);
         return true;
     }
 

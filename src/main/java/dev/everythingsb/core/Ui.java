@@ -48,6 +48,16 @@ public final class Ui {
         g.fill(x, y - 23, x + 2, y - 3, on ? GREEN : 0xFF718096);
     }
 
+    /** A small clickable checklist line. */
+    public void check(String label, boolean done, Runnable action) {
+        boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 13;
+        if (over) g.fill(x, y, x + w, y + 13, 0xFF2D3A4F);
+        g.fill(x + 3, y + 2, x + 11, y + 10, done ? GREEN : 0xFF374151);
+        g.text(font, label, x + 16, y + 2, done ? 0xFF718096 : 0xFFFFFFFF, false);
+        hits.add(new Hit(x, y, w, 13, action));
+        y += 14;
+    }
+
     /** A card with a coloured edge. bar is 0..1, or negative for none. */
     public void card(String title, String right, String body, int accent, float bar) {
         List<String> lines = wrap(body, w - 16);

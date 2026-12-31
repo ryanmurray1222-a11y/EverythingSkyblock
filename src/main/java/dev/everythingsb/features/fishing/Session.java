@@ -22,7 +22,7 @@ final class Session {
 
     boolean active() { return !paused && System.currentTimeMillis() - lastActivity < 90_000; }
 
-    void add(String id, long n) { if (!paused) { drops.merge(id, n, Long::sum); History.add(id, n); } }
+    void add(String id, long n) { if (!paused && !Config.INSTANCE.hidden.contains("fishing:" + id)) { drops.merge(id, n, Long::sum); History.add(id, n); } }
 
     double hours() { return activeMs / 3_600_000.0; }
 
