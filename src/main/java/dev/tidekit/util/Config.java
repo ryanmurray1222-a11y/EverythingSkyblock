@@ -1,0 +1,58 @@
+package dev.tidekit.util;
+
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public class Config {
+    public enum PriceMode { INSTA_SELL, SELL_OFFER, NPC }
+
+    public int x = 6, y = 40;
+    public float scale = 1.0f;
+    public boolean visible = true, showStats = true, showUpgrade = true;
+    public PriceMode priceMode = PriceMode.INSTA_SELL;
+    public int killsSinceRng = 0;
+    public String petTarget = "";
+    public java.util.Set<String> disabled = new java.util.HashSet<>();
+    public java.util.Set<String> accessories = new java.util.HashSet<>(), ownedPets = new java.util.HashSet<>();
+    /** SkyBlock item ID of the bait you're using, or NONE. */
+    public String bait = "NONE";
+    /** Lower this if enchants or perks often save your bait. */
+    public double baitUsePercent = 100;
+    public java.util.List<String> rareCreatures = new java.util.ArrayList<>(java.util.List.of(
+            "Great White Shark", "Water Hydra", "The Loch Emperor", "Phantom Fisher", "Grim Reaper",
+            "Yeti", "Reindrake", "Abyssal Miner", "Thunder", "Lord Jawbus", "Plhlegblast", "Ragnarok"));
+    public java.util.Map<String, Rare> rares = new java.util.LinkedHashMap<>();
+    public static class Rare { public int count; public long lastAt; public int killsAt; }
+    public java.util.List<String> pastSessions = new java.util.ArrayList<>();
+    public int petLevel = 0;
+    public double rngMinimum = 1_000_000;
+    /** For drops the price lookup can't find: "Item Name": coins */
+    public java.util.Map<String, Double> rngValues = new java.util.HashMap<>();
+    public String lastRng = "none";
+    public String magicRegex = "^[^:]*Magic Find.*";
+    /** Unused since 1.1.0. Chat lines that reset "kills since RNG". Add "RARE DROP!" here if you want it to count. */
+    public String rngRegex = "^\\s*(VERY RARE DROP!|CRAZY RARE DROP!|INSANE DROP!|PRAY TO RNGESUS DROP!|.{0,3}OUTSTANDING CATCH!).*";
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("fishprofit.json");
+
+    public static final Config INSTANCE = load();
+
+    private static Config load() {
+        try {
+            if (Files.exists(FILE)) return GSON.fromJson(Files.readString(FILE), Config.class);
+        } catch (Exception e) {
+            System.err.println("[fishprofit] bad config, using defaults: " + e);
+        }
+        return new Config();
+    }
+
+    public void save() {
+        try { Files.writeString(FILE, GSON.toJson(this)); }
+        catch (Exception e) { System.err.println("[fishprofit] save failed: " + e); }
+    }
+}
