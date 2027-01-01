@@ -3,7 +3,6 @@ package binscout;
 import binscout.core.Config;
 import binscout.core.Flips;
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +12,6 @@ import java.util.function.Supplier;
 
 final class LiveFlips implements Runnable {
    private static final long CYCLE = 60000L;
-   private static final long FULL_SCAN = 1800000L;
    private static final long CRAFTS = 300000L;
    private static final int LOOKUPS = 12;
    private static final int MAX_ALERTS = 3;
@@ -25,8 +23,7 @@ final class LiveFlips implements Runnable {
    private final Supplier<Config> config;
    private final Consumer<Flips.BinFlip> alert;
    private final Set<String> alerted = new HashSet();
-   private Map<String, Flips.Listing> listings = new HashMap();
-   private long lastFull;
+   private Map<String, Flips.Listing> listings = Map.of();
    private long lastCrafts;
 
    private LiveFlips(Supplier<Config> config, Consumer<Flips.BinFlip> alert) {
@@ -87,12 +84,7 @@ final class LiveFlips implements Runnable {
 
    private void update(Config settings) throws IOException, InterruptedException {
       long now = System.currentTimeMillis();
-      if (now - this.lastFull > 1800000L) {
-         this.listings = Prices.scan();
-         this.lastFull = now;
-      } else {
-         Prices.refresh(this.listings);
-      }
+      this.listings = Prices.listings();
 
       List<Flips.BinFlip> found = Prices.evaluate(this.listings.values(), settings, 12);
       flips = found;

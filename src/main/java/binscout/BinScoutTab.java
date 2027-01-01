@@ -41,6 +41,12 @@ public final class BinScoutTab implements Tab {
 
       page.heading("Auction flips");
       page.toggle("Auction House table", "Show the flip table beside the Auction House menu.", () -> c.panel, () -> c.panel = !c.panel);
+      page.toggle(
+         "SkyCofl for missing averages",
+         "Data from sky.coflnet.com, only for items this mod hasn't seen enough sales of yet.",
+         () -> c.useSkyCofl,
+         () -> c.useSkyCofl = !c.useSkyCofl
+      );
       page.toggle("Chat alerts", "Send a chat message when a good flip appears.", () -> c.alerts, () -> c.alerts = !c.alerts);
       page.number("Min profit", "Hide flips that make less than this.", Numbers.write(c.minProfit), 0.0, ANY, v -> c.minProfit = v);
       page.number("Alert profit", "The smallest profit worth a chat message.", Numbers.write(c.alertProfit), 0.0, ANY, v -> c.alertProfit = v);

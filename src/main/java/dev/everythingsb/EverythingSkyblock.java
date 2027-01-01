@@ -98,8 +98,11 @@ public class EverythingSkyblock implements ClientModInitializer {
                 if (m.canDisable()) ui.toggle(m.name(), enabled(m), () -> { if (!c.disabled.remove(m.id())) c.disabled.add(m.id()); });
             ui.header("Display");
             ui.button("Price source", c.priceMode.label, c::nextPriceMode);
+            ui.toggle("Auction house prices", c.auctionScan, () -> c.auctionScan = !c.auctionScan);
+            ui.note("Downloads the auction list from Hypixel while you're on SkyBlock. Turn it off on a slow or limited connection. Right now: " + binscout.AuctionData.status() + ".");
             ui.slider("Background opacity, every menu", c.trackerOpacity, v -> c.trackerOpacity = v);
             ui.button("Move and resize trackers", ">", () -> editHud());
+            ui.note("Not affiliated with or endorsed by Hypixel, Mojang or Microsoft.");
         }));
         modules.forEach(m -> pages.addAll(m.pages()));
         return new MenuScreen(pages, start);
@@ -153,13 +156,10 @@ public class EverythingSkyblock implements ClientModInitializer {
             if (ticks % 20 == 0) readProfile(mc);
             Market.tick();
             keys();
-            Set<String> prices = new LinkedHashSet<>();
             for (Module m : modules) {
                 if (!enabled(m)) continue;
                 m.tick(mc);
-                prices.addAll(m.priceIds());
             }
-            Prices.tick(prices);
         });
 
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
@@ -196,6 +196,7 @@ public class EverythingSkyblock implements ClientModInitializer {
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
             modules.forEach(Module::shutdown);
+            binscout.AuctionData.save();
             Config.INSTANCE.save();
         });
     }

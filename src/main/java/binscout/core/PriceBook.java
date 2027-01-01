@@ -20,7 +20,7 @@ public record PriceBook(Bazaar bazaar, Map<String, Double> market) {
       return market;
    }
 
-   double price(String id) {
+   public double price(String id) {
       if (id.equals("SKYBLOCK_COIN")) {
          return 1.0;
       }

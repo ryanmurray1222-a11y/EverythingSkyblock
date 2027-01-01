@@ -115,6 +115,8 @@ public class Config {
     }
     /** Tracker background, 0 (none) to 100 (solid). */
     public int trackerOpacity = 100;
+    /** Download the auction list while on SkyBlock. Off means no auction prices. */
+    public boolean auctionScan = true;
     public boolean slayerLines = true;
     /** Smallest drop value worth a chat message. */
     public double dropMinimum = 0;

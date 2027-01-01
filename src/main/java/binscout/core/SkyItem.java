@@ -3,6 +3,7 @@ package binscout.core;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -71,6 +72,42 @@ public record SkyItem(String tag, String rarity, String filter, JsonObject data)
 
    SkyItem light() {
       return new SkyItem(this.tag, this.rarity, this.filter, NO_DATA);
+   }
+
+   private static final Set<String> UPGRADES = Set.of(
+      "enchantments", "modifier", "rarity_upgrades", "hot_potato_count", "gems", "upgrade_level", "dungeon_item_level", "ability_scroll",
+      "art_of_war_count", "artOfPeaceApplied", "talisman_enrichment", "skin", "dye_item", "runes", "ethermerge", "tuned_transmission",
+      "drill_part_engine", "drill_part_fuel_tank", "drill_part_upgrade_module", "power_ability_scroll", "gemstone_slots", "wood_singularity_count"
+   );
+   private static final List<String> RARITIES = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
+
+   /** "clean" without upgrades, "new" for a level 1 pet, "max" for a maxed pet, or "" for anything in between. */
+   public String kind() {
+      if (!this.isPet()) {
+         if (this.isRune()) {
+            return "clean";
+         }
+         return this.data.keySet().stream().anyMatch(UPGRADES::contains) ? "" : "clean";
+      }
+      double xp = number(this.pet(), "exp"), full = Valuer.fullXp(this.tag.substring(4), this.rarity);
+      return full > 0.0 && xp >= full ? "max" : xp < 660.0 ? "new" : "";
+   }
+
+   /** What this is called in price lists: IDs as they are, pets like SCATHA;4 and SCATHA;4+100, books also like SMITE;7. */
+   public List<String> listNames(String kind) {
+      if (this.isPet()) {
+         int rarity = RARITIES.indexOf(this.rarity);
+         String type = this.tag.substring(4), name = type + ";" + rarity;
+         if (rarity < 0) {
+            return List.of();
+         }
+         return kind.equals("max") ? List.of(name, name + "+" + (type.matches("(GOLDEN|JADE|ROSE)_DRAGON") ? 200 : 100)) : List.of(name);
+      }
+      if (this.tag.equals("ENCHANTED_BOOK") || this.tag.equals("POTION") || this.isRune()) {
+         return List.of();
+      }
+      int cut = this.tag.lastIndexOf('_');
+      return this.tag.startsWith("ENCHANTMENT_") && cut > 12 ? List.of(this.tag, this.tag.substring(12, cut) + ";" + this.tag.substring(cut + 1)) : List.of(this.tag);
    }
 
    public boolean isRune() {

@@ -2,13 +2,6 @@ package dev.everythingsb.features.minions;
 
 import dev.everythingsb.util.*;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -43,9 +36,7 @@ final class Minions {
         new Upgrade("Minion Expander", 5, false),
         new Upgrade("Diamond Spreading", 0, true));
 
-    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
-    private static final Map<String, double[]> MEDIAN = new ConcurrentHashMap<>(); // {instant sell, sell offer, fetched at}
-    private static volatile boolean busy;
+    private static final Map<String, double[]> MEDIAN = new ConcurrentHashMap<>(); // {instant sell, sell offer}
     private static long next;
 
     static Set<String> ids() {
@@ -58,44 +49,12 @@ final class Minions {
     }
 
     static void tick() {
-        long now = System.currentTimeMillis();
-        if (busy || now < next) return;
+        if (System.currentTimeMillis() < next) return;
+        next = System.currentTimeMillis() + 60_000;
         for (String id : ids()) {
-            double[] m = MEDIAN.get(id);
-            if (m != null && now - m[2] < 3_600_000) continue;
-            busy = true;
-            next = now + 1500;
-            HttpRequest req = HttpRequest.newBuilder(URI.create("https://sky.coflnet.com/api/bazaar/" + id + "/history/week"))
-                    .header("User-Agent", "tidekit/2.0").timeout(Duration.ofSeconds(15)).build();
-            HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((r, err) -> {
-                double sell = 0, buy = 0;
-                try {
-                    if (err == null && r.statusCode() == 200) {
-                        List<Double> sells = new ArrayList<>(), buys = new ArrayList<>();
-                        for (JsonElement el : JsonParser.parseString(r.body()).getAsJsonArray()) {
-                            var o = el.getAsJsonObject();
-                            if (o.has("sell")) sells.add(o.get("sell").getAsDouble());
-                            if (o.has("buy")) buys.add(o.get("buy").getAsDouble());
-                        }
-                        sell = median(sells);
-                        buy = median(buys);
-                    }
-                } catch (Exception e) {
-                    System.err.println("[fishprofit] history " + id + ": " + e);
-                }
-                // failures retry after about five minutes
-                long at = sell > 0 || buy > 0 ? System.currentTimeMillis() : System.currentTimeMillis() - 3_300_000;
-                MEDIAN.put(id, new double[] {sell, buy, at});
-                busy = false;
-            });
-            return;
+            double[] m = BazaarLog.median(id);
+            if (m != null) MEDIAN.put(id, m);
         }
-    }
-
-    private static double median(List<Double> list) {
-        if (list.isEmpty()) return 0;
-        Collections.sort(list);
-        return list.get(list.size() / 2);
     }
 
     /** Current price, capped at 125% of the weekly median. 0 if not on the bazaar or unknown. */

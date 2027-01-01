@@ -1,9 +1,7 @@
 package binscout.core;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -15,38 +13,6 @@ public final class Flips {
    private static final int MIN_LISTINGS = 4;
 
    private Flips() {
-   }
-
-   public static Double lowAverage(JsonArray history, long now) {
-      long window = 21600000L;
-      Map<Long, List<Double>> windows = new HashMap();
-      List<Double> all = new ArrayList();
-
-      for (JsonElement element : history) {
-         JsonObject hour = element.getAsJsonObject();
-         String text = SkyItem.string(hour, "time");
-         long time = Instant.parse(text.endsWith("Z") ? text : text + "Z").toEpochMilli();
-         double min = SkyItem.number(hour, "min");
-         if (!(min <= 0.0) && time > now - 12L * window) {
-            ((List)windows.computeIfAbsent((now - time) / window, k -> new ArrayList())).add(min);
-            all.add(min);
-         }
-      }
-
-      if (all.isEmpty()) {
-         return null;
-      }
-
-      all.sort(null);
-      double normal = (Double)all.get((all.size() - 1) / 2);
-      return windows.values()
-         .stream()
-         .mapToDouble(
-            prices -> prices.stream().mapToDouble(Double::doubleValue).filter(price -> price >= normal / 2.0 && price <= normal * 2.0).min().orElse(0.0)
-         )
-         .filter(low -> low > 0.0)
-         .average()
-         .orElse(normal);
    }
 
    public static Double basePrice(Flips.Asking asking, Double average) {
@@ -67,12 +33,10 @@ public final class Flips {
             && !(SkyItem.number(auction, "highest_bid_amount") > 0.0)
             && !(SkyItem.number(auction, "end") <= now)) {
             try {
-               JsonElement bytes = auction.get("item_bytes");
-               String encoded = bytes.isJsonObject() ? SkyItem.string(bytes.getAsJsonObject(), "data") : bytes.getAsString();
-               JsonObject stack = NbtJson.decode(encoded).getAsJsonArray("i").get(0).getAsJsonObject();
-               SkyItem item = SkyItem.of(SkyItem.object(SkyItem.object(stack, "tag"), "ExtraAttributes"));
+               JsonObject stack = stack(auction);
+               SkyItem item = item(stack);
                double price = SkyItem.number(auction, "starting_bid");
-               if (item != null && item.hasAuctionPrice() && !(price <= 0.0)) {
+               if (item != null && !(price <= 0.0)) {
                   listings.add(
                      new Flips.Listing(
                         SkyItem.string(auction, "uuid"),
@@ -80,7 +44,9 @@ public final class Flips {
                         item.light(),
                         price,
                         Math.max(1, SkyItem.integer(stack, "Count")),
-                        (long)SkyItem.number(auction, "end")
+                        (long)SkyItem.number(auction, "end"),
+                        item.kind(),
+                        item.hasAuctionPrice()
                      )
                   );
                }
@@ -92,11 +58,54 @@ public final class Flips {
       return listings;
    }
 
+   private static JsonObject stack(JsonObject auction) throws Exception {
+      JsonElement bytes = auction.get("item_bytes");
+      String encoded = bytes.isJsonObject() ? SkyItem.string(bytes.getAsJsonObject(), "data") : bytes.getAsString();
+      return NbtJson.decode(encoded).getAsJsonArray("i").get(0).getAsJsonObject();
+   }
+
+   private static SkyItem item(JsonObject stack) {
+      return SkyItem.of(SkyItem.object(SkyItem.object(stack, "tag"), "ExtraAttributes"));
+   }
+
+   /** Adds BIN sales from Hypixel's recently ended auctions. Bids aren't counted, because they often end far off the usual price. */
+   public static void record(JsonObject ended, java.util.Set<String> seen, SaleLog log, long now) {
+      for (JsonElement element : ended.getAsJsonArray("auctions")) {
+         JsonObject auction = element.getAsJsonObject();
+         double price = SkyItem.number(auction, "price");
+         if (!seen.add(SkyItem.string(auction, "auction_id")) || SkyItem.number(auction, "bin") == 0.0 || price <= 0.0) {
+            continue;
+         }
+
+         try {
+            JsonObject stack = stack(auction);
+            SkyItem item = item(stack);
+            if (item == null || !item.hasAuctionPrice()) {
+               continue;
+            }
+
+            double each = price / Math.max(1, SkyItem.integer(stack, "Count"));
+            log.sold(item.key(), each, now);
+            if (!item.kind().isEmpty()) {
+               log.sold(item.key() + "@" + item.kind(), each, now);
+            }
+         } catch (Exception ignored) {
+         }
+      }
+   }
+
    public static Map<String, Flips.Asking> askingPrices(Collection<Flips.Listing> listings) {
       Map<String, List<Double>> byItem = new HashMap();
 
       for (Flips.Listing listing : listings) {
+         if (!listing.priced()) {
+            continue;
+         }
+
          ((List)byItem.computeIfAbsent(listing.item().key(), k -> new ArrayList())).add(listing.unitPrice());
+         if (!listing.kind().isEmpty()) {
+            ((List)byItem.computeIfAbsent(listing.item().key() + "@" + listing.kind(), k -> new ArrayList())).add(listing.unitPrice());
+         }
       }
 
       Map<String, Flips.Asking> asking = new HashMap();
@@ -108,7 +117,7 @@ public final class Flips {
       Map<String, List<Flips.Listing>> byItem = new HashMap();
 
       for (Flips.Listing listing : listings) {
-         if (bazaar.get(listing.item().tag()) == null) {
+         if (listing.priced() && bazaar.get(listing.item().tag()) == null) {
             ((List)byItem.computeIfAbsent(listing.item().key(), k -> new ArrayList())).add(listing);
          }
       }
@@ -144,56 +153,45 @@ public final class Flips {
       return Fees.afterFees(unitSellPrice * listing.count()) - listing.price();
    }
 
-   public static List<Flips.CraftFlip> crafts(JsonArray crafts, Bazaar bazaar, Config config) {
-      List<Flips.CraftFlip> flips = new ArrayList();
+   /** What selling one brings in, and how many sell a day. */
+   public interface Sales {
+      Flips.Average of(String id);
+   }
 
-      for (JsonElement element : crafts) {
-         JsonObject craft = element.getAsJsonObject();
-         String id = SkyItem.string(craft, "itemId");
-         double cost = SkyItem.number(craft, "craftCost");
-         double sales = SkyItem.number(craft, "volume");
-         double sellFor = Math.min(SkyItem.number(craft, "sellPrice"), SkyItem.number(craft, "median"));
-         if (!(cost <= 0.0) && !(sellFor <= 0.0) && !(sales < config.minSalesPerDay) && bazaar.get(id) == null) {
-            double profit = Fees.afterFees(sellFor) - cost;
-            if (config.accepts(cost, profit)) {
-               flips.add(new Flips.CraftFlip(id, SkyItem.string(craft, "itemName"), cost, sellFor, profit, sales, ingredients(craft), requirement(craft)));
+   public static List<Flips.CraftFlip> crafts(Collection<bazaarhelper.Recipe> recipes, PriceBook book, Sales sales, Config config) {
+      List<Flips.CraftFlip> flips = new ArrayList<>();
+
+      for (bazaarhelper.Recipe recipe : recipes) {
+         String id = recipe.output();
+         Flips.Average sold = book.bazaar().get(id) != null ? null : sales.of(id);
+         double asking = book.market().getOrDefault(id, 0.0);
+         if (sold == null || sold.salesPerDay() < config.minSalesPerDay || asking <= 0.0) {
+            continue;
+         }
+
+         double cost = 0.0;
+         List<String> parts = new ArrayList<>();
+         for (Map.Entry<String, Integer> part : recipe.ingredients().entrySet()) {
+            double each = book.price(part.getKey());
+            if (each <= 0.0) {
+               cost = 0.0;
+               break;
             }
+
+            cost += each * part.getValue();
+            parts.add(part.getValue() + "x " + part.getKey().toLowerCase().replace('_', ' ') + " (" + Coins.format(each * part.getValue()) + ")");
+         }
+
+         cost /= Math.max(1, recipe.count());
+         double sellFor = Math.min(asking, sold.median()), profit = Fees.afterFees(sellFor) - cost;
+         if (cost > 0.0 && parts.size() == recipe.ingredients().size() && config.accepts(cost, profit)) {
+            flips.add(new Flips.CraftFlip(id, bazaarhelper.BazaarData.displayName(id), cost, sellFor, profit, sold.salesPerDay(), String.join("\n", parts),
+                  recipe.requires() == null ? "" : recipe.requires()));
          }
       }
 
       flips.sort(Comparator.comparingDouble(Flips.CraftFlip::profit).reversed());
-      return flips.subList(0, Math.min(flips.size(), config.maxResults));
-   }
-
-   private static String ingredients(JsonObject craft) {
-      List<String> parts = new ArrayList();
-      JsonElement var3 = craft.get("ingredients");
-      if (var3 instanceof JsonArray) {
-         for (JsonElement element : (JsonArray)var3) {
-            JsonObject part = element.getAsJsonObject();
-            parts.add(
-               SkyItem.integer(part, "count")
-                  + "x "
-                  + SkyItem.string(part, "itemId").toLowerCase().replace('_', ' ')
-                  + " ("
-                  + Coins.format(SkyItem.number(part, "cost"))
-                  + ")"
-            );
-         }
-      }
-
-      return String.join("\n", parts);
-   }
-
-   private static String requirement(JsonObject craft) {
-      for (String field : new String[]{"reqCollection", "reqSlayer"}) {
-         JsonObject need = SkyItem.object(craft, field);
-         if (need.size() > 0) {
-            return SkyItem.string(need, "name") + " " + SkyItem.string(need, "level");
-         }
-      }
-
-      return "";
+      return List.copyOf(flips.subList(0, Math.min(flips.size(), config.maxResults)));
    }
 
    public record Asking(double lowest, double ceiling) {
@@ -207,6 +205,18 @@ public final class Flips {
          double ceiling = sorted.size() >= 3 ? (Double)sorted.get(2) : (Double)sorted.get(sorted.size() - 1) * 1.5;
          return new Flips.Asking((Double)sorted.get(0), ceiling);
       }
+   }
+
+   /** Cheapest listing by price list name. */
+   public static Map<String, Double> cheapest(Collection<Flips.Listing> listings) {
+      Map<String, Double> cheapest = new HashMap<>();
+      for (Flips.Listing listing : listings) {
+         for (String name : listing.item().listNames(listing.kind())) {
+            cheapest.merge(name, listing.unitPrice(), Math::min);
+         }
+      }
+
+      return cheapest;
    }
 
    public record Average(double average, double median, double salesPerDay) {
@@ -228,8 +238,8 @@ public final class Flips {
    public record CraftFlip(String itemId, String name, double cost, double sellFor, double profit, double salesPerDay, String ingredients, String requirement) {
    }
 
-   public record Listing(String uuid, String name, SkyItem item, double price, int count, long end) {
-      double unitPrice() {
+   public record Listing(String uuid, String name, SkyItem item, double price, int count, long end, String kind, boolean priced) {
+      public double unitPrice() {
          return this.price / this.count;
       }
    }

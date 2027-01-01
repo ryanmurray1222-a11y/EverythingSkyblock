@@ -65,7 +65,7 @@ public class DebugModule implements Module {
 
     private int menus(boolean all) {
         if (menus.isEmpty()) { Commands.say("Open a menu first, close it, then run this again."); return 1; }
-        StringBuilder out = new StringBuilder("version 6.0.0, profile \"" + Config.INSTANCE.profile + "\", last sign: " + dev.everythingsb.features.ah.SearchSign.last + "\nclicks and commands:\n" + String.join("\n", Containers.LOG) + "\n");
+        StringBuilder out = new StringBuilder("version 6.1.0, profile \"" + Config.INSTANCE.profile + "\", auctions: " + binscout.AuctionData.status() + ", last sign: " + dev.everythingsb.features.ah.SearchSign.last + "\nclicks and commands:\n" + String.join("\n", Containers.LOG) + "\n");
         String last = "";
         for (String title : menus.keySet()) last = title;
         if (all) menus.forEach((title, items) -> out.append(write(title, items)));

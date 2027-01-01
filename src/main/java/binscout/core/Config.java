@@ -33,6 +33,8 @@ public class Config {
    public int maxResults = 10;
    public boolean panel = true;
    public boolean alerts = true;
+   /** Ask SkyCofl what an item usually sells for, until this mod has seen enough sales itself. */
+   public boolean useSkyCofl = true;
    public double alertProfit = 1000000.0;
    public boolean countUpgradesInFull = false;
    public Map<String, Double> upgradeShares = defaultShares();

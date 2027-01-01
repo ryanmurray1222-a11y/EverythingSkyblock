@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "everythingskyblock",
-  "version": "6.0.0",
+  "version": "6.1.0",
   "name": "Everything Skyblock",
   "description": "SkyBlock trackers, solvers and helpers. No Hypixel API.",
   "environment": "client",

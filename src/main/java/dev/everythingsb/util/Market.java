@@ -41,7 +41,7 @@ public final class Market {
     private static volatile Map<String, List<String>> accessoryUpgrades = Map.of();
     public static Map<String, List<String>> accessoryUpgrades() { return accessoryUpgrades; }
     private static long nextUpgrades;
-    private static long nextBins, nextNames;
+    private static long nextNames;
     private static Map<String, BazaarProduct> bazaarSource;
     private static Bazaar bazaar = Bazaar.EMPTY;
 
@@ -49,18 +49,16 @@ public final class Market {
     public static void tick() {
         long now = System.currentTimeMillis();
         if (!BazaarHelper.isOnSkyBlock()) return;
-        if (now > nextBins) {
-            nextBins = now + 600_000;
-            request("https://sky.coflnet.com/api/prices/neu").thenAccept(json -> {
-                var loaded = PriceBook.parseMarket(json.getAsJsonObject());
-                if (loaded.isEmpty()) return;
-                Map<String, String> pets = new HashMap<>();
-                for (String id : loaded.keySet())
-                    if (id.matches("[A-Z_]+;[0-5]")) pets.put(title(id.substring(0, id.indexOf(';'))).toLowerCase(), id.substring(0, id.indexOf(';')));
-                petByName = pets;
-                bins = loaded;
-                rebuild();
-            }).exceptionally(e -> { nextBins = System.currentTimeMillis() + 60_000; return null; });
+        if (Config.INSTANCE.auctionScan) binscout.AuctionData.tick();
+        var auctions = binscout.AuctionData.market();
+        if (auctions != bins && !auctions.isEmpty()) {
+            Map<String, String> pets = new HashMap<>();
+            for (String id : auctions.keySet())
+                if (id.matches("[A-Z_]+;[0-5]") && !auctions.containsKey("ENCHANTMENT_" + id.replace(';', '_')))
+                    pets.put(title(id.substring(0, id.indexOf(';'))).toLowerCase(), id.substring(0, id.indexOf(';')));
+            petByName = pets;
+            bins = auctions;
+            rebuild();
         }
         if (now > nextUpgrades) {
             nextUpgrades = now + 86_400_000;

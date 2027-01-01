@@ -29,7 +29,7 @@ public class MoneyModule implements Module {
         node.executes(c -> { Menu.open("Best money"); return 1; });
     }
 
-    @Override public void shutdown() { Rates.save(); }
+    @Override public void shutdown() { Rates.save(); BazaarLog.save(); }
 
     private static void list(Ui ui, String title, List<Rates.Spot> spots) {
         ui.header(title);

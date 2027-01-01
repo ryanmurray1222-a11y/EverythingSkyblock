@@ -249,6 +249,12 @@ public final class Valuer {
       }
    }
 
+   /** Experience for the highest level. */
+   static double fullXp(String type, String rarity) {
+      double xp = SkyItem.number(SkyItem.object(TABLES, "petXpLevel200"), type);
+      return xp > 0.0 ? xp : type.equals("BINGO") ? SkyItem.number(TABLES, "petXpBingo") : SkyItem.number(SkyItem.object(TABLES, "petXp"), rarity);
+   }
+
    private void pet(SkyItem item, double lowest, Double maxed) {
       JsonObject pet = item.pet();
       String type = SkyItem.string(pet, "type");

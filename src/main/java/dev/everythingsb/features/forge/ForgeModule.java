@@ -1,7 +1,5 @@
 package dev.everythingsb.features.forge;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
@@ -10,7 +8,7 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
 import java.util.*;
 
-/** The five most profitable Dwarven Forge recipes. Recipes, times and sale numbers come live from SkyCofl. */
+/** The five most profitable Dwarven Forge recipes. Recipes come from the NotEnoughUpdates item data, prices and sales from Hypixel. */
 public class ForgeModule implements Module {
     private static final double TAX = 0.02;
     private record Recipe(String id, String name, int seconds, int hotm, double craftCost, double sells, double perDay,
@@ -32,30 +30,43 @@ public class ForgeModule implements Module {
         if (mc.gui.screen() instanceof MenuScreen m && m.page().equals("Forge")) wanted = true;
         if (!wanted || System.currentTimeMillis() < next) return;
         wanted = false;
-        next = System.currentTimeMillis() + 600_000;
-        Market.request("https://sky.coflnet.com/api/flip/forge").thenAccept(json -> {
-            List<Recipe> out = new ArrayList<>();
-            for (JsonElement e : json.getAsJsonArray()) {
-                JsonObject o = e.getAsJsonObject(), craft = o.getAsJsonObject("craftData");
-                Map<String, Integer> parts = new LinkedHashMap<>();
-                for (JsonElement i : craft.getAsJsonArray("ingredients"))
-                    parts.merge(i.getAsJsonObject().get("itemId").getAsString(), i.getAsJsonObject().get("count").getAsInt(), Integer::sum);
-                List<String> needs = new ArrayList<>();
-                if (o.has("requirements") && o.get("requirements").isJsonObject())
-                    o.getAsJsonObject("requirements").entrySet().forEach(r -> needs.add(r.getKey() + " " + r.getValue().getAsString()));
-                int seconds = (int) number(o, "duration");
-                if (seconds > 0) out.add(new Recipe(craft.get("itemId").getAsString(), Stacks.clean(craft.get("itemName").getAsString()), seconds,
-                        (int) number(o, "requiredHotMLevel"), number(craft, "craftCost"),
-                        // the lower of the two, so one overpriced listing doesn't win
-                        number(craft, "median") > 0 ? Math.min(number(craft, "sellPrice"), number(craft, "median")) : 0,
-                        number(craft, "volume"), parts, String.join(", ", needs)));
+        next = System.currentTimeMillis() + 60_000;
+        List<Recipe> out = new ArrayList<>();
+        for (Saved s : saved()) {
+            double sells, perDay;
+            var product = bazaarhelper.BazaarData.product(s.output());
+            if (product != null) {
+                sells = product.instantSell();
+                perDay = product.weeklyBought() / 7.0;
+            } else {
+                var sold = binscout.AuctionData.average(s.output());
+                double asking = Market.buy(s.output());
+                // the lower of the two, so one overpriced listing doesn't win
+                sells = sold == null ? asking : asking <= 0 ? sold.median() : Math.min(asking, sold.median());
+                // without sales to go by, count on selling one a day
+                perDay = sold == null ? 1 : sold.salesPerDay();
             }
-            recipes = out;
-            failed = false;
-        }).exceptionally(e -> { failed = true; next = System.currentTimeMillis() + 60_000; return null; });
+            out.add(new Recipe(s.output(), s.name(), s.seconds(), s.hotm(), 0, sells * s.count(), perDay / s.count(), s.ingredients(), s.requires().isEmpty() ? "nothing special" : s.requires()));
+        }
+        recipes = out;
+        computed = 0;
     }
 
-    private static double number(JsonObject o, String key) { return o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsDouble() : 0; }
+    private record Saved(String output, String name, int count, int seconds, int hotm, String requires, Map<String, Integer> ingredients) {}
+    private static List<Saved> saved;
+
+    private List<Saved> saved() {
+        if (saved == null) {
+            try (var in = new java.io.InputStreamReader(Objects.requireNonNull(getClass().getResourceAsStream("/bazaarhelper/forge.json")), java.nio.charset.StandardCharsets.UTF_8)) {
+                saved = List.of(new com.google.gson.Gson().fromJson(in, Saved[].class));
+            } catch (Exception e) {
+                System.err.println("[everythingsb] forge recipes: " + e);
+                failed = true;
+                saved = List.of();
+            }
+        }
+        return saved;
+    }
 
     /** 30% at Quick Forge 20, as read from your Heart of the Mountain. */
     private static double quickForge() {

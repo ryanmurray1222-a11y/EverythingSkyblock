@@ -332,6 +332,10 @@ public class BinScoutClient implements ClientModInitializer {
             for (Flips.BinFlip flip : flips) {
                say(row(name(flip), flip.listing().price(), flip.profit(), details(flip), "/viewauction " + flip.listing().uuid()));
             }
+
+            if (!flips.isEmpty() && config.useSkyCofl) {
+               say(text("Some averages: data from sky.coflnet.com", ChatFormatting.DARK_GRAY));
+            }
          }
       }));
       say(text(started ? "Scanning the Auction House, this can take a minute..." : "A search is already running.", ChatFormatting.GRAY));
@@ -342,16 +346,13 @@ public class BinScoutClient implements ClientModInitializer {
       boolean started = Prices.search(() -> Prices.craftFlips(config), (crafts, error) -> onGameThread(() -> {
          if (!failed(error)) {
             if (crafts.isEmpty()) {
-               say(text("No craft flips match your settings right now.", ChatFormatting.GRAY));
+               say(text("No craft flips match your settings right now. This only knows sales the mod has seen while you play, so it gets better with time.", ChatFormatting.GRAY));
             }
 
             for (Flips.CraftFlip craft : crafts) {
                say(row(craft.name(), craft.cost(), craft.profit(), details(craft), "/viewrecipe " + craft.itemId()));
             }
 
-            if (!crafts.isEmpty()) {
-               say(text("Prices provided by SkyCofl", ChatFormatting.DARK_GRAY));
-            }
          }
       }));
       say(text(started ? "Looking for craft flips..." : "A search is already running.", ChatFormatting.GRAY));

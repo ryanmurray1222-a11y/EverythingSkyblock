@@ -11,7 +11,9 @@ Enchant max levels for the rainbow colour are in `enchants.txt`, Enigma Soul spo
 
 `/se debug menu` copies the last menu you opened, for bug reports. `/se debug menus` copies the last eight.
 
-Essence shop prices are in `essence_shops.txt` (from the NotEnoughUpdates item repository). Forge recipes come live from SkyCofl.
+Essence shop prices are in `essence_shops.txt` (from the NotEnoughUpdates item repository). Forge and crafting recipes are in
+`bazaarhelper/forge.json` and `recipes.json`, from the same place. Bazaar and auction prices come from Hypixel's public API.
+`binscout/AuctionData.java` keeps the auction list up to date and records sales in `binscout_sales.json`.
 
 To release an update, raise `version` in build.gradle. The popup needs a public repository and a `main` branch.
 
