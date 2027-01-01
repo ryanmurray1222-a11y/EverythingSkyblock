@@ -65,6 +65,7 @@ public final class Panel {
     private static int height(Font f, Tracker.Row r, int inner) {
         return switch (r.kind()) {
             case LINE -> 7;
+            case CANVAS -> r.color() + 3;
             case SECTION -> 13;
             case TIP -> wrap(f, r.text(), inner - 8).size() * 10;
             case TEXT -> r.bar() >= 0 ? 14 : 11;
@@ -76,7 +77,8 @@ public final class Panel {
         int w = Math.max(MIN, f.width("§l" + s.title()) + f.width(s.right()) + 14);
         for (var r : s.rows()) {
             int label = f.width(r.text());
-            if (r.kind() == Tracker.Row.Kind.TIP) w = Math.max(w, Math.min(TIP_WIDTH, label + 8));
+            if (r.kind() == Tracker.Row.Kind.CANVAS) w = Math.max(w, r.valueColor());
+            else if (r.kind() == Tracker.Row.Kind.TIP) w = Math.max(w, Math.min(TIP_WIDTH, label + 8));
             else if (r.mid() != null) w = Math.max(w, label + 10 + mid + (right > 0 ? 10 + right : 0));
             else w = Math.max(w, label + (r.right() == null ? 0 : 10 + f.width(r.right())));
         }
@@ -117,6 +119,12 @@ public final class Panel {
             }
             switch (r.kind()) {
                 case LINE -> g.fill(left, y + 2, edge, y + 3, 0xFF3A404C);
+                case CANVAS -> {
+                    g.pose().pushMatrix();
+                    g.pose().translate(left + (edge - left - r.valueColor()) / 2f, y);
+                    r.paint().draw(g, f);
+                    g.pose().popMatrix();
+                }
                 case TIP -> {
                     g.fill(left, y + 3, left + 2, y + 5, Ui.GOLD);
                     int ty = y;

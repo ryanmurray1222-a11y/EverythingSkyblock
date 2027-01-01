@@ -16,8 +16,6 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -30,10 +28,10 @@ public class FishingTracker implements Module, Tracker {
     static Session session = new Session();
     static final Pet pet = new Pet("fishing", () -> session.activeMs);
 
-    private static final Pattern SKILL = Pattern.compile("\\+([\\d,.]+) Fishing \\(([^)]+)\\)");
+    private static final SkillXp xp = new SkillXp("Fishing");
+    private static final Stash.Share stash = new Stash.Share();
     private static final Pattern COINS = Pattern.compile("CATCH!.*?([\\d,]+) Coins");
     private static final Pattern SACK = Pattern.compile("\\+([\\d,]+) (.+?) \\(.*Sack");
-    private static final Pattern NAMETAG = Pattern.compile("([\\d,.]+[kMB]?)/[\\d,.]+[kMB]?\\s*❤");
     private static final String[] STAT_KEYS = {"Sea Creature Chance", "Fishing Speed", "Treasure Chance",
             "Double Hook Chance", "Trophy Fish Chance", "Fishing Wisdom"};
 
@@ -42,19 +40,14 @@ public class FishingTracker implements Module, Tracker {
     private final List<Drop> pending = new ArrayList<>();
     private final List<String> stats = lastStats;
 
-    private final Map<Integer, Long> mine = new HashMap<>();   // nametag entity id -> first seen
-    private final Set<Integer> seen = new HashSet<>();
     private Map<String, Integer> inventory;
     private Object world;
-    private Vec3 bobber, reelPos;
-    private long reeledAt, worldJoined, warpedAt;
-    private String lastSkill = "", upgrade = "";
+    private Vec3 bobber;
+    private long worldJoined, warpedAt, pausedAt;
+    private String upgrade = "";
     private int ticks;
-    private boolean debug;
     private Set<String> wanted = Set.of();
     private String area = "Unknown", spot = "Unknown (water)";
-    private double lastXpTotal = -1;
-    private long lastSkillAt;
     private long lastTick = System.currentTimeMillis();
 
     @Override public String id() { return "fishing"; }
@@ -72,7 +65,7 @@ public class FishingTracker implements Module, Tracker {
                         "SPOOKY_BAIT", "CARROT_BAIT", "BLESSED_BAIT", "WHALE_BAIT", "ICE_BAIT", "SHARK_BAIT", "CORRUPTED_BAIT");
                 config.bait = baits.get((baits.indexOf(config.bait) + 1) % baits.size());
             });
-            ui.button("Reset kills since RNG", String.valueOf(config.killsSinceRng), () -> config.killsSinceRng = 0);
+            ui.button("Reset creatures since RNG", String.valueOf(config.killsSinceRng), () -> config.killsSinceRng = 0);
             ui.button("Start a new session", "RESET", this::reset);
             ui.header("Best spots");
             History.ranking().forEach(ui::note);
@@ -82,7 +75,7 @@ public class FishingTracker implements Module, Tracker {
                     () -> config.hidden.removeIf(key -> key.startsWith("fishing:")));
         }));
     }
-    @Override public void shutdown() { session.save(); History.save(); }
+    @Override public void shutdown() { History.save(); }
 
     @Override public String trackerTitle() { return name(); }
     @Override public String headerText() { return Fmt.time(session.activeMs); }
@@ -94,23 +87,22 @@ public class FishingTracker implements Module, Tracker {
     }
     @Override public boolean recent() { return System.currentTimeMillis() - session.lastActivity < 300_000 && session.lastActivity > warpedAt || session.paused; }
     @Override public boolean paused() { return session.paused; }
-    @Override public void togglePause() { session.paused = !session.paused; }
+    @Override public void togglePause() { session.paused = !session.paused; pausedAt = System.currentTimeMillis(); }
     @Override public void resetTracker() { reset(); }
+    @Override public void newLobby() { reset(); }
 
     @Override
     public void commands(LiteralArgumentBuilder<FabricClientCommandSource> node) {
         node.executes(c -> { Menu.open("Fishing"); return 1; })
             .then(ClientCommands.literal("gear").executes(c -> { config.upgradeSkill = "Fishing"; Menu.open("Upgrades"); return 1; }))
-            .then(ClientCommands.literal("debug").executes(c -> { debug = !debug; return 1; }))
             .then(ClientCommands.literal("anypet").executes(c -> { pet.clearTarget(); config.save(); return 1; }))
             .then(ClientCommands.literal("reset").executes(c -> { reset(); return 1; }))
-            .then(ClientCommands.literal("pause").executes(c -> { session.paused = !session.paused; return 1; }));
+            .then(ClientCommands.literal("pause").executes(c -> { togglePause(); return 1; }));
     }
 
     @Override
     public void init() {
         History.load();
-        session = Session.load();
         pet.resetRate();
         pet.registerPicker(Keys.PET_FISHING);
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
@@ -133,11 +125,11 @@ public class FishingTracker implements Module, Tracker {
         if (mc.player == null || mc.level == null) return;
 
         if (world != mc.level) {
-            world = mc.level; worldJoined = now; inventory = null; bobber = null; reelPos = null;
-            mine.clear(); seen.clear();
+            world = mc.level; worldJoined = now; inventory = null; bobber = null;
         }
         // remember where each reel happened, even if you recast straight away
         if (mc.player.fishing != null) {
+            if (bobber == null) resume();
             if (bobber == null && !session.paused && !config.bait.equals("NONE")) {
                 double used = config.baitUsePercent / 100;
                 session.baitUsed.merge(config.bait, used, Double::sum);
@@ -147,19 +139,15 @@ public class FishingTracker implements Module, Tracker {
             bobber = mc.player.fishing.position();
             spot = area + (mc.player.fishing.isInLava() ? " (lava)" : " (water)");
             session.activity();
-        } else if (bobber != null) {
-            reelPos = bobber;
-            reeledAt = now;
-            bobber = null;
-        }
+        } else bobber = null;
+        stash.tick(session.active());
         History.spot = spot;
         if (session.active()) {
             session.activeMs += Math.min(elapsed, 1000);
             History.time(Math.min(elapsed, 1000));
         }
-        if (ticks % 1200 == 600) { History.save(); session.save(); }
+        if (ticks % 1200 == 600) History.save();
 
-        trackKills(mc, now);
         trackInventory(mc, now);
         checkDrops();
         Set<String> ids = new LinkedHashSet<>();
@@ -172,39 +160,6 @@ public class FishingTracker implements Module, Tracker {
             readTab(mc);
             upgrade = Upgrades.next(mc.player);
         }
-    }
-
-    /** A kill = a sea creature nametag that appeared where your bobber was, then hit 0 HP or vanished nearby. */
-    private void trackKills(Minecraft mc, long now) {
-        Set<Integer> present = new HashSet<>();
-        List<Integer> dead = new ArrayList<>();
-        for (Entity e : mc.level.entitiesForRendering()) {
-            if (!(e instanceof ArmorStand) || e.getCustomName() == null) continue;
-            Matcher m = NAMETAG.matcher(strip(e.getCustomName().getString()));
-            if (!m.find()) continue;
-            int id = e.getId();
-            present.add(id);
-            boolean fresh = seen.add(id);
-            if (fresh && reelPos != null && now - reeledAt < 4000
-                    && (e.position().distanceTo(reelPos) < 8 || e.distanceTo(mc.player) < 8)) {
-                mine.put(id, now);
-                if (!session.paused) countRare(strip(e.getCustomName().getString()));
-                if (debug) say(mc, "Tracking: " + strip(e.getCustomName().getString()));
-            }
-            if (mine.containsKey(id) && m.group(1).equals("0")) dead.add(id);
-        }
-        for (var entry : mine.entrySet()) {
-            // vanished without showing 0 HP (ignore old ones, which have probably despawned)
-            if (!present.contains(entry.getKey()) && now - entry.getValue() < 360_000) dead.add(entry.getKey());
-        }
-        for (Integer id : dead) {
-            if (mine.remove(id) == null || session.paused) continue;
-            session.kills++;
-            config.killsSinceRng++;
-            session.activity();
-            config.save();
-        }
-        mine.keySet().retainAll(present);
     }
 
     /** Counts item gains, only with no menu open and shortly after fishing. */
@@ -233,10 +188,11 @@ public class FishingTracker implements Module, Tracker {
     public void chat(Component message, boolean overlay) {
         String text = strip(message.getString());
         if (overlay) {
-            Matcher m = SKILL.matcher(text);
-            if (m.find()) skillXp(m);
+            if (xp.bar(text, session.paused)) session.activity();
             return;
         }
+        creature(text.trim());
+        if (System.currentTimeMillis() - session.lastActivity < 60_000) Shards.read(text).forEach((id, n) -> session.add(id, n));
         // only drops while you fish, not from slayers or dungeons, and not lines like "+3 Zombie Lord Magic Find"
         if (System.currentTimeMillis() - session.lastActivity < 60_000 && text.contains("DROP!") && text.matches(config.magicRegex)) {
             String item = text.replaceAll("^.*?DROP!", "").replaceAll("\\(\\+.*$", "").trim();
@@ -255,17 +211,24 @@ public class FishingTracker implements Module, Tracker {
         }
     }
 
+    private static double price(String id) { return Prices.get(id, config.priceMode); }
+
+    private static double profit() {
+        return session.value(config.priceMode) + stash.value(session.drops, FishingTracker::price) - Session.baitCost(session.baitUsed);
+    }
+
     private void reset() {
         if (session.activeMs > 60_000) {
-            double profit = session.value(config.priceMode) - Session.baitCost(session.baitUsed);
-            config.pastSessions.add(0, String.format("%s: %d min, %d kills, %s XP, %s profit",
+            double profit = profit();
+            config.pastSessions.add(0, String.format("%s: %d min, %d sea creatures, %s XP, %s profit",
                     java.time.LocalDate.now(), session.activeMs / 60_000, session.kills,
-                    fmt(session.skillXp), fmt(profit)));
+                    fmt(xp.gained()), fmt(profit)));
             while (config.pastSessions.size() > 12) config.pastSessions.remove(config.pastSessions.size() - 1);
             config.save();
         }
         session = new Session();
-        session.save();
+        xp.reset();
+        stash.reset();
         pet.resetRate();
     }
 
@@ -292,19 +255,50 @@ public class FishingTracker implements Module, Tracker {
     public static List<Rates.Spot> spots() { return History.spots(); }
 
     static List<String> pastLines() {
-        return config.pastSessions.isEmpty() ? List.of("A session is stored here when you use /fp reset.") : config.pastSessions;
+        return config.pastSessions.isEmpty() ? List.of("A session of at least a minute is listed here once it ends.") : config.pastSessions;
     }
 
-    private void countRare(String nametag) {
-        for (String name : config.rareCreatures) {
-            if (!nametag.contains(name)) continue;
-            Config.Rare r = config.rares.computeIfAbsent(name, k -> new Config.Rare());
-            r.count++;
-            r.lastAt = System.currentTimeMillis();
-            r.killsAt = session.kills;
-            config.save();
-            return;
+    /** Chat line -> creature, from sea_creatures.txt. */
+    private static final Map<String, String> CREATURES = new HashMap<>();
+    static {
+        try (var in = new java.io.BufferedReader(new java.io.InputStreamReader(Objects.requireNonNull(
+                FishingTracker.class.getResourceAsStream("/sea_creatures.txt")), java.nio.charset.StandardCharsets.UTF_8))) {
+            in.lines().filter(l -> l.contains("|")).forEach(l -> CREATURES.put(l.substring(l.indexOf('|') + 1), l.substring(0, l.indexOf('|'))));
+        } catch (Exception e) { System.err.println("[everythingsb] sea_creatures.txt: " + e); }
+    }
+    private long doubleAt;
+
+    /** Every sea creature has its own chat line when you hook it. */
+    private void creature(String text) {
+        long now = System.currentTimeMillis();
+        if (text.contains("Double Hook!")) doubleAt = now;
+        String name = CREATURES.get(text.replaceAll("^Double Hook!(?: Woot woot!)?\\s*", ""));
+        if (name == null) return;
+        session.activity();
+        resume();
+        if (session.paused) return;
+        int n = now - doubleAt < 1500 ? 2 : 1;
+        doubleAt = 0;
+        session.kills += n;
+        config.killsSinceRng += n;
+        if (config.rareCreatures.contains(name)) {
+            Config.Rare r = session.rares.computeIfAbsent(name, k -> new Config.Rare());
+            r.count += n;
+            r.lastAt = now;
         }
+        config.save();
+    }
+
+    /** Fishing again ends a pause. */
+    private void resume() { if (session.paused && System.currentTimeMillis() - pausedAt > 3000) session.paused = false; }
+
+    /** "Sea Creature Chance: α32.5%" -> "α32.5%". */
+    private static String small(String line) {
+        String value = line.substring(line.indexOf(':') + 1).trim();
+        if (!value.isEmpty() && !Character.isDigit(value.charAt(0)) && value.charAt(0) != '+') return value;
+        String[] icons = {"α", "☂", "⛃", "⚓", "♔", "☯"};
+        for (int i = 0; i < STAT_KEYS.length; i++) if (line.startsWith(STAT_KEYS[i])) return icons[i] + value;
+        return value;
     }
 
     /** Resets "since RNG" once a magic find drop is confirmed to be worth enough. */
@@ -325,26 +319,6 @@ public class FishingTracker implements Module, Tracker {
         }
     }
 
-    /** Uses the change in your XP total when the action bar shows it, so repeats and missed bars don't matter. */
-    private void skillXp(Matcher m) {
-        long now = System.currentTimeMillis();
-        double gain = Pet.number(m.group(1));
-        String progress = m.group(2);
-        boolean changed = !m.group().equals(lastSkill) || now - lastSkillAt > 3000;
-        lastSkill = m.group();
-        lastSkillAt = now;
-        double add = changed ? gain : 0;
-        if (progress.matches("[\\d,.]+/.*")) {
-            double total = Pet.number(progress.substring(0, progress.indexOf('/')));
-            if (lastXpTotal >= 0 && total >= lastXpTotal && total - lastXpTotal < gain * 20) add = total - lastXpTotal;
-            lastXpTotal = total;
-        }
-        if (add > 0) {
-            if (!session.paused) session.skillXp += add;
-            session.activity();
-        }
-    }
-
     private static void say(Minecraft mc, String text) {
         mc.player.sendSystemMessage(Component.literal("[FP] " + text));
     }
@@ -360,6 +334,7 @@ public class FishingTracker implements Module, Tracker {
         players.sort(Comparator.comparing((PlayerInfo p) -> p.getTeam() == null ? "" : p.getTeam().getName())
                 .thenComparing(p -> p.getProfile().name()));
         stats.clear();
+        xp.tab(Place.tab, session.paused || !session.active());
         boolean inPet = false;
         for (PlayerInfo p : players) {
             if (p.getTabListDisplayName() == null) continue;
@@ -375,23 +350,24 @@ public class FishingTracker implements Module, Tracker {
     @Override
     public List<Row> rows() {
         var mode = config.priceMode;
-        double bait = Session.baitCost(session.baitUsed), profit = session.value(mode) - bait;
+        double bait = Session.baitCost(session.baitUsed), profit = profit();
         List<Row> rows = new ArrayList<>();
         rows.add(Row.section("SESSION", "TOTAL", "PER HOUR"));
-        rows.add(Row.stat("Kills", fmt(session.kills), fmt(session.perHour(session.kills)), Ui.WHITE));
-        rows.add(Row.stat("Fishing XP", fmt(session.skillXp), fmt(session.perHour(session.skillXp)), Ui.ACCENT));
+        rows.add(Row.stat("Sea creatures", fmt(session.kills), fmt(session.perHour(session.kills)), Ui.WHITE));
+        rows.add(Row.stat("Fishing XP", fmt(xp.gained()), fmt(session.perHour(xp.gained())), Ui.ACCENT));
         if (session.coins > 0) rows.add(Row.stat("Coins caught", fmt(session.coins), fmt(session.perHour(session.coins)), Ui.GOLD));
         if (bait > 0) rows.add(Row.stat("Bait cost", "-" + fmt(bait), "-" + fmt(session.perHour(bait)), Ui.RED));
         rows.add(Row.stat("Profit", fmt(profit), fmt(session.perHour(profit)), Ui.GOLD));
-        rows.add(Row.value("Kills since RNG", String.valueOf(config.killsSinceRng), Ui.PURPLE));
+        rows.add(Row.value("Since RNG", String.valueOf(config.killsSinceRng), Ui.PURPLE));
         rows.add(Row.value("Last RNG", config.lastRng, Ui.PURPLE));
         rows.add(Row.value((pet.name == null ? "Pet" : pet.name) + " to 100", pet.eta(), Ui.GREEN));
+        xp.rows(rows, session.activeMs);
+        if (stash.gained() > 0) rows.add(Row.stat("In your stash, about", fmt(stash.gained()), fmt(stash.value(session.drops, FishingTracker::price)), Ui.GOLD));
         Ranks.add(rows, "Fishing");
-        if (!config.rares.isEmpty()) {
+        if (!session.rares.isEmpty()) {
             rows.add(Row.line());
             rows.add(Row.section("RARE CREATURES", "COUNT", "LAST"));
-            config.rares.entrySet().stream()
-                    .sorted((a, b) -> Long.compare(b.getValue().lastAt, a.getValue().lastAt)).limit(5)
+            session.rares.entrySet().stream().sorted((a, b) -> Long.compare(b.getValue().lastAt, a.getValue().lastAt)).limit(5)
                     .forEach(e -> rows.add(Row.stat(e.getKey(), String.valueOf(e.getValue().count),
                             (System.currentTimeMillis() - e.getValue().lastAt) / 60_000 + "m ago", Ui.BLUE)));
         }
@@ -406,7 +382,6 @@ public class FishingTracker implements Module, Tracker {
                             session.drops.remove(id);
                             config.hidden.add("fishing:" + id);
                             config.save();
-                            session.save();
                         }));
                     });
             if (session.drops.size() > MAX_ITEMS) rows.add(Row.tip((session.drops.size() - MAX_ITEMS) + " more counted in the profit"));
@@ -414,12 +389,9 @@ public class FishingTracker implements Module, Tracker {
         long missing = session.unpriced(mode);
         if (config.showStats || config.showUpgrade || missing > 0) rows.add(Row.line());
         if (config.showStats) {
-            rows.add(Row.section("STATS", null, null));
             if (stats.isEmpty()) rows.add(Row.tip("Enable the Stats tab widget"));
-            for (String line : stats) {
-                int colon = line.indexOf(':');
-                rows.add(colon < 0 ? new Row(line) : Row.value(line.substring(0, colon), line.substring(colon + 1).trim(), Ui.WHITE));
-            }
+            // just the icon and the number, three to a line
+            for (int i = 0; i < stats.size(); i += 3) rows.add(new Row(String.join("   ", stats.subList(i, Math.min(stats.size(), i + 3)).stream().map(FishingTracker::small).toList())));
         }
         if (config.showUpgrade) rows.add(Row.tip("Next upgrade: " + upgrade));
         if (missing > 0) rows.add(Row.tip(missing + " items without a price yet"));

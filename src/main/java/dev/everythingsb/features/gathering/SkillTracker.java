@@ -1,13 +1,11 @@
 package dev.everythingsb.features.gathering;
 
-import com.google.gson.Gson;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
 import dev.everythingsb.util.*;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -15,8 +13,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.world.item.ItemStack;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -32,11 +28,13 @@ public abstract class SkillTracker implements Module, Tracker {
     private static final Pattern SACK = Pattern.compile("\\+([\\d,]+) (.+?) \\(.*Sack"), SACK_OUT = Pattern.compile("-([\\d,]+) (.+?) \\(.*Sack");
 
     private final String id, skill;
-    private final Pattern tool, skillLine;
+    private final Pattern tool;
+    protected final SkillXp xp;
+    private final Stash.Share stash = new Stash.Share();
+    private long menuAt;
     private final Map<String, Pattern> chatCounters;
     private final List<String> tabCounters;
     private final KeyMapping petKey;
-    private final Path file;
     protected final Pet pet;
 
     private Data data = new Data();
@@ -44,9 +42,7 @@ public abstract class SkillTracker implements Module, Tracker {
     private Map<String, Integer> inventory;
     private Object world;
     private boolean paused, debug, warped;
-    private long lastTool, lastSkillAt, worldJoined, lastTick = System.currentTimeMillis();
-    private String lastSkill = "";
-    private double lastXpTotal = -1;
+    private long lastTool, worldJoined, lastTick = System.currentTimeMillis();
     private int ticks;
     private long pausedAt;
     /** Items that just left your inventory, to recognise compacting. */
@@ -58,12 +54,11 @@ public abstract class SkillTracker implements Module, Tracker {
         this.id = id;
         this.skill = skill;
         this.tool = Pattern.compile(toolRegex);
-        this.skillLine = Pattern.compile("\\+([\\d,.]+) " + skill + " \\(([^)]+)\\)");
         this.petKey = petKey;
         this.chatCounters = chatCounters;
         this.tabCounters = tabCounters;
         this.pet = new Pet(id, () -> data.activeMs);
-        this.file = FabricLoader.getInstance().getConfigDir().resolve("everythingsb_" + id + ".json");
+        this.xp = new SkillXp(skill);
     }
 
     protected abstract boolean wanted(String itemId);
@@ -79,6 +74,17 @@ public abstract class SkillTracker implements Module, Tracker {
 
     protected boolean counting() { return active() && !paused; }
 
+    /** False where this skill isn't what you're doing, whatever you hold. */
+    protected boolean here() { return true; }
+
+    /** More settings for this tracker's page. */
+    protected void settings(Ui ui) {}
+
+    /** A menu like the bazaar or a sack just gave you items, so what arrives now wasn't gathered. */
+    private static boolean fromMenu() {
+        return System.currentTimeMillis() - Containers.lastOpen < 35_000 && Containers.lastTitle.matches("(?i).*(bazaar|auction|sack|stash|craft|trade|order|backpack|chest|storage).*");
+    }
+
     /** Subclasses can read extra tab list lines. */
     protected void tabLine(String line) {}
 
@@ -93,28 +99,11 @@ public abstract class SkillTracker implements Module, Tracker {
 
     @Override
     public void init() {
-        try {
-            if (Files.exists(file)) data = new Gson().fromJson(Files.readString(file), Data.class);
-        } catch (Exception e) {
-            System.err.println("[everythingsb] bad " + id + " file: " + e);
-        }
         pet.resetRate();
         pet.registerPicker(petKey);
-        // the session from before places were recorded still counts once
-        if (!Rates.has(id) && data.activeMs > 0) {
-            var old = Rates.at(id, "Earlier session");
-            old.ms = data.activeMs;
-            data.items.forEach((item, n) -> old.items.put(item, (double) n));
-        }
     }
 
-    @Override
-    public void shutdown() {
-        try { Files.writeString(file, new Gson().toJson(data)); }
-        catch (Exception e) { System.err.println("[everythingsb] " + id + " save failed: " + e); }
-    }
-
-    private boolean active() { return System.currentTimeMillis() - lastTool < 15_000; }
+    private boolean active() { return System.currentTimeMillis() - lastTool < 15_000 && here(); }
 
     private void addItem(String item, long n) {
         if (!Config.INSTANCE.hidden.contains(id + ":" + item)) data.items.merge(item, n, Long::sum);
@@ -136,7 +125,7 @@ public abstract class SkillTracker implements Module, Tracker {
         });
     }
 
-    private void add(String counter, double n) {
+    protected void add(String counter, double n) {
         if (valued().containsKey(counter)) Rates.at(id, Place.area).items.merge(valued().get(counter), n, Double::sum);
         data.counters.merge(counter, n, Double::sum);
         if (n > 0) warped = false;
@@ -147,6 +136,8 @@ public abstract class SkillTracker implements Module, Tracker {
         long now = System.currentTimeMillis(), elapsed = Math.min(now - lastTick, 1000);
         lastTick = now;
         if (world != mc.level) { world = mc.level; worldJoined = now; inventory = null; }
+        if (mc.gui.screen() != null) menuAt = now;
+        stash.tick(counting());
         if (tool.matcher(mc.player.getMainHandItem().getHoverName().getString()).find()) lastTool = now;
         if (active() && !paused) {
             data.activeMs += elapsed;
@@ -162,7 +153,7 @@ public abstract class SkillTracker implements Module, Tracker {
             if (wanted(item)) current.merge(item, stack.getCount(), Integer::sum);
         }
         // the baseline keeps updating while paused, so what you picked up before resuming is never counted
-        if (inventory != null && active() && mc.gui.screen() == null && now - worldJoined > 5000) {
+        if (inventory != null && active() && now - menuAt > 1500 && now - worldJoined > 5000) {
             Map<String, Long> gained = new HashMap<>(), gone = new HashMap<>();
             current.forEach((item, n) -> {
                 long gain = n - inventory.getOrDefault(item, 0);
@@ -179,7 +170,7 @@ public abstract class SkillTracker implements Module, Tracker {
         }
         inventory = current;
         if (++ticks % 20 == 0) readTab(mc);
-        if (ticks % 1200 == 0) { shutdown(); Rates.save(); }
+        if (ticks % 1200 == 0) Rates.save();
     }
 
     private void readTab(Minecraft mc) {
@@ -188,6 +179,7 @@ public abstract class SkillTracker implements Module, Tracker {
         players.sort(Comparator.comparing((PlayerInfo p) -> p.getTeam() == null ? "" : p.getTeam().getName())
                 .thenComparing(p -> p.getProfile().name()));
         boolean inPet = false;
+        xp.tab(Place.tab, !counting());
         for (PlayerInfo p : players) {
             if (p.getTabListDisplayName() == null) continue;
             String line = strip(p.getTabListDisplayName().getString()).trim();
@@ -210,16 +202,16 @@ public abstract class SkillTracker implements Module, Tracker {
     public void chat(Component message, boolean overlay) {
         String text = strip(message.getString());
         if (overlay) {
-            Matcher m = skillLine.matcher(text);
-            if (m.find()) skillXp(m);
+            if (xp.bar(text, paused || !here())) { warped = false; resumeIfWorking(); }
             return;
         }
         // player chat has a colon after the name, so ignore it
-        if (paused || System.currentTimeMillis() - lastTool > 30_000 || text.matches("^[^\\n]{0,40}\\w: .*")) return;
+        if (paused || !here() || System.currentTimeMillis() - lastTool > 30_000 || text.matches("^[^\\n]{0,40}\\w: .*")) return;
         Set<String> parts = new LinkedHashSet<>();
         parts.add(text);
         hovers(message, parts);
         if (text.startsWith("[Sacks]")) {
+            if (fromMenu()) return;
             Map<String, Long> gained = new HashMap<>(), gone = new HashMap<>();
             for (String part : parts) {
                 for (Matcher s = SACK.matcher(part); s.find(); ) {
@@ -232,6 +224,7 @@ public abstract class SkillTracker implements Module, Tracker {
             gain(gained, gone);
             return;
         }
+        Shards.read(text).forEach((item, n) -> addItem(item, n));
         String all = String.join("\n", parts);
         if (debug) Minecraft.getInstance().player.sendSystemMessage(Component.literal("[SE] read: " + all.replace("\n", " | ")));
         chatCounters.forEach((name, pattern) -> {
@@ -240,21 +233,6 @@ public abstract class SkillTracker implements Module, Tracker {
             for (Matcher m = pattern.matcher(all); m.find(); )
                 add(name, Pet.number(m.group(1) != null ? m.group(1) : m.group(2)));
         });
-    }
-
-    private void skillXp(Matcher m) {
-        long now = System.currentTimeMillis();
-        double gain = Pet.number(m.group(1)), add = !m.group().equals(lastSkill) || now - lastSkillAt > 3000 ? gain : 0;
-        lastSkill = m.group();
-        lastSkillAt = now;
-        String progress = m.group(2);
-        if (progress.matches("[\\d,.]+/.*")) {
-            double total = Pet.number(progress.substring(0, progress.indexOf('/')));
-            if (lastXpTotal >= 0 && total >= lastXpTotal && total - lastXpTotal < gain * 20) add = total - lastXpTotal;
-            lastXpTotal = total;
-        }
-        if (add > 0) resumeIfWorking();
-        if (!paused) add(skill + " XP", add);
     }
 
     /** Working again ends a pause. The first seconds don't count, because the last gains arrive a little late. */
@@ -276,7 +254,7 @@ public abstract class SkillTracker implements Module, Tracker {
     private double value() {
         double total = data.items.entrySet().stream().mapToDouble(e -> price(e.getKey()) * e.getValue()).sum();
         for (var e : valued().entrySet()) total += price(e.getValue()) * data.counters.getOrDefault(e.getKey(), 0.0);
-        return total;
+        return total + stash.value(data.items, this::price);
     }
 
     /** Coins per hour measured this session, or 0 if there isn't enough data yet. */
@@ -294,7 +272,17 @@ public abstract class SkillTracker implements Module, Tracker {
     public void resetTracker() {
         data = new Data();
         pet.resetRate();
-        shutdown();
+        xp.reset();
+        stash.reset();
+    }
+
+    @Override
+    public void newLobby() {
+        resetTracker();
+        paused = false;
+        lastTool = 0;
+        tabTotals.clear();
+        lost.clear();
     }
 
     private static int colour(String counter) {
@@ -307,13 +295,13 @@ public abstract class SkillTracker implements Module, Tracker {
         List<Row> rows = new ArrayList<>();
         rows.add(Row.section("SESSION", "TOTAL", "PER HOUR"));
         for (String counter : counterNames()) {
-            double v = data.counters.getOrDefault(counter, 0.0);
+            double v = counter.equals(skill + " XP") ? xp.gained() : data.counters.getOrDefault(counter, 0.0);
             rows.add(Row.stat(counter, Fmt.num(v), Fmt.num(perHour(v)), colour(counter)));
         }
         rows.add(Row.stat("Profit", Fmt.num(value()), Fmt.num(coinsPerHour()), Ui.GOLD));
         rows.add(Row.value((pet.name == null ? "Pet" : pet.name) + " to 100", pet.eta(), Ui.GREEN));
-        String best = dev.everythingsb.features.money.MoneyModule.best(id);
-        if (best != null) rows.add(Row.value("Best place", best, Ui.GOLD));
+        xp.rows(rows, data.activeMs);
+        if (stash.gained() > 0) rows.add(Row.stat("In your stash, about", Fmt.num(stash.gained()), Fmt.num(stash.value(data.items, this::price)), Ui.GOLD));
         Ranks.add(rows, skill);
         extraRows(rows);
         if (data.items.isEmpty()) return rows;
@@ -357,12 +345,14 @@ public abstract class SkillTracker implements Module, Tracker {
                                 e.getValue() + " gathered, " + Fmt.num(price(e.getKey())) + " each", Ui.ACCENT,
                                 (float) (total / top));
                     });
+            settings(ui);
             ui.button(paused ? "Resume tracker" : "Pause tracker", ">", this::togglePause);
             ui.button("Start a new session", "RESET", this::resetTracker);
             ui.button("Forget past coins per hour", "CLEAR", () -> Rates.forget(id));
             ui.button("Restore removed items", ">",
                     () -> Config.INSTANCE.hidden.removeIf(key -> key.startsWith(id + ":")));
             ui.button("Stop tracking chosen pet", pet.target().isEmpty() ? "none" : pet.target(), pet::clearTarget);
+            ui.note("A session starts over when you change lobby or leave. Your rates per place are kept under Best money.");
             ui.note("Open your inventory to pause, reset, or click an item to remove it.");
         }));
     }

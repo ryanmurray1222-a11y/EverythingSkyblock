@@ -7,7 +7,10 @@ import java.util.List;
 
 /** Reads SkyBlock data from an item. */
 public final class Stacks {
-    public static String clean(String s) { return s.replaceAll("§.", "").trim(); }
+    /** Characters that only add space in Hypixel's texture pack. Anywhere else they're drawn as white boxes. */
+    private static final java.util.regex.Pattern SPACERS = java.util.regex.Pattern.compile("[\\x{F0000}-\\x{10FFFD}\\x{F000}-\\x{F8FF}\\x{200B}-\\x{200F}\\x{FEFF}]");
+
+    public static String clean(String s) { return SPACERS.matcher(s.replaceAll("§.", "")).replaceAll("").trim(); }
 
     public static String name(ItemStack s) { return clean(s.getHoverName().getString()); }
 
@@ -26,11 +29,20 @@ public final class Stacks {
     /** Accessories you don't have are shown as gray dye without a SkyBlock ID. */
     public static boolean ownedInBag(ItemStack s) { return !id(s).isEmpty(); }
 
-    private static final List<String> ROMAN = List.of("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
-            "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX");
+    private static int worth(char c) {
+        return switch (c) { case 'I' -> 1; case 'V' -> 5; case 'X' -> 10; case 'L' -> 50; case 'C' -> 100; case 'D' -> 500; default -> 1000; };
+    }
 
     /** VII or 7 -> 7. 0 if it isn't a level. */
     public static int level(String s) {
-        return s == null || s.isEmpty() ? 0 : s.matches("\\d+") ? Integer.parseInt(s) : ROMAN.indexOf(s) + 1;
+        if (s == null || s.isEmpty()) return 0;
+        if (s.matches("\\d{1,6}")) return Integer.parseInt(s);
+        if (!s.matches("M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})")) return 0;
+        int out = 0;
+        for (int i = 0; i < s.length(); i++) {
+            int v = worth(s.charAt(i));
+            out += i + 1 < s.length() && worth(s.charAt(i + 1)) > v ? -v : v;
+        }
+        return out;
     }
 }

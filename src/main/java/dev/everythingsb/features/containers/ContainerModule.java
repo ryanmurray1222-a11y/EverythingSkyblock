@@ -6,10 +6,15 @@ import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
 import dev.everythingsb.util.*;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import java.nio.file.Files;
@@ -50,6 +55,24 @@ public class ContainerModule implements Module {
         ItemTooltipCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, last);
         ItemTooltipCallback.EVENT.register(last, (stack, context, type, lines) -> {
             if (hoveredKey != null && stack == hoveredStack) lines.clear();
+        });
+        ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            String title = Stacks.clean(screen.getTitle().getString());
+            if (!(screen instanceof AbstractContainerScreen<?>) || !Config.INSTANCE.storageSearch || !title.contains("Storage") && key(title) == null || Config.INSTANCE.disabled.contains(id())) return;
+            int left = (w - Containers.MENU_WIDTH) / 2, bw = Math.min(110, left - 8);
+            if (bw < 40) return;
+            EditBox box = new EditBox(mc.font, left - bw - 4, Math.max(14, h / 2 - 100), bw, 16, Component.literal("Search storage"));
+            box.setMaxLength(40);
+            box.setValue(search);
+            box.setResponder(t -> search = t.trim().toLowerCase());
+            net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).add(box);
+            // while typing, letters must not close the menu or move items
+            ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> {
+                if (!box.isFocused() || event.isEscape()) return true;
+                if (event.isConfirmation()) { box.setFocused(false); s.setFocused(null); }
+                else box.keyPressed(event);
+                return false;
+            });
         });
     }
 
@@ -99,6 +122,61 @@ public class ContainerModule implements Module {
         if (p.find()) return "pack" + p.group(1);
         int at = v.indexOf(stack);
         return at >= 9 && at < 18 ? "ender" + (at - 8) : at >= 27 && at < 45 ? "pack" + (at - 26) : null;
+    }
+
+    private static String search = "";
+
+    private static boolean matches(ItemStack s) {
+        return !s.isEmpty() && (Stacks.name(s).toLowerCase().contains(search) || Stacks.lore(s).stream().anyMatch(l -> l.toLowerCase().contains(search)));
+    }
+
+    private static boolean searchable(Containers.View v) { return Config.INSTANCE.storageSearch && (v.title().contains("Storage") || key(v.title()) != null); }
+
+    /** Darkens what doesn't match. On the Storage menu that goes by what was inside each page last time. */
+    private void drawSearch(GuiGraphicsExtractor g, Containers.View v) {
+        if (!searchable(v)) return;
+        var font = Minecraft.getInstance().font;
+        int left = v.left() - 4 - Math.min(110, v.left() - 8);
+        if (v.left() >= 48) g.text(font, "SEARCH", left, Math.max(14, g.guiHeight() / 2 - 100) - 11, Ui.ACCENT, true);
+        if (search.isEmpty()) return;
+        g.nextStratum();
+        for (int i = 0; i < v.slots().size(); i++) {
+            var slot = v.slots().get(i);
+            String key = icon(v, slot.getItem());
+            List<ItemStack> inside = key == null ? null : items(saved(key));
+            boolean hit = key == null ? matches(slot.getItem()) : inside != null && inside.stream().anyMatch(ContainerModule::matches);
+            int x = v.left() + slot.x, y = v.top() + slot.y;
+            if (!hit) { g.fill(x, y, x + 16, y + 16, 0xB0101418); continue; }
+            g.fill(x - 1, y - 1, x + 17, y, Ui.GREEN);
+            g.fill(x - 1, y + 16, x + 17, y + 17, Ui.GREEN);
+            g.fill(x - 1, y, x, y + 16, Ui.GREEN);
+            g.fill(x + 16, y, x + 17, y + 16, Ui.GREEN);
+        }
+    }
+
+    /** Every match in all saved storage and where it is. Click one to open that page. */
+    private Panel.Spec found(Containers.View v) {
+        List<Tracker.Row> rows = new ArrayList<>();
+        List<String> keys = new ArrayList<>();
+        for (int i = 1; i <= 9; i++) keys.add("ender" + i);
+        for (int i = 1; i <= 18; i++) keys.add("pack" + i);
+        int more = 0;
+        for (String key : keys) {
+            List<ItemStack> inside = items(saved(key));
+            if (inside == null) continue;
+            Map<String, Integer> names = new LinkedHashMap<>();
+            for (ItemStack s : inside) if (matches(s)) names.merge(Stacks.name(s), s.getCount(), Integer::sum);
+            boolean ender = key.startsWith("ender");
+            String n = key.replaceAll("\\D", "");
+            for (var e : names.entrySet()) {
+                if (rows.size() >= 14) { more++; continue; }
+                rows.add(Tracker.Row.stat((e.getValue() > 1 ? e.getValue() + "x " : "") + e.getKey(), null, (ender ? "Ender " : "Pack ") + n, Ui.GOLD)
+                        .onClick(() -> Commands.open((ender ? "enderchest " : "backpack ") + n)));
+            }
+        }
+        if (rows.isEmpty()) rows.add(Tracker.Row.tip("Nothing found in the pages you've opened so far"));
+        if (more > 0) rows.add(Tracker.Row.tip(more + " more"));
+        return new Panel.Spec("FOUND", "", Ui.GREEN, rows);
     }
 
     private static boolean hasItems(Containers.View v) {
@@ -152,6 +230,7 @@ public class ContainerModule implements Module {
 
     @Override
     public void menuUnder(GuiGraphicsExtractor g, Containers.View v, int mx, int my) {
+        drawSearch(g, v);
         if (hasItems(v)) drawButton(g, v, mx, my);
     }
 
@@ -186,6 +265,7 @@ public class ContainerModule implements Module {
 
     @Override
     public List<Panel.Spec> panels(Containers.View v) {
+        if (!search.isEmpty() && searchable(v) && !hovering) return List.of(found(v));
         if (!hovering || !hasItems(v)) return List.of();
         List<Tracker.Row> rows = new ArrayList<>();
         Map<String, double[]> totals = new HashMap<>();

@@ -113,9 +113,9 @@ public class SearchScreen extends Screen {
         List<String> list = history ? history() : matches;
         int ly = sy + 2;
         g.fill(x + 10, ly - 3, x + W - 10, ly - 2, 0xFF3A404C);
-        g.text(font, history ? "HISTORY" : "MATCHES", x + 10, ly + 1, Ui.ACCENT, true);
+        g.text(font, history ? "HISTORY" : "MATCHES, OR PRESS ENTER FOR WHAT YOU TYPED", x + 10, ly + 1, Ui.ACCENT, true);
         ly += 13;
-        if (list.isEmpty()) g.text(font, history ? "Your searches will show here." : "Press Enter to search for this anyway.", x + 10, ly, Ui.LABEL, true);
+        if (list.isEmpty()) g.text(font, history ? "Your searches will show here." : "Press Enter to search for this.", x + 10, ly, Ui.LABEL, true);
         for (String name : List.copyOf(list).subList(0, Math.min(MAX, list.size()))) {
             if (ly + 12 > y + H) break;
             boolean over = mouseX >= x + 6 && mouseX < x + W - 6 && mouseY >= ly - 2 && mouseY < ly + 10;
@@ -162,7 +162,7 @@ public class SearchScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == 257 || event.key() == 335) { // Enter
+        if (event.isConfirmation()) { // Enter. The key numbers changed in 26.3
             search(text);
             return true;
         }

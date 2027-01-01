@@ -45,14 +45,22 @@ public class DropModule implements Module {
         for (Pending d : List.copyOf(pending)) {
             long age = System.currentTimeMillis() - d.at();
             double value = Market.sellByName(d.item()) * d.count();
-            // show it under Hypixel's own message, and give prices a moment to load
-            if (age < 100 || value <= 0 && age < 15_000) continue;
+            // give prices a moment to load
+            if (value <= 0 && age < 2000) continue;
             pending.remove(d);
             if (value < Config.INSTANCE.dropMinimum) continue;
             mc.player.sendSystemMessage(Component.literal("§3[SE] §d§l" + d.kind() + " §f" + (d.count() > 1 ? d.count() + "x " : "") + d.item()
                     + " §7worth §6" + (value > 0 ? Fmt.num(value) : "unknown")
                     + (d.magic() == null ? "" : " §7with §b" + d.magic() + " Magic Find")));
         }
+    }
+
+    /** Hypixel's own line, when this mod's line takes its place. */
+    @Override
+    public boolean hides(Component message) {
+        if (!Config.INSTANCE.replaceDrops || pending.isEmpty() || !DROP.matcher(Stacks.clean(message.getString())).find()) return false;
+        Pending d = pending.getLast();
+        return Config.INSTANCE.dropMinimum <= 0 || Market.sellByName(d.item()) * d.count() >= Config.INSTANCE.dropMinimum;
     }
 
     static String minimum() { return Config.INSTANCE.dropMinimum == 0 ? "ALL" : Fmt.num(Config.INSTANCE.dropMinimum) + "+"; }
@@ -64,5 +72,6 @@ public class DropModule implements Module {
             for (int i = 0; i < MINIMUMS.length; i++) if (MINIMUMS[i] == Config.INSTANCE.dropMinimum) at = i;
             Config.INSTANCE.dropMinimum = MINIMUMS[(at + 1) % MINIMUMS.length];
         });
+        ui.toggle("Hide Hypixel's own drop message", Config.INSTANCE.replaceDrops, () -> Config.INSTANCE.replaceDrops = !Config.INSTANCE.replaceDrops);
     }
 }

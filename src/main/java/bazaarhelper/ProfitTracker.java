@@ -31,6 +31,7 @@ public final class ProfitTracker {
    private ProfitTracker.Saved saved = new ProfitTracker.Saved();
    private double profit;
    private int sales;
+   private long startedAt;
 
    public ProfitTracker(Path var1, List<Recipe> var2, UnaryOperator<String> var3, ToDoubleFunction<String> var4) {
       this.file = var1;
@@ -44,6 +45,12 @@ public final class ProfitTracker {
       return this.profit;
    }
 
+   /** Since your first bazaar trade this session, or 0 in the first five minutes. */
+   public double perHour() {
+      long time = this.startedAt == 0L ? 0L : System.currentTimeMillis() - this.startedAt;
+      return time < 300000L ? 0.0 : this.profit / (time / 3600000.0);
+   }
+
    public int sales() {
       return this.sales;
    }
@@ -55,6 +62,7 @@ public final class ProfitTracker {
    public void resetSession() {
       this.profit = 0.0;
       this.sales = 0;
+      this.startedAt = 0L;
       this.profitByItem.clear();
    }
 
@@ -80,6 +88,10 @@ public final class ProfitTracker {
             }
 
             this.sell(BazaarChat.item(var3), BazaarChat.amount(var3), BazaarChat.coins(var3, "coins"));
+         }
+
+         if (this.startedAt == 0L) {
+            this.startedAt = System.currentTimeMillis();
          }
 
          this.save();

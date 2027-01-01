@@ -10,6 +10,9 @@ import dev.everythingsb.util.Market;
 import dev.everythingsb.util.Nav;
 import dev.everythingsb.util.Place;
 import dev.everythingsb.util.Rates;
+import dev.everythingsb.util.Shards;
+import dev.everythingsb.util.SkillXp;
+import dev.everythingsb.util.Stash;
 import dev.everythingsb.util.Stacks;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -63,6 +66,9 @@ public class SlayerModule implements Module, Tracker {
     private static final Pattern SPLASH = Pattern.compile("^[^\\w,:/]*([\\d,]{2,})[^\\w,:/]*$");
     private final Map<String, Config.SlayerStat> session = new HashMap<>();
     private final Gains gains = new Gains();
+    private final SkillXp xp = new SkillXp("Combat");
+    private final Stash.Share stash = new Stash.Share();
+    private long active;
     private final Set<Integer> splashes = new HashSet<>();
     private boolean running, sawStart, paused;
     private long workedAt, bossAt, spawnMs, lastCount, spentAt;
@@ -268,7 +274,10 @@ public class SlayerModule implements Module, Tracker {
         }
         lastPurse = purse;
         Map<String, Integer> gained = gains.inventory(mc);
+        xp.tab(Place.tab, !working() || paused);
+        stash.tick(working() && !paused);
         if (!working() || paused) return;
+        active += elapsed;
         gained.forEach((id, n) -> each(s -> s.items.merge(id, (long) n, Long::sum)));
         each(s -> s.activeMs += elapsed);
         if (running && bossAt == 0) spawnMs += elapsed;
@@ -286,10 +295,11 @@ public class SlayerModule implements Module, Tracker {
 
     @Override
     public void chat(Component message, boolean overlay) {
-        if (overlay) return;
+        if (overlay) { xp.bar(Stacks.clean(message.getString()), !working() || paused); return; }
         String text = Stacks.clean(message.getString());
         if (text.startsWith("SLAYER QUEST FAILED")) end(false);
         else if (text.startsWith("NICE! SLAYER BOSS SLAIN") || text.startsWith("SLAYER QUEST COMPLETE")) end(true);
+        if (working() && !paused) Shards.read(text).forEach((id, n) -> each(s -> s.items.merge(id, (long) n, Long::sum)));
         if (working() && !paused) Gains.sacks(message).forEach((id, n) -> each(s -> s.items.merge(id, (long) n, Long::sum)));
     }
 
@@ -367,6 +377,7 @@ public class SlayerModule implements Module, Tracker {
             ui.toggle("Lines to beacons and heads", c.slayerLines, () -> c.slayerLines = !c.slayerLines);
             ui.note("Red lines go to beacons on the ground, gold to one still in the air, blue to heads. They show through walls.");
             ui.toggle("Boss bar at the top of the screen", c.slayerBar, () -> c.slayerBar = !c.slayerBar);
+            ui.slider("How far down the boss bar sits", c.slayerBarDown, v -> c.slayerBarDown = v);
             ui.toggle("Show in dungeons", c.slayerInDungeons, () -> c.slayerInDungeons = !c.slayerInDungeons);
             ui.header("Lifetime");
             if (c.progress.slayers.isEmpty()) ui.note("Finish a quest to see it here.");
@@ -489,25 +500,27 @@ public class SlayerModule implements Module, Tracker {
 
     private static Config c() { return Config.INSTANCE; }
 
-    private static String best(String name) {
-        var life = c().progress.slayers.get(name);
-        return life == null || life.bestMs == 0 ? "-" : seconds(life.bestMs);
-    }
-
     /** Health, or hits left during a hits phase, across the top of the screen. */
     @Override
     public void hud(net.minecraft.client.gui.GuiGraphicsExtractor g, Minecraft mc) {
         if (!c().slayerBar || boss == null || hits <= 0 && maxHealth <= 0) return;
         boolean phase = hits > 0;
         float left = Math.clamp(phase ? hits / (float) Math.max(1, maxHits) : (float) (health / maxHealth), 0f, 1f);
-        int w = 220, x = (g.guiWidth() - w) / 2, y = 4, color = phase ? Ui.PURPLE : left > 0.5 ? Ui.GREEN : left > 0.2 ? Ui.GOLD : Ui.RED;
-        String right = phase ? hits + " / " + maxHits + " hits" : Fmt.num(health) + " / " + Fmt.num(maxHealth);
-        g.fill(x - 1, y - 1, x + w + 1, y + 23, 0xFF0A0D14);
-        g.fill(x, y, x + w, y + 22, 0xE0141924);
-        g.text(mc.font, boss, x + 5, y + 3, Ui.WHITE, true);
-        g.text(mc.font, right, x + w - 5 - mc.font.width(right), y + 3, color, true);
-        g.fill(x + 4, y + 14, x + w - 4, y + 19, 0xFF262D3B);
-        g.fill(x + 4, y + 14, x + 4 + (int) ((w - 8) * left), y + 19, color);
+        // the same bar the Wither has
+        int w = 182, x = (g.guiWidth() - w) / 2, y = 12 + (g.guiHeight() - 40) * c().slayerBarDown / 100;
+        String color = phase ? "purple" : left > 0.5 ? "green" : left > 0.2 ? "yellow" : "red";
+        String text = boss + "  §f" + (phase ? hits + " hits" : Fmt.num(health) + "§c❤");
+        g.text(mc.font, text, (g.guiWidth() - mc.font.width(text)) / 2, y - 9, Ui.PURPLE, true);
+        sprite(g, color + "_background", x, y, w);
+        sprite(g, "notched_10_background", x, y, w);
+        g.enableScissor(x, y, x + Math.round(w * left), y + 5);
+        sprite(g, color + "_progress", x, y, w);
+        sprite(g, "notched_10_progress", x, y, w);
+        g.disableScissor();
+    }
+
+    private static void sprite(net.minecraft.client.gui.GuiGraphicsExtractor g, String name, int x, int y, int w) {
+        g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace("boss_bar/" + name), x, y, w, 5);
     }
 
     @Override public String trackerTitle() { return boss != null ? boss : quest != null ? quest : "Slayer"; }
@@ -518,24 +531,17 @@ public class SlayerModule implements Module, Tracker {
     @Override public boolean recent() { return working() || paused; }
     @Override public boolean paused() { return paused; }
     @Override public void togglePause() { paused = !paused; }
-    @Override public void resetTracker() { session.clear(); }
+    @Override public void resetTracker() { session.clear(); xp.reset(); stash.reset(); active = 0; }
+    @Override public void newLobby() { resetTracker(); paused = false; }
 
     @Override
     public List<Row> rows() {
-        if (boss == null && quest == null) return List.of(Row.bar("Health", "150M", Ui.GREEN, 0.7f), Row.bar("Laser", "5.2s", Ui.RED, 0.6f),
+        if (boss == null && quest == null) return List.of(Row.bar("Laser", "5.2s", Ui.RED, 0.6f),
                 Row.value("Beacon 3.1s", "↖ 6m", Ui.BLUE), Row.section("SESSION", "", "AVERAGE"), Row.value("Spawn time", "1:12", Ui.WHITE),
                 Row.value("Kill time", "0:24", Ui.WHITE), Row.stat("Profit", "3.2M", "9.6M/h", Ui.GOLD));
         List<Row> rows = new ArrayList<>();
         if (boss == null) rows.add(done >= 0 ? Row.bar("To spawn", progress, Ui.GREEN, done) : Row.value("Quest", progress.isEmpty() ? "started" : progress, Ui.GREEN));
-        else if (c().slayerBar) {
-            if (boss.contains("Bloodfiend") && maxHealth > 0 && health / maxHealth <= 0.2) rows.add(Row.value("STEAK STAKE", "NOW", Ui.RED));
-        }
-        else if (hits > 0) rows.add(Row.bar("Hits left", hits + "/" + maxHits, Ui.PURPLE, hits / (float) Math.max(1, maxHits)));
-        else if (maxHealth > 0) {
-            float left = (float) (health / maxHealth);
-            rows.add(Row.bar("Health", Fmt.num(health), left > 0.5 ? Ui.GREEN : left > 0.2 ? Ui.GOLD : Ui.RED, left));
-            if (boss.contains("Bloodfiend") && left <= 0.2) rows.add(Row.value("STEAK STAKE", "NOW", Ui.RED));
-        }
+        else if (boss.contains("Bloodfiend") && maxHealth > 0 && health / maxHealth <= 0.2) rows.add(Row.value("STEAK STAKE", "NOW", Ui.RED));
         if (boss != null && laser > 0) rows.add(Row.bar("Laser", String.format("%.1fs", laser), Ui.RED, (float) (laser / LASER_SECONDS)));
         if (!shield.isEmpty()) rows.add(Row.value("Attunement", shield, Ui.GOLD));
         if (!cue.isEmpty()) rows.add(Row.value("Attack", cue, Ui.RED));
@@ -552,14 +558,14 @@ public class SlayerModule implements Module, Tracker {
         rows.add(Row.stat("Bosses", String.valueOf(stat.kills), stat.fails > 0 ? stat.fails + " failed" : "", Ui.WHITE));
         rows.add(Row.stat("Spawn time", "", average(stat.spawnMs, stat.spawns), Ui.WHITE));
         rows.add(Row.stat("Kill time", "", average(stat.killMs, stat.kills), Ui.WHITE));
-        rows.add(Row.stat("Best kill", "", best(quest != null ? quest : boss), Ui.PURPLE));
+        rows.add(Row.stat("Best kill", "", stat.bestMs == 0 ? "-" : seconds(stat.bestMs), Ui.PURPLE));
         rows.add(Row.stat("Kills per hour", "", killsPerHour(stat) == 0 ? "-" : Fmt.num(killsPerHour(stat)), Ui.WHITE));
         rows.add(Row.stat("Your DPS", "", stat.ownMs == 0 ? "-" : Fmt.num(stat.ownDamage / (stat.ownMs / 1000.0)), Ui.RED));
         rows.add(Row.stat("Your damage per hit", "", stat.ownHits == 0 ? "-" : Fmt.num(stat.ownHitDamage / stat.ownHits), Ui.RED));
         rows.add(Row.stat("Quest cost", "-" + Fmt.num(stat.cost), stat.started == 0 ? "-" : "-" + Fmt.num(stat.cost / stat.started), Ui.RED));
-        rows.add(Row.stat("Profit", Fmt.num(profit(stat)), Fmt.num(perHour(stat)) + "/h", Ui.GOLD));
-        String best = dev.everythingsb.features.money.MoneyModule.best("slayer");
-        if (best != null) rows.add(Row.value("Best boss", best, Ui.GOLD));
+        rows.add(Row.stat("Profit", Fmt.num(profit(stat) + stash.value(stat.items, Market::worth)), Fmt.num(perHour(stat)) + "/h", Ui.GOLD));
+        xp.rows(rows, active);
+        if (stash.gained() > 0) rows.add(Row.stat("In your stash, about", Fmt.num(stash.gained()), Fmt.num(stash.value(stat.items, Market::worth)), Ui.GOLD));
         return rows;
     }
 }

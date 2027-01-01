@@ -52,6 +52,10 @@ public final class FlipHud {
                var3.add(table("Craft flips", BazaarData.crafts().stream().map(CraftFlip::flip).toList(), var2.flipRows));
             }
 
+            if (var2.showNpc) {
+               var3.add(table("NPC flips", NpcFlips.find(var2), var2.flipRows));
+            }
+
             var3.add(totals());
             Font var4 = Minecraft.getInstance().font;
             int[] var5 = new int[5];
@@ -164,7 +168,8 @@ public final class FlipHud {
 
    private static List<FlipHud.Cell[]> totals() {
       double var0 = BazaarHelper.profits().profit();
-      String var2 = "Session: " + Coins.signed(var0);
+      double hour = BazaarHelper.profits().perHour();
+      String var2 = "Session: " + Coins.signed(var0) + (hour == 0.0 ? "" : ", " + Coins.signed(hour) + "/hour");
       ArrayList var3 = new ArrayList();
       var3.add(new FlipHud.Cell[]{new FlipHud.Cell(var2, var0 < 0.0 ? -43691 : -11141291)});
       return var3;

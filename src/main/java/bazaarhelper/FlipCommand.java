@@ -156,6 +156,7 @@ public final class FlipCommand {
                   )
             )
       )
+         .then(ClientCommands.literal("npc").executes(var0x -> npc(output(var0x))))
          .then(ClientCommands.literal("list").executes(var0x -> list(output(var0x))));
    }
 
@@ -181,6 +182,22 @@ public final class FlipCommand {
             new Object[]{Coins.full(var3.buyAt()), Coins.full(var3.sellAt()), Coins.full(var3.profitEach()), var3.margin(), var3.unitsPerHour()}
          );
          var0.accept(clickable(var3.id(), var4));
+      }
+
+      return 1;
+   }
+
+   static int npc(Consumer<Component> out) {
+      List<Flip> flips = NpcFlips.find(Config.get());
+      if (flips.isEmpty()) {
+         return reply(out, BazaarData.isFresh() ? "Nothing on the bazaar sells for more to an NPC right now." : "No prices yet. Join SkyBlock and wait a few seconds.");
+      }
+
+      reply(out, "Top NPC flips: buy order on the bazaar, sell to any NPC (click one to search it, then press Enter):");
+
+      for (Flip flip : flips.subList(0, Math.min(10, flips.size()))) {
+         out.accept(clickable(flip.id(), String.format(Locale.US, " order %s, NPC pays %s, +%s each (%.1f%%), up to %s/hour",
+            Coins.full(flip.buyAt()), Coins.full(flip.sellAt()), Coins.full(flip.profitEach()), flip.margin(), Coins.compact(flip.coinsPerHour()))));
       }
 
       return 1;
@@ -230,7 +247,7 @@ public final class FlipCommand {
          return reply(var0, "No flips sold yet this session.");
       }
 
-      reply(var0, "Session profit: " + Coins.signed(var1.profit()) + " from " + var1.sales() + " sales");
+      reply(var0, "Session profit: " + Coins.signed(var1.profit()) + " from " + var1.sales() + " sales" + (var1.perHour() == 0.0 ? "" : ", " + Coins.signed(var1.perHour()) + " per hour"));
       var1.profitByItem()
          .entrySet()
          .stream()
@@ -382,6 +399,7 @@ public final class FlipCommand {
    private static int help(CommandContext<FabricClientCommandSource> var0) {
       reply(var0, "/suite bazaar list - list the top flips in chat");
       reply(var0, "/suite bazaar crafts - list the top craft flips with their materials");
+      reply(var0, "/suite bazaar npc - bazaar items an NPC pays more for");
       reply(var0, "/suite bazaar profit - what you made this session (add reset to clear it)");
       reply(var0, "/suite bazaar limit - how much of the daily bazaar limit you've used");
       reply(var0, "/suite bazaar limit set 2b - correct the total (toggle hides the tracker)");

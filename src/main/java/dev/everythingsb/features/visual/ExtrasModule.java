@@ -104,10 +104,15 @@ public class ExtrasModule implements Module {
             ui.header("Looks");
             ui.toggle("Rainbow maxed enchants", c.chroma, () -> c.chroma = !c.chroma);
             ui.toggle("Perk levels on heart trees", c.treeLevels, () -> c.treeLevels = !c.treeLevels);
+            ui.toggle("Levels on pets, skills and bestiary", c.slotNumbers, () -> c.slotNumbers = !c.slotNumbers);
+            ui.toggle("Highlight where the Aspect of the Void points", c.etherwarp, () -> c.etherwarp = !c.etherwarp);
+            ui.toggle("Bait left while holding a rod", c.baitCount, () -> c.baitCount = !c.baitCount);
             ui.toggle("Hide explosion particles", c.hideExplosions, () -> c.hideExplosions = !c.hideExplosions);
             ui.toggle("Hide trackers after warping", c.hideOnWarp, () -> c.hideOnWarp = !c.hideOnWarp);
             ui.toggle("Backpack and ender chest preview", c.backpackPreview, () -> c.backpackPreview = !c.backpackPreview);
+            ui.toggle("Search in storage menus", c.storageSearch, () -> c.storageSearch = !c.storageSearch);
             ui.header("Chat");
+            ui.toggle("Combine repeated messages", c.compactChat, () -> c.compactChat = !c.compactChat);
             DropModule.settings(ui);
             ui.note("Backpack previews show what was inside the last time you opened that page.");
         }));

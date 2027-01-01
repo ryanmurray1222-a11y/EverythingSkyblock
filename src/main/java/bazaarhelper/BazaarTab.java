@@ -21,6 +21,7 @@ public final class BazaarTab implements Tab {
       page.heading("Look up (answers in chat)");
       page.chatButton("Top flips", "Same as /suite bazaar list.", () -> FlipCommand.list(chat()));
       page.chatButton("Top craft flips", "Same as /suite bazaar crafts.", () -> FlipCommand.crafts(chat()));
+      page.chatButton("Top NPC flips", "Buy on the bazaar, sell to an NPC. Same as /suite bazaar npc.", () -> FlipCommand.npc(chat()));
       page.chatButton("My orders", "Your orders and whether they're still the best price.", () -> FlipCommand.orders(chat()));
       page.chatButton("Daily limit", "How much of the daily bazaar limit you've used.", () -> FlipCommand.limit(chat()));
       page.chatButton("Session profit", "What you made this session.", () -> FlipCommand.profit(chat()));
@@ -38,6 +39,7 @@ public final class BazaarTab implements Tab {
       page.heading("Flip list on screen");
       page.toggle("Flip list", "Show the list of flips on screen.", () -> c.showFlips, () -> c.showFlips = !c.showFlips);
       page.toggle("Craft flip table", "Show craft flips below the bazaar flips.", () -> c.showCrafts, () -> c.showCrafts = !c.showCrafts);
+      page.toggle("NPC flip table", "Show what you can buy on the bazaar and sell to an NPC for more.", () -> c.showNpc, () -> c.showNpc = !c.showNpc);
       page.choice(
          () -> "Show: " + (c.showFlipsEverywhere ? "§eeverywhere" : "§eat the bazaar"),
          "Show the list everywhere, or only at the bazaar.",

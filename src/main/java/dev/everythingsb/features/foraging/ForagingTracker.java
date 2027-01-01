@@ -3,7 +3,7 @@ package dev.everythingsb.features.foraging;
 import dev.everythingsb.core.Keys;
 import dev.everythingsb.core.Ui;
 import dev.everythingsb.features.gathering.SkillTracker;
-import dev.everythingsb.util.Pet;
+import dev.everythingsb.util.*;
 import net.minecraft.network.chat.Component;
 import java.util.*;
 import java.util.regex.Matcher;
@@ -19,19 +19,33 @@ public class ForagingTracker extends SkillTracker {
                 List.of("Forest Whispers", "Desert Whispers"));
     }
 
+    /** Galatea (the Moonglade Marsh), Torrhus or the Park. null anywhere else, where wood only moves around. */
+    private static String island() {
+        String a = Place.area;
+        return a.contains("Torrhus") ? "Torrhus" : a.contains("Galatea") || a.contains("Moonglade") ? "Galatea" : a.contains("Park") ? "Park" : null;
+    }
+
+    @Override protected boolean here() { return island() != null; }
+    @Override public String trackerTitle() { return (island() == null ? "" : island() + " ") + "Foraging"; }
+
+    /** Changing island is changing lobby, so each one has a session of its own. */
     @Override
     protected List<String> counterNames() {
-        return List.of("Foraging XP", "HOTF XP", "Forest Whispers", "Desert Whispers", "Forest Essence");
+        String island = island();
+        if ("Park".equals(island)) return List.of("Foraging XP");
+        return List.of("Foraging XP", "HOTF XP", "Tree Gifts", "Torrhus".equals(island) ? "Desert Whispers" : "Forest Whispers", "Forest Essence");
     }
 
     @Override protected Map<String, String> valued() { return Map.of("Forest Essence", "ESSENCE_FOREST"); }
 
-    private static final Pattern STAT = Pattern.compile("^((?:\\w+ )?Sweep|(?!Mining|Farming|Hunter|Ore|Block|Gemstone)\\w+ Fortune):\\D*([\\d,]+(?:\\.\\d+)?)"),
-            DETAILS = Pattern.compile("Sweep Details: ([\\d,.]*\\d)"), TREE = Pattern.compile("^\\W*(\\w+) (?:Tree|Wood)\\b.*[Tt]oughness");
+    private static final Pattern STAT = Pattern.compile("^((?:\\w+ )?Sweep|(?!Mining|Farming|Hunter|Ore|Block|Gemstone)\\w+ Fortune):\\s*([^\\d\\s]*)\\s*([\\d,]+(?:\\.\\d+)?)"),
+            DETAILS = Pattern.compile("Sweep Details: ([\\d,.]*\\d)([^\\d\\s]*)"), TREE = Pattern.compile("^\\W*(\\w+) (?:Tree|Wood)\\b.*[Tt]oughness"),
+            REST = Pattern.compile("^\\s*(?:\\w+ (?:Tree|Wood) Toughness:|Axe throw:|Wrong Style:).*");
     /** Latest value, sum and number of readings. */
     private final Map<String, double[]> stats = new LinkedHashMap<>();
     private double sweepDetails;
-    private long detailsAt;
+    private long detailsAt, giftAt;
+    private String sweepIcon = "∮";
 
     private void reading(String name, double value) {
         double[] s = stats.computeIfAbsent(name, k -> new double[3]);
@@ -40,32 +54,52 @@ public class ForagingTracker extends SkillTracker {
         s[2]++;
     }
 
-    /** Read once a second, so each second of chopping counts the same. */
+    /** Fortune once a second from /tab. Sweep only until the first sweep details in chat, which say what each throw really had. */
     @Override
     protected void tabLine(String line) {
         Matcher m = STAT.matcher(line);
-        if (counting() && m.find()) reading(m.group(1), Pet.number(m.group(2)));
+        if (!counting() || !m.find()) return;
+        boolean sweep = m.group(1).endsWith("Sweep");
+        if (sweep && detailsAt > 0) return;
+        String icon = m.group(2).isEmpty() ? sweep ? "∮" : "☘" : m.group(2), kind = m.group(1).replaceAll("^(Foraging )?(Sweep|Fortune)$|\\s*(Sweep|Fortune)$", "");
+        reading((icon + " " + kind).trim(), Pet.number(m.group(3)));
     }
 
-    /** With sweep details on, the chat says how much Sweep a throw had and which tree it hit. */
     @Override
     public void chat(Component message, boolean overlay) {
         super.chat(message, overlay);
         if (overlay || !counting()) return;
-        for (String line : message.getString().replaceAll("§.", "").split("\n")) {
+        String all = Stacks.clean(message.getString());
+        long now = System.currentTimeMillis();
+        if (all.contains("TREE GIFT") && now - giftAt > 300) { giftAt = now; add("Tree Gifts", 1); }
+        for (String line : all.split("\n")) {
             Matcher d = DETAILS.matcher(line), t = TREE.matcher(line);
-            if (d.find()) { sweepDetails = Pet.number(d.group(1)); detailsAt = System.currentTimeMillis(); }
-            else if (t.find() && System.currentTimeMillis() - detailsAt < 1000) reading(t.group(1) + " tree Sweep", sweepDetails);
+            if (d.find()) {
+                sweepDetails = Pet.number(d.group(1));
+                if (!d.group(2).isEmpty()) sweepIcon = d.group(2);
+                if (detailsAt == 0) stats.keySet().removeIf(k -> k.startsWith("∮") || k.startsWith(sweepIcon));
+                detailsAt = now;
+                reading(sweepIcon, sweepDetails);
+            } else if (t.find() && now - detailsAt < 1000) reading(sweepIcon + " " + t.group(1), sweepDetails);
         }
     }
 
-    @Override public void resetTracker() { super.resetTracker(); stats.clear(); }
+    @Override
+    public boolean hides(Component message) {
+        if (!Config.INSTANCE.hideSweep || island() == null) return false;
+        String text = Stacks.clean(message.getString());
+        return text.startsWith("Sweep Details:") || System.currentTimeMillis() - detailsAt < 5000 && REST.matcher(text).matches();
+    }
+
+    @Override protected void settings(Ui ui) { ui.toggle("Hide sweep details in chat", Config.INSTANCE.hideSweep, () -> Config.INSTANCE.hideSweep = !Config.INSTANCE.hideSweep); }
+
+    @Override public void resetTracker() { super.resetTracker(); stats.clear(); detailsAt = 0; }
 
     @Override
     protected void extraRows(List<Row> rows) {
         rows.add(Row.line());
         rows.add(Row.section("STATS", "NOW", "AVERAGE"));
-        if (stats.isEmpty()) rows.add(Row.tip("Turn on Sweep and Fortune in the Stats widget in /tab"));
+        if (stats.isEmpty()) rows.add(Row.tip("Turn on sweep details, or Sweep in the Stats widget in /tab"));
         stats.forEach((name, s) -> rows.add(Row.stat(name, String.format("%,.0f", s[0]), String.format("%,.0f", s[1] / s[2]), Ui.GREEN)));
     }
 

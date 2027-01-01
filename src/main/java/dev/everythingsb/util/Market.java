@@ -249,7 +249,7 @@ public final class Market {
                 String key = item.tag().substring(4) + ";" + TIERS.indexOf(item.rarity());
                 base = bins.getOrDefault(key, 0.0);
                 maxed = bins.containsKey(key + "+200") ? bins.get(key + "+200") : bins.get(key + "+100");
-            } else base = sell(item.tag());
+            } else base = item.isRune() ? bins.getOrDefault(item.runeName(), 0.0) : sell(item.tag());
             return Valuer.estimate(item, base, maxed, new PriceBook(bazaar(), bins), VALUES).total() * stack.getCount();
         } catch (RuntimeException e) {
             return sell(Stacks.id(stack)) * stack.getCount();

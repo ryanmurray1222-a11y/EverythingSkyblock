@@ -103,11 +103,19 @@ public record SkyItem(String tag, String rarity, String filter, JsonObject data)
          }
          return kind.equals("max") ? List.of(name, name + "+" + (type.matches("(GOLDEN|JADE|ROSE)_DRAGON") ? 200 : 100)) : List.of(name);
       }
-      if (this.tag.equals("ENCHANTED_BOOK") || this.tag.equals("POTION") || this.isRune()) {
+      if (this.isRune()) {
+         return List.of(this.runeName());
+      }
+      if (this.tag.equals("ENCHANTED_BOOK") || this.tag.equals("POTION")) {
          return List.of();
       }
       int cut = this.tag.lastIndexOf('_');
       return this.tag.startsWith("ENCHANTMENT_") && cut > 12 ? List.of(this.tag, this.tag.substring(12, cut) + ";" + this.tag.substring(cut + 1)) : List.of(this.tag);
+   }
+
+   /** RUNE_TIDAL_3, the same way a rune on another item is looked up. */
+   public String runeName() {
+      return this.filter.replace('=', '_');
    }
 
    public boolean isRune() {

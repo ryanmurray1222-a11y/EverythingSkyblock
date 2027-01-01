@@ -62,9 +62,10 @@ public class RecipeModule implements Module {
             total += (each > 0 ? each : low) * n;
             cheapest += low * n;
             rows.add(Tracker.Row.stat(n + "x " + Market.name(e.getKey()), each > 0 ? Fmt.num(each) : "-",
-                    each > 0 ? Fmt.num(each * n) : low > 0 ? "craft " + Fmt.num(low * n) : "no price", Ui.WHITE));
+                    each > 0 ? Fmt.num(each * n) : low > 0 ? "craft " + Fmt.num(low * n) : "no price", Ui.WHITE).onClick(() -> Commands.find(e.getKey())));
         }
         double sells = outputValue * count * times;
+        rows.add(Tracker.Row.tip("Click an item to find it on the bazaar or AH"));
         rows.add(Tracker.Row.line());
         rows.add(Tracker.Row.value("Buy every ingredient", Fmt.num(total) + (missing ? "+" : ""), Ui.GOLD));
         if (cheapest < total * 0.99) rows.add(Tracker.Row.value("Craft cheaper parts yourself", Fmt.num(cheapest) + (missing ? "+" : ""), Ui.GOLD));
@@ -133,7 +134,10 @@ public class RecipeModule implements Module {
                     case SECTION -> ui.header(Market.name(last));
                     case TIP -> ui.note(row.text());
                     case LINE -> {}
-                    default -> ui.line(row.text(), row.right(), row.valueColor());
+                    default -> {
+                        if (row.remove() != null) ui.link(row.text(), row.right(), row.valueColor(), row.remove());
+                        else ui.line(row.text(), row.right(), row.valueColor());
+                    }
                 }
             }
             if (r.requires() != null && !r.requires().isBlank()) ui.note("Needs " + r.requires());

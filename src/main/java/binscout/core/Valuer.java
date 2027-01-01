@@ -126,13 +126,26 @@ public final class Valuer {
          JsonObject runes = SkyItem.object(data, "runes");
 
          for (String rune : runes.keySet()) {
-            this.add("Rune", this.book.price("RUNE_" + rune.toUpperCase(Locale.ROOT) + "_" + SkyItem.integer(runes, rune)));
+            this.add("Rune", this.rune("RUNE_" + rune.toUpperCase(Locale.ROOT) + "_", SkyItem.integer(runes, rune)));
          }
 
          this.stars(item.tag(), Math.max(SkyItem.integer(data, "upgrade_level"), SkyItem.integer(data, "dungeon_item_level")));
          this.gems(item.tag(), SkyItem.object(data, "gems"));
          this.boosters(data);
       }
+   }
+
+   /** If nobody sells this level: twice as much for each level up, because it takes two to make the next one. */
+   private double rune(String id, int level) {
+      double price = this.book.price(id + level);
+      for (int i = 1; price <= 0.0 && i < 3; i++) {
+         price = this.book.price(id + (level - i)) * Math.pow(2.0, i);
+         if (price <= 0.0) {
+            price = this.book.price(id + (level + i)) / Math.pow(2.0, i);
+         }
+      }
+
+      return price;
    }
 
    private void add(String group, double coins) {

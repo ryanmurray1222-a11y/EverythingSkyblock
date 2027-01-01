@@ -12,6 +12,9 @@ public final class ScreenSpot {
     public static int left(Screen s, int menuWidth) { return read(s, "leftPos", (s.width - menuWidth) / 2); }
     public static int top(Screen s, int menuHeight) { return read(s, "topPos", (s.height - menuHeight) / 2); }
 
+    public static int width(Screen s, int fallback) { return read(s, "imageWidth", fallback); }
+    public static int height(Screen s, int fallback) { return read(s, "imageHeight", fallback); }
+
     private static int read(Screen s, String name, int fallback) {
         try {
             if (!FIELDS.containsKey(name)) {

@@ -1,0 +1,124 @@
+package dev.everythingsb.util;
+
+import dev.everythingsb.core.Tracker;
+import dev.everythingsb.core.Ui;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * XP gained in one skill this session. The action bar says how much each action gave, but messages get skipped or look the same twice.
+ * The Skills widget in /tab shows how far into the level you are, so it keeps the total right.
+ */
+public final class SkillXp {
+    /** From each level to the next one. */
+    private static final int[] NEED = {50, 125, 200, 300, 500, 750, 1000, 1500, 2000, 3500, 5000, 7500, 10000, 15000, 20000, 30000, 50000, 75000,
+            100000, 200000, 300000, 400000, 500000, 600000, 700000, 800000, 900000, 1000000, 1100000, 1200000, 1300000, 1400000, 1500000,
+            1600000, 1700000, 1800000, 1900000, 2000000, 2100000, 2200000, 2300000, 2400000, 2500000, 2600000, 2750000, 2900000, 3100000,
+            3400000, 3700000, 4000000, 4300000, 4600000, 4900000, 5200000, 5500000, 5800000, 6100000, 6400000, 6700000, 7000000};
+
+    private final String skill;
+    private final Pattern bar, tab;
+    /** Added up from the action bar. */
+    private double counted;
+    /** Total XP when the session began and now, from the percentage. -1 while unknown. */
+    private double start = -1, now = -1, step;
+    private int level = -1;
+    private boolean max;
+    private double have = -1, need = -1;
+    private String last = "";
+    private long countedAt;
+
+    public SkillXp(String skill) {
+        this.skill = skill;
+        bar = Pattern.compile("\\+([\\d,.]+) " + skill + " \\(([^)]+)\\)");
+        tab = Pattern.compile("\\b" + skill + " (\\d+):? *(?:([\\d.]+)%|MAX)");
+    }
+
+    public void reset() { counted = 0; start = now; }
+
+    private static double before(int level) {
+        double sum = 0;
+        for (int i = 0; i < Math.min(level, NEED.length); i++) sum += NEED[i];
+        return sum;
+    }
+
+    /** Reads the action bar. Returns true if you gained something. */
+    public boolean bar(String text, boolean paused) {
+        Matcher m = bar.matcher(text);
+        if (!m.find()) return false;
+        double gain = Pet.number(m.group(1)), add = 0;
+        long time = System.currentTimeMillis();
+        // the game repeats each message for a moment
+        if (!m.group().equals(last) || time - countedAt > 3000) { add = gain; countedAt = time; }
+        last = m.group();
+        String progress = m.group(2).trim();
+        if (progress.matches("[\\d,.]+[kKmM]?/[\\d,.]+[kKmM]?")) {
+            String[] part = progress.split("/");
+            double total = Pet.number(part[0]), goal = Pet.number(part[1]);
+            boolean exact = !part[0].matches(".*[kKmM]");
+            if (exact && have >= 0 && goal == need && total >= have && total - have < gain * 200) add = total - have;
+            have = total;
+            need = goal;
+            if (goal == 0) max = true;
+        } else if (progress.matches("[\\d.]+%") && level >= 0) percent(level, progress.replace("%", ""), paused);
+        if (add > 0 && !paused) counted += add;
+        return add > 0;
+    }
+
+    public void tab(List<String> lines, boolean paused) {
+        for (String line : lines) {
+            Matcher m = tab.matcher(line);
+            if (!m.find()) continue;
+            level = Integer.parseInt(m.group(1));
+            max = m.group(2) == null;
+            if (!max) percent(level, m.group(2), paused);
+            return;
+        }
+    }
+
+    private void percent(int level, String text, boolean paused) {
+        if (level >= NEED.length) return;
+        int decimals = text.contains(".") ? text.length() - text.indexOf('.') - 1 : 0;
+        double size = NEED[level] / 100.0, total = before(level) + Double.parseDouble(text) * size, precision = size / Math.pow(10, decimals);
+        // the action bar already starts the next level while /tab still shows the old one, and the other way around
+        if (now >= 0 && total < now - size) return;
+        // says the same as a more exact number did
+        if (now >= 0 && precision > step && Math.abs(total - now) <= precision) return;
+        if (start < 0) start = total;
+        else if (paused) start += total - now;
+        now = total;
+        step = precision;
+    }
+
+    public double gained() {
+        if (start < 0) return counted;
+        double gain = now - start;
+        // the percentage is rounded, so the action bar fills in what's smaller than one step of it
+        return Math.clamp(counted, Math.max(0, gain - step), Math.max(counted == 0 ? 0 : step, gain + step));
+    }
+
+    /** All XP you have in this skill, or -1. */
+    public double total() {
+        if (max) return have > 0 && need == 0 ? have : -1;
+        return now;
+    }
+
+    /** "46 in 1h 12m". */
+    public String next(long activeMs) {
+        if (max) return "max level";
+        double left = now >= 0 ? before(level + 1) - now : need > 0 ? need - have : -1;
+        if (left < 0) return "needs the Skills widget";
+        double rate = activeMs < 30_000 ? 0 : gained() / activeMs;
+        String name = level >= 0 ? level + 1 + " in " : "in ";
+        if (rate <= 0) return name + "...";
+        long minutes = (long) Math.ceil(left / rate / 60_000);
+        return name + (minutes >= 60 ? minutes / 60 + "h " : "") + minutes % 60 + "m";
+    }
+
+    /** The lines every tracker shows. */
+    public void rows(List<Tracker.Row> rows, long activeMs) {
+        rows.add(Tracker.Row.value("Next " + skill + " level", next(activeMs), Ui.GREEN));
+        if (total() > 0) rows.add(Tracker.Row.value("Total " + skill + " XP", Fmt.num(total()), Ui.BLUE));
+    }
+}

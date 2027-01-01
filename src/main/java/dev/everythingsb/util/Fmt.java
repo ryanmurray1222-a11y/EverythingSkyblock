@@ -15,7 +15,10 @@ public final class Fmt {
     }
 
     /** ROUGH_AMETHYST_GEM -> Rough Amethyst Gem */
-    public static String title(String id) { return Market.title(id.replace(':', ' ')); }
+    public static String title(String id) {
+        if (id.startsWith("SHARD_")) return Market.title(id.substring(6)) + " Shard";
+        return Market.title(id.replace(':', ' '));
+    }
 
     public static String item(String id) { return id.replace('_', ' ').toLowerCase(); }
 }

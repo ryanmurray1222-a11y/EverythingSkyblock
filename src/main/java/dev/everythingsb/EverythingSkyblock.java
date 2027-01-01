@@ -18,7 +18,15 @@ import dev.everythingsb.features.drops.DropModule;
 import dev.everythingsb.features.essence.EssenceModule;
 import dev.everythingsb.features.forge.ForgeModule;
 import dev.everythingsb.features.dungeon.ChestModule;
+import dev.everythingsb.features.dungeon.DungeonMap;
 import dev.everythingsb.features.dungeon.DungeonModule;
+import dev.everythingsb.features.calc.CouponModule;
+import dev.everythingsb.features.chat.ChatCompact;
+import dev.everythingsb.features.fishing.BaitModule;
+import dev.everythingsb.features.inventory.EquipmentModule;
+import dev.everythingsb.features.inventory.SlotNumbers;
+import dev.everythingsb.features.mining.CrystalMap;
+import dev.everythingsb.features.visual.EtherwarpModule;
 import dev.everythingsb.features.dungeon.TerminalModule;
 import dev.everythingsb.features.inventory.ButtonsModule;
 import dev.everythingsb.features.inventory.SlotLock;
@@ -63,7 +71,9 @@ public class EverythingSkyblock implements ClientModInitializer {
             new DropModule(), new ShortcutModule(), new SlayerModule(), new RiftModule(), new ExtrasModule(),
             new AccessoryModule(), new CorpseLoot(), new FilledOrders(), new ChatCopy(), new DebugModule(),
             new EssenceModule(), new ForgeModule(), new TreeModule(), new ButtonsModule(), new MoneyModule(),
-            new SlotLock(), new DungeonModule(), new ChestModule(), new TerminalModule());
+            new SlotLock(), new DungeonModule(), new ChestModule(), new TerminalModule(),
+            new SlotNumbers(), new EquipmentModule(), new BaitModule(), new CouponModule(), new EtherwarpModule(), new CrystalMap(),
+            new DungeonMap(), new ChatCompact());
 
     private final List<Tracker> trackers = modules.stream()
             .filter(m -> m instanceof Tracker).map(m -> (Tracker) m).toList();
@@ -86,6 +96,16 @@ public class EverythingSkyblock implements ClientModInitializer {
             PROFILE_CHAT = java.util.regex.Pattern.compile("^(?:You are playing on profile|Your profile was changed to): ([A-Za-z]+)");
 
     private void warped() { if (Config.INSTANCE.hideOnWarp) trackers.forEach(Tracker::warped); }
+
+    private final Set<String> broken = new HashSet<>();
+
+    /** One feature running into something unexpected shouldn't take the game down with it. */
+    private void safely(Module m, Runnable what) {
+        try { what.run(); }
+        catch (RuntimeException e) {
+            if (broken.add(m.id() + e.getClass())) { System.err.println("[everythingsb] " + m.id()); e.printStackTrace(); }
+        }
+    }
 
     private boolean enabled(Module m) { return !Config.INSTANCE.disabled.contains(m.id()); }
 
@@ -151,27 +171,40 @@ public class EverythingSkyblock implements ClientModInitializer {
             Commands.tick();
             if (mc.player == null || mc.level == null) return;
             UpdateChecker.tick(mc);
-            if (world != mc.level) { world = mc.level; warped(); }
+            if (world != mc.level) {
+                world = mc.level;
+                Place.forget();
+                Stash.joined();
+                trackers.forEach(Tracker::newLobby);
+                warped();
+            }
             if (++ticks % 10 == 0) { Place.read(mc); Ranks.tab(Place.tab); }
             if (ticks % 20 == 0) readProfile(mc);
             Market.tick();
             keys();
             for (Module m : modules) {
                 if (!enabled(m)) continue;
-                m.tick(mc);
+                safely(m, () -> m.tick(mc));
             }
         });
 
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        // before anything is shown, so modules can also keep a message out of chat
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
             // this mod's own messages come through here too
-            if (!overlay && Stacks.clean(message.getString()).matches("(?s)\\[(SE|FP|BinScout)] .*")) return;
+            if (!overlay && Stacks.clean(message.getString()).matches("(?s)\\[(SE|FP|BinScout)] .*")) return true;
+            if (!overlay) Stash.chat(Stacks.clean(message.getString()));
             // warps inside the same server don't change the world
             if (!overlay && Stacks.clean(message.getString()).matches("(Warping\\.\\.\\.|Warped to .*)")) warped();
             var profile = PROFILE_CHAT.matcher(Stacks.clean(message.getString()));
             if (!overlay && profile.find() && Minecraft.getInstance().player != null)
                 Config.INSTANCE.useProfile(profile.group(1) + "@" + Minecraft.getInstance().player.getName().getString());
             if (overlay) Ranks.overlay(Stacks.clean(message.getString()));
-            modules.stream().filter(this::enabled).forEach(m -> m.chat(message, overlay));
+            boolean[] hide = new boolean[1];
+            for (Module m : modules) if (enabled(m)) safely(m, () -> {
+                m.chat(message, overlay);
+                if (!overlay && m.hides(message)) hide[0] = true;
+            });
+            return !hide[0];
         });
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("everythingskyblock", "hud"), (g, delta) -> {

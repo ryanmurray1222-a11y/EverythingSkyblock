@@ -17,18 +17,35 @@ public final class Ui {
     private final Font font;
     private final int x, w, mouseX, mouseY;
     int y;
+    /** While searching: only what contains this is drawn. */
+    String find;
+    /** The page being searched, named above its first match. */
+    String page;
+
+    private boolean skip(String label) {
+        if (find == null) return false;
+        if (!label.toLowerCase().contains(find)) return true;
+        if (page != null) {
+            g.text(font, page.toUpperCase(), x, y + 3, ACCENT, true);
+            y += 14;
+            page = null;
+        }
+        return false;
+    }
 
     Ui(GuiGraphicsExtractor g, Font font, int x, int y, int w, int mouseX, int mouseY) {
         this.g = g; this.font = font; this.x = x; this.y = y; this.w = w; this.mouseX = mouseX; this.mouseY = mouseY;
     }
 
     public void header(String text) {
+        if (find != null) return;
         g.fill(x, y + 2, x + w, y + 3, 0xFF3A404C);
         g.text(font, text.toUpperCase(), x, y + 8, ACCENT, true);
         y += 21;
     }
 
     public void note(String text) {
+        if (find != null) return;
         for (String line : wrap(text, w)) {
             g.text(font, line, x, y, LABEL, true);
             y += 10;
@@ -39,6 +56,7 @@ public final class Ui {
     public void button(String label, String value, Runnable action) { button(label, value, null, action); }
 
     private void button(String label, String value, Boolean on, Runnable action) {
+        if (skip(label)) return;
         boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 20;
         g.fill(x, y, x + w, y + 20, over ? OVER : Panel.fade(CARD, Panel.menuOpacity()));
         g.text(font, label, x + 8, y + 6, WHITE, true);
@@ -48,12 +66,14 @@ public final class Ui {
     }
 
     public void toggle(String label, boolean on, Runnable action) {
+        if (skip(label)) return;
         button(label, on ? "ON" : "OFF", on, action);
         g.fill(x, y - 23, x + 2, y - 3, on ? GREEN : DIM);
     }
 
     /** A 0 to 100 percent bar. Click or drag it. */
     public void slider(String label, int value, java.util.function.IntConsumer set) {
+        if (skip(label)) return;
         int from = x + 8, length = w - 16;
         button(label, value + "%", () -> {});
         hits.removeLast();
@@ -68,13 +88,23 @@ public final class Ui {
 
     /** Plain label and value. */
     public void line(String label, String value, int color) {
+        if (skip(label)) return;
         g.text(font, label, x, y, LABEL, true);
         g.text(font, value, x + w - 4 - font.width(value), y, color, true);
         y += 12;
     }
 
+    /** Like line, but clickable. */
+    public void link(String label, String value, int color, Runnable action) {
+        if (skip(label)) return;
+        if (mouseX >= x && mouseX < x + w && mouseY >= y - 2 && mouseY < y + 10) g.fill(x, y - 2, x + w, y + 10, OVER);
+        hits.add(new Hit(x, y - 2, w, 12, action));
+        line(label, value, color);
+    }
+
     /** A small clickable checklist line. */
     public void check(String label, boolean done, Runnable action) {
+        if (skip(label)) return;
         boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 13;
         if (over) g.fill(x, y, x + w, y + 13, OVER);
         g.fill(x + 3, y + 2, x + 11, y + 10, done ? GREEN : TRACK);
@@ -85,6 +115,7 @@ public final class Ui {
 
     /** A card with a coloured edge. bar is 0..1, or negative for none. */
     public void card(String title, String right, String body, int accent, float bar) {
+        if (skip(title)) return;
         List<String> lines = wrap(body, w - 16);
         int height = 20 + lines.size() * 10 + (bar >= 0 ? 6 : 0);
         g.fill(x, y, x + w, y + height, Panel.fade(CARD, Panel.menuOpacity()));

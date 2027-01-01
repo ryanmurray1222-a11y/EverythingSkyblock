@@ -10,6 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -26,7 +27,7 @@ public class ButtonsModule implements Module {
             new Action("sbmenu", "SkyBlock Menu", "NETHER_STAR"), new Action("equipment", "Equipment", "DIAMOND_SWORD"),
             new Action("pets", "Pets", "BONE"), new Action("wardrobe", "Wardrobe", "LEATHER_CHESTPLATE"),
             new Action("loadout", "Loadouts", "ARMOR_STAND"), new Action("storage", "Storage", "CHEST"),
-            new Action("ec", "Ender Chest", "ENDER_CHEST"), new Action("accessorybag", "Accessory Bag", "GOLD_INGOT"),
+            new Action("ec", "Ender Chest", "ENDER_CHEST"), new Action("sacks", "Sacks", "BUNDLE"), new Action("accessorybag", "Accessory Bag", "GOLD_INGOT"),
             new Action("ah", "Auction House", "GOLD_BLOCK"), new Action("bz", "Bazaar", "EMERALD"),
             new Action("craft", "Crafting", "CRAFTING_TABLE"), new Action("recipes", "Recipe Book", "BOOK"),
             new Action("skills", "Skills", "EXPERIENCE_BOTTLE"), new Action("collection", "Collections", "PAINTING"),
@@ -37,7 +38,7 @@ public class ButtonsModule implements Module {
             new Action("warp hub", "Warp: Hub", "GRASS_BLOCK"), new Action("warp island", "Warp: Island", "OAK_SAPLING"),
             new Action("warp garden", "Warp: Garden", "WHEAT"), new Action("warp dungeon_hub", "Warp: Dungeon Hub", "WITHER_SKELETON_SKULL"),
             new Action("warp forge", "Warp: Forge", "ANVIL"), new Action("warp basecamp", "Warp: Base Camp", "PACKED_ICE"),
-            new Action("warp crystals", "Warp: Crystal Hollows", "AMETHYST_SHARD"), new Action("warp galatea", "Warp: Galatea", "MANGROVE_PROPAGULE"),
+            new Action("warp crystals", "Warp: Crystal Hollows", "AMETHYST_SHARD"), new Action("warp galatea", "Warp: Galatea", "MANGROVE_PROPAGULE"), new Action("warp torrhus", "Warp: Torrhus Canyon", "STRIPPED_MANGROVE_LOG"),
             new Action("warp end", "Warp: The End", "ENDER_EYE"), new Action("warp nether", "Warp: Crimson Isle", "NETHERRACK"),
             new Action("warp spider", "Warp: Spider's Den", "SPIDER_EYE"), new Action("warp park", "Warp: The Park", "OAK_LOG"));
     private static final int W = 24, H = 20, MENU_W = 176, MENU_H = 166;
@@ -67,15 +68,26 @@ public class ButtonsModule implements Module {
 
     /** x and y of button i. */
     private static int[] at(Screen s, int i) {
-        int left = ScreenSpot.left(s, MENU_W), top = ScreenSpot.top(s, MENU_H);
-        return new int[] {left + i % 7 * (MENU_W - W) / 6, i < 7 ? top - H - 2 : top + MENU_H + 2};
+        int height = MENU_H, width = ScreenSpot.width(s, MENU_W);
+        if (s instanceof AbstractContainerScreen<?> c && !(s instanceof InventoryScreen)) height = 114 + Math.max(0, c.getMenu().slots.size() - 36) / 9 * 18;
+        height = ScreenSpot.height(s, height);
+        int left = ScreenSpot.left(s, width) + (width - MENU_W) / 2, top = ScreenSpot.top(s, height);
+        // a big menu on a small screen: closer to the edge rather than off it
+        return new int[] {left + i % 7 * (MENU_W - W) / 6, i < 7 ? Math.max(1, top - H - 2) : Math.min(s.height - H - 1, top + height + 2)};
     }
 
     @Override
     public void init() {
         while (Config.INSTANCE.buttons.size() < 14) Config.INSTANCE.buttons.add("");
+        if (!Config.INSTANCE.sacksButton) {
+            // once: gives Sacks a place. Equipment has its own slots beside your character now
+            Config.INSTANCE.sacksButton = true;
+            var b = Config.INSTANCE.buttons;
+            int at = b.contains("sacks") ? -1 : b.contains("") ? b.indexOf("") : b.contains("equipment") ? b.indexOf("equipment") : 13;
+            if (at >= 0) b.set(at, "sacks");
+        }
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-            if (!(screen instanceof InventoryScreen)) return;
+            if (!(screen instanceof InventoryScreen) && !(Config.INSTANCE.buttonsEverywhere && screen instanceof AbstractContainerScreen<?>)) return;
             if (shown()) for (int i = 0; i < 14; i++) net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).add(new NavButton(screen, i));
         });
     }
@@ -140,6 +152,8 @@ public class ButtonsModule implements Module {
             }
             ui.header("Inventory buttons");
             ui.toggle("Show buttons around the inventory", on(), () -> c.inventoryButtons = !on());
+            ui.toggle("Show them in every menu", c.buttonsEverywhere, () -> c.buttonsEverywhere = !c.buttonsEverywhere);
+            ui.toggle("Equipment slots beside your character", c.equipmentSlots, () -> c.equipmentSlots = !c.equipmentSlots);
             if (!on() && FabricLoader.getInstance().isModLoaded("skyblocker"))
                 ui.note("Off because Skyblocker has its own. Turn its Quick Navigation off first if you'd rather use these.");
             for (int i = 0; i < 14; i++) {

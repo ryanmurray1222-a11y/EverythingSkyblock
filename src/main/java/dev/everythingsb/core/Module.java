@@ -18,6 +18,8 @@ public interface Module {
     default void init() {}
     default void tick(Minecraft mc) {}
     default void chat(Component message, boolean overlay) {}
+    /** True to keep this message out of chat. chat() has already seen it. */
+    default boolean hides(Component message) { return false; }
     default void hud(GuiGraphicsExtractor g, Minecraft mc) {}
     /** Add to this module's /tk <id> command. */
     default void commands(LiteralArgumentBuilder<FabricClientCommandSource> node) {}

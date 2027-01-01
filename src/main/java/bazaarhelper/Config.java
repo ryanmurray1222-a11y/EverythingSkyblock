@@ -20,6 +20,7 @@ public class Config {
    public double npcRadius = 5.0;
    public int flipRows = 5;
    public boolean showCrafts = true;
+   public boolean showNpc = true;
    public boolean craftInstantBuy = true;
    public double craftMaxMarginPercent = 100.0;
    public boolean showMaxBuy = true;

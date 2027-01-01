@@ -2,17 +2,16 @@ package dev.everythingsb.features.fishing;
 
 import dev.everythingsb.util.*;
 
-import com.google.gson.Gson;
-import net.fabricmc.loader.api.FabricLoader;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/** One fishing session. Ends when you change lobby. */
 final class Session {
     final Map<String, Long> drops = new LinkedHashMap<>();
     final Map<String, Double> baitUsed = new LinkedHashMap<>();
-    double coins, skillXp;
+    /** Rare sea creatures by name. */
+    final Map<String, Config.Rare> rares = new LinkedHashMap<>();
+    double coins;
     int kills;
     long activeMs;
     transient long lastActivity;
@@ -27,26 +26,6 @@ final class Session {
     double hours() { return activeMs / 3_600_000.0; }
 
     double perHour(double v) { return activeMs < 30_000 ? 0 : v / hours(); }
-
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("fishprofit_session.json");
-
-    static Session load() {
-        try {
-            if (Files.exists(FILE)) {
-                Session s = new Gson().fromJson(Files.readString(FILE), Session.class);
-                s.paused = false;
-                return s;
-            }
-        } catch (Exception e) {
-            System.err.println("[fishprofit] bad session file: " + e);
-        }
-        return new Session();
-    }
-
-    void save() {
-        try { Files.writeString(FILE, new Gson().toJson(this)); }
-        catch (Exception e) { System.err.println("[fishprofit] session save failed: " + e); }
-    }
 
     /** Coins spent on bait, at the current instant-buy price. */
     static double baitCost(Map<String, Double> used) {

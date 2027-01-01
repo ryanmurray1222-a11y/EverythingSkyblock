@@ -35,14 +35,10 @@ public final class Ranks {
         }
     }
 
-    /** Always shown unless the skill still has levels left. Clickable in the inventory. */
+    /** In the inventory only, because without an API key it can only be a link. */
     public static void add(List<Tracker.Row> rows, String skill) {
         var mc = Minecraft.getInstance();
-        if (GOING.contains(skill)) return;
-        if (!(mc.gui.screen() instanceof InventoryScreen)) {
-            rows.add(Tracker.Row.value("Global rank", "link in inventory", Ui.DIM));
-            return;
-        }
+        if (GOING.contains(skill) || !(mc.gui.screen() instanceof InventoryScreen)) return;
         rows.add(Tracker.Row.value("Global rank", "COPY LINK", Ui.BLUE).onClick(() -> {
             String profile = Config.INSTANCE.profile.replaceAll("@.*", "");
             mc.keyboardHandler.setClipboard("https://eliteskyblock.com/@" + mc.player.getName().getString()

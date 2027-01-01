@@ -1,6 +1,7 @@
 package dev.everythingsb.core;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -32,6 +33,30 @@ public class MenuScreen extends Screen {
 
     public String page() { return current; }
 
+    private EditBox box;
+    private String search = "";
+
+    @Override
+    protected void init() {
+        int left = (width - panelW()) / 2, top = (height - panelH()) / 2;
+        box = new EditBox(font, left + 146, top + 4, Math.clamp(panelW() - 270, 40, 130), 13, Component.literal("Search settings"));
+        box.setMaxLength(30);
+        box.setValue(search);
+        box.setResponder(t -> { search = t.trim().toLowerCase(); scroll = 0; });
+        addRenderableWidget(box);
+    }
+
+    /** Settings from every page whose name contains what you typed, and pages with a matching name. */
+    private void results(Ui ui) {
+        for (Page p : pages) if (p.title().toLowerCase().contains(search)) ui.button("Open " + p.title(), ">", () -> open(p.title()));
+        ui.find = search;
+        for (Page p : pages) { ui.page = p.title(); p.content().accept(ui); }
+        ui.find = null;
+        if (ui.hits.isEmpty()) ui.note("Nothing found for \"" + search + "\".");
+    }
+
+    private void open(String page) { current = page; scroll = 0; search = ""; box.setValue(""); }
+
     private int panelW() { return Math.min(440, width - 16); }
     private int panelH() { return Math.min(300, height - 16); }
 
@@ -42,6 +67,8 @@ public class MenuScreen extends Screen {
         Panel.frame(g, left, top, pw, ph, Ui.ACCENT);
         g.text(font, "§lEVERYTHING SKYBLOCK", left + 10, top + 7, Ui.WHITE, true);
         g.text(font, current.toUpperCase(), left + pw - 10 - font.width(current.toUpperCase()), top + 7, Ui.ACCENT, true);
+        box.extractRenderState(g, mouseX, mouseY, delta);
+        if (search.isEmpty() && !box.isFocused()) g.text(font, "Search...", box.getX() + 4, box.getY() + 3, Ui.DIM, true);
         hits.clear();
 
         int tabTop = top + 24, tabBottom = top + ph - 6;
@@ -57,13 +84,13 @@ public class MenuScreen extends Screen {
             if (on) g.fill(left + 8, tabY, left + 10, tabY + 16, Ui.ACCENT);
             g.text(font, p.title(), left + 16, tabY + 4, on ? Ui.WHITE : Ui.LABEL, true);
             if (tabY + 16 > tabTop && tabY < tabBottom)
-                hits.add(new Ui.Hit(left + 8, tabY, 90, 16, () -> { current = p.title(); scroll = 0; }));
+                hits.add(new Ui.Hit(left + 8, tabY, 90, 16, () -> open(p.title())));
             tabY += 18;
         }
         g.disableScissor();
 
         int cx = left + 108, cy = top + 22, cw = pw - 118, bottom = top + ph - 8;
-        List<String> inside = INSIDE.get(parent(current));
+        List<String> inside = search.isEmpty() ? INSIDE.get(parent(current)) : null;
         if (inside != null) {
             int x = cx;
             List<String> row = new ArrayList<>(List.of(parent(current)));
@@ -79,7 +106,8 @@ public class MenuScreen extends Screen {
         int clipTop = cy;
         Ui ui = new Ui(g, font, cx, cy - scroll, cw, mouseX, mouseY);
         g.enableScissor(cx, cy, cx + cw, bottom);
-        shown.content().accept(ui);
+        if (search.isEmpty()) shown.content().accept(ui);
+        else results(ui);
         g.disableScissor();
         sliders.clear();
         sliders.addAll(ui.sliders);
@@ -114,7 +142,7 @@ public class MenuScreen extends Screen {
             tabScroll -= (int) (sy * 18); // clamped when drawn
             return true;
         }
-        int max = Math.max(0, contentHeight - (panelH() - 30 - (INSIDE.containsKey(parent(current)) ? TAB_ROW : 0)));
+        int max = Math.max(0, contentHeight - (panelH() - 30 - (search.isEmpty() && INSIDE.containsKey(parent(current)) ? TAB_ROW : 0)));
         scroll = Math.clamp(scroll - (int) (sy * 20), 0, max);
         return true;
     }

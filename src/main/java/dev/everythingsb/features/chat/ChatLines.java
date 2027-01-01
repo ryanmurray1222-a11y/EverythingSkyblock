@@ -12,13 +12,17 @@ public final class ChatLines {
     /** Why the last copy didn't work. */
     static String problem = "";
 
+    static Object chat() throws ReflectiveOperationException {
+        if (current == null) current = find(Minecraft.getInstance().gui, 3, new IdentityHashMap<>());
+        return current;
+    }
+
     /** The whole message at this screen position, or null. */
     static String at(double x, double y, int screenHeight) {
         problem = "";
         try {
-            Object chat = current != null ? current : find(Minecraft.getInstance().gui, 3, new IdentityHashMap<>());
+            Object chat = chat();
             if (chat == null) { problem = "the chat wasn't found"; return null; }
-            current = chat;
             double scale = ((Number) call(chat, "getScale")).doubleValue();
             int lineHeight = ((Number) call(chat, "getLineHeight")).intValue(), perPage = ((Number) call(chat, "getLinesPerPage")).intValue();
             List<?> lines = (List<?>) field(chat, "trimmedMessages");
@@ -49,13 +53,13 @@ public final class ChatLines {
         return null;
     }
 
-    private static Object call(Object on, String name) throws ReflectiveOperationException {
+    static Object call(Object on, String name) throws ReflectiveOperationException {
         for (Class<?> c = on.getClass(); c != null; c = c.getSuperclass()) for (Method m : c.getDeclaredMethods())
             if (m.getName().equals(name) && m.getParameterCount() == 0) { m.setAccessible(true); return m.invoke(on); }
         throw new NoSuchMethodException(name);
     }
 
-    private static Object field(Object on, String name) throws ReflectiveOperationException {
+    static Object field(Object on, String name) throws ReflectiveOperationException {
         for (Class<?> c = on.getClass(); c != null; c = c.getSuperclass()) for (Field f : c.getDeclaredFields())
             if (f.getName().equals(name)) { f.setAccessible(true); return f.get(on); }
         throw new NoSuchFieldException(name);

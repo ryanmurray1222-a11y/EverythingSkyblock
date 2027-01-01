@@ -15,6 +15,9 @@ public final class Place {
     /** -1 while unknown. */
     public static double purse = -1;
 
+    /** What was read in the last lobby doesn't count in this one. */
+    public static void forget() { area = "Unknown"; tab = board = List.of(); dungeon = false; }
+
     public static void read(Minecraft mc) {
         if (mc.getConnection() == null || mc.level == null) return;
         List<PlayerInfo> players = new ArrayList<>(mc.getConnection().getListedOnlinePlayers());

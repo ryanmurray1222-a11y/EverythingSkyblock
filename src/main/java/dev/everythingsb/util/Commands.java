@@ -48,6 +48,14 @@ public final class Commands {
         player.connection.sendCommand(command);
     }
 
+    /** Opens this item on the bazaar, or on the auction house if it isn't sold there. */
+    public static void find(String id) {
+        String name = Market.name(id);
+        // the bazaar search wants enchanted books without their level
+        if (bazaarhelper.BazaarData.product(id) != null) leave("bz " + (id.startsWith("ENCHANTMENT_") ? name.replaceAll(" (\\d+|[IVX]+)$", "") : name));
+        else leave("ahs " + name);
+    }
+
     public static void say(String text) {
         var player = Minecraft.getInstance().player;
         if (player != null) player.sendSystemMessage(Component.literal("§3[SE] §7" + text));
