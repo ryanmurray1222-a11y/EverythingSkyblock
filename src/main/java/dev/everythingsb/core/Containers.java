@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 
 /** Lets modules add panels, clicks and overlays to chest menus. */
 public final class Containers {
-    private static final int MENU_WIDTH = 176;
+    public static final int MENU_WIDTH = 176;
 
     /** An open chest menu. slots leaves out your own inventory. */
     public record View(Screen screen, String title, List<Slot> slots, int left, int top) {
@@ -61,6 +61,7 @@ public final class Containers {
             ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
                 if (Hud.click(List.copyOf(hits), event.x(), event.y())) return false;
                 View v = view(s, w, h);
+                if (v != null) for (Module m : modules.get()) if (m.menuClick(v, event.x(), event.y(), event.button())) return false;
                 Slot slot = v == null ? null : v.at(event.x(), event.y());
                 if (slot == null || slot.getItem().isEmpty()) return true;
                 for (Module m : modules.get()) if (m.slotClick(v, slot.getItem(), event.button())) return false;

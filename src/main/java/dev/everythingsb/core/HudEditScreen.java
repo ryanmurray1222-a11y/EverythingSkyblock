@@ -22,6 +22,7 @@ public class HudEditScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
+        for (Tracker t : trackers) Hud.settle(g, font, t);
         for (Tracker t : trackers) boxes.put(t, Hud.draw(g, font, t, false, mouseX, mouseY, null));
         int x = width / 2 - 110, y = height - 46;
         Panel.frame(g, x, y, 220, 40, Ui.ACCENT);

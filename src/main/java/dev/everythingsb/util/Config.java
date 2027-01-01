@@ -36,6 +36,9 @@ public class Config {
     public int bagClick = 0;
     public boolean shortcuts = true, chroma = true, hideExplosions = false, searchScreen = true, hideOnWarp = true, backpackPreview = true;
     public boolean attributesToMax = false;
+    /** Tracker background, 0 (none) to 100 (solid). */
+    public int trackerOpacity = 100;
+    public boolean slayerLines = true;
     /** Smallest drop value worth a chat message. */
     public double dropMinimum = 0;
     public java.util.List<String> searchHistory = new java.util.ArrayList<>();

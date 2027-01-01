@@ -22,6 +22,8 @@ public class ContainerModule implements Module {
     private static final Pattern ENDER = Pattern.compile("Ender Chest (?:Page )?(\\d+)"), PACK = Pattern.compile("Backpack (?:Slot )?#?(\\d+)");
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("everythingsb_storage.json");
 
+    private static final int BUTTON = 11;
+
     private final Map<String, List<ItemStack>> storage = new HashMap<>();
     private JsonObject unread = new JsonObject();
     private final Set<String> changed = new HashSet<>();
@@ -81,9 +83,37 @@ public class ContainerModule implements Module {
         return at >= 9 && at < 18 ? "ender" + (at - 8) : at >= 27 && at < 45 ? "pack" + (at - 26) : null;
     }
 
+    private static boolean hasItems(Containers.View v) {
+        return key(v.title()) != null || v.slots().stream().anyMatch(s -> !Stacks.id(s.getItem()).isEmpty());
+    }
+
+    /** The $ button sits on the menu's top border, near the right corner. */
+    private static boolean overButton(Containers.View v, double x, double y) {
+        int bx = v.left() + Containers.MENU_WIDTH - BUTTON - 5, by = v.top() - BUTTON / 2;
+        return x >= bx && x < bx + BUTTON && y >= by && y < by + BUTTON;
+    }
+
+    @Override
+    public boolean menuClick(Containers.View v, double x, double y, int button) {
+        if (button != 0 || !overButton(v, x, y) || !hasItems(v)) return false;
+        showValue = !showValue;
+        return true;
+    }
+
+    private void drawButton(GuiGraphicsExtractor g, Containers.View v, int mx, int my) {
+        int x = v.left() + Containers.MENU_WIDTH - BUTTON - 5, y = v.top() - BUTTON / 2;
+        int color = showValue ? Ui.GREEN : Ui.GOLD;
+        g.fill(x - 1, y - 1, x + BUTTON + 1, y + BUTTON + 1, 0xFF0A0D14);
+        g.fill(x, y, x + BUTTON, y + BUTTON, overButton(v, mx, my) ? 0xFF2D3A4F : 0xFF1C2330);
+        g.fill(x, y, x + BUTTON, y + 1, color);
+        var font = Minecraft.getInstance().font;
+        g.text(font, "$", x + (BUTTON - font.width("$") + 1) / 2, y + 2, color, true);
+    }
+
     @Override
     public void menuOverlay(GuiGraphicsExtractor g, Containers.View v, ItemStack hovered, int mx, int my) {
         var font = Minecraft.getInstance().font;
+        if (hasItems(v)) drawButton(g, v, mx, my);
         hoveredKey = null;
         if (!Config.INSTANCE.backpackPreview) return;
         String key = icon(v, hovered);
@@ -112,33 +142,29 @@ public class ContainerModule implements Module {
 
     @Override
     public List<Panel.Spec> panels(Containers.View v) {
-        if (key(v.title()) == null && v.slots().stream().noneMatch(s -> !Stacks.id(s.getItem()).isEmpty())) return List.of();
-        // a small panel acts as the button, at the top right of the menu
+        if (!showValue || !hasItems(v)) return List.of();
         List<Tracker.Row> rows = new ArrayList<>();
-        rows.add(Tracker.Row.value("Calculate value", showValue ? "HIDE" : "SHOW", Ui.GREEN).onClick(() -> showValue = !showValue));
-        if (showValue) {
-            Map<String, double[]> totals = new HashMap<>();
-            double total = 0;
-            int unknown = 0;
-            for (var slot : v.slots()) {
-                ItemStack s = slot.getItem();
-                if (s.isEmpty() || Stacks.id(s).isEmpty()) continue;
-                double value = Market.value(s);
-                if (value <= 0) { unknown++; continue; }
-                total += value;
-                double[] t = totals.computeIfAbsent(Stacks.name(s), k -> new double[2]);
-                t[0] += s.getCount();
-                t[1] += value;
-            }
-            rows.add(Tracker.Row.section("ITEM", "COUNT", "VALUE"));
-            totals.entrySet().stream().sorted((a, b) -> Double.compare(b.getValue()[1], a.getValue()[1])).limit(12).forEach(e ->
-                    rows.add(Tracker.Row.stat(e.getKey(), Fmt.num(e.getValue()[0]), Fmt.num(e.getValue()[1]), Ui.GOLD)));
-            if (totals.size() > 12) rows.add(Tracker.Row.tip((totals.size() - 12) + " more counted in the total"));
-            if (unknown > 0) rows.add(Tracker.Row.tip(unknown + " items have no price"));
-            rows.add(Tracker.Row.line());
-            rows.add(Tracker.Row.value("Total", Fmt.num(total), Ui.GREEN));
+        Map<String, double[]> totals = new HashMap<>();
+        double total = 0;
+        int unknown = 0;
+        for (var slot : v.slots()) {
+            ItemStack s = slot.getItem();
+            if (s.isEmpty() || Stacks.id(s).isEmpty()) continue;
+            double value = Market.value(s);
+            if (value <= 0) { unknown++; continue; }
+            total += value;
+            double[] t = totals.computeIfAbsent(Stacks.name(s), k -> new double[2]);
+            t[0] += s.getCount();
+            t[1] += value;
         }
-        return List.of(new Panel.Spec("CONTAINER", "", Ui.ACCENT, rows));
+        rows.add(Tracker.Row.section("ITEM", "COUNT", "VALUE"));
+        totals.entrySet().stream().sorted((a, b) -> Double.compare(b.getValue()[1], a.getValue()[1])).limit(12).forEach(e ->
+                rows.add(Tracker.Row.stat(e.getKey(), Fmt.num(e.getValue()[0]), Fmt.num(e.getValue()[1]), Ui.GOLD)));
+        if (totals.size() > 12) rows.add(Tracker.Row.tip((totals.size() - 12) + " more counted in the total"));
+        if (unknown > 0) rows.add(Tracker.Row.tip(unknown + " items have no price"));
+        rows.add(Tracker.Row.line());
+        rows.add(Tracker.Row.value("Total", Fmt.num(total), Ui.GREEN));
+        return List.of(new Panel.Spec("CONTAINER VALUE", "", Ui.ACCENT, rows));
     }
 
     /** Saved items are only readable once you're in a world. */

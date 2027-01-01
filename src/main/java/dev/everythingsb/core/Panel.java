@@ -13,13 +13,22 @@ public final class Panel {
     private static final int PAD = 6, TITLE = 17, MIN = 130, TIP_WIDTH = 190;
 
     /** Background, top edge and title bar. */
-    public static void frame(GuiGraphicsExtractor g, int x, int y, int w, int h, int accent) {
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF0A0D14);
+    public static void frame(GuiGraphicsExtractor g, int x, int y, int w, int h, int accent) { frame(g, x, y, w, h, accent, 1); }
+
+    private static int fade(int color, float opacity) { return color & 0xFFFFFF | (int) ((color >>> 24) * opacity) << 24; }
+
+    /** opacity is 0 for no background to 1 for the normal one. */
+    public static void frame(GuiGraphicsExtractor g, int x, int y, int w, int h, int accent, float opacity) {
+        int edge = fade(0xFF0A0D14, opacity);
+        g.fill(x - 1, y - 1, x + w + 1, y, edge);
+        g.fill(x - 1, y + h, x + w + 1, y + h + 1, edge);
+        g.fill(x - 1, y, x, y + h, edge);
+        g.fill(x + w, y, x + w + 1, y + h, edge);
         int bands = 12;
         for (int i = 0; i < bands; i++)
-            g.fill(x, y + h * i / bands, x + w, y + h * (i + 1) / bands, blend(0xF01A1F2B, 0xF00E121A, i / (float) (bands - 1)));
-        for (int i = 0; i < 8; i++) g.fill(x, y + 2 + i * 2, x + w, y + 4 + i * 2, accent & 0xFFFFFF | (64 - i * 8) << 24);
-        g.fill(x, y, x + w, y + 2, accent);
+            g.fill(x, y + h * i / bands, x + w, y + h * (i + 1) / bands, fade(blend(0xF81A1F2B, 0xF80E121A, i / (float) (bands - 1)), opacity));
+        for (int i = 0; i < 8; i++) g.fill(x, y + 2 + i * 2, x + w, y + 4 + i * 2, fade(accent & 0xFFFFFF | (64 - i * 8) << 24, opacity));
+        g.fill(x, y, x + w, y + 2, fade(accent, opacity));
     }
 
     /** A flat button in the same style. */
@@ -74,9 +83,9 @@ public final class Panel {
     }
 
     /** Draws at 0,0 of the current pose. mx and my are in the same space. Clicks are added in that space too. */
-    public static Hud.Box draw(GuiGraphicsExtractor g, Font f, Spec s, double mx, double my, List<Hud.Hit> hits, Tracker controls) {
+    public static Hud.Box draw(GuiGraphicsExtractor g, Font f, Spec s, double mx, double my, List<Hud.Hit> hits, Tracker controls, float opacity) {
         int w = width(f, s, controls != null), h = height(f, s, w, controls != null), left = PAD, edge = w - PAD;
-        frame(g, 0, 0, w, h, s.accent());
+        frame(g, 0, 0, w, h, s.accent(), opacity);
         g.text(f, "§l" + s.title(), left, 6, Ui.WHITE, true);
         g.text(f, s.right(), edge - f.width(s.right()), 6, s.accent(), true);
         int y = TITLE + 4;

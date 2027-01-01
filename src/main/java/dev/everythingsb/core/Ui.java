@@ -12,7 +12,7 @@ public final class Ui {
     private static final int CARD = 0xFF181E29, OVER = 0xFF2A3446, TRACK = 0xFF262D3B;
     record Hit(int x, int y, int w, int h, Runnable action) {}
 
-    final List<Hit> hits = new ArrayList<>();
+    final List<Hit> hits = new ArrayList<>(), sliders = new ArrayList<>();
     private final GuiGraphicsExtractor g;
     private final Font font;
     private final int x, w, mouseX, mouseY;
@@ -50,6 +50,20 @@ public final class Ui {
     public void toggle(String label, boolean on, Runnable action) {
         button(label, on ? "ON" : "OFF", on, action);
         g.fill(x, y - 23, x + 2, y - 3, on ? GREEN : DIM);
+    }
+
+    /** A 0 to 100 percent bar. Click or drag it. */
+    public void slider(String label, int value, java.util.function.IntConsumer set) {
+        int from = x + 8, length = w - 16;
+        button(label, value + "%", () -> {});
+        hits.removeLast();
+        g.fill(from, y - 7, from + length, y - 5, TRACK);
+        g.fill(from, y - 7, from + length * value / 100, y - 5, ACCENT);
+        g.fill(from + length * value / 100 - 1, y - 9, from + length * value / 100 + 2, y - 3, WHITE);
+        int next = Math.clamp(Math.round((mouseX - from) * 20f / length) * 5, 0, 100);
+        Hit hit = new Hit(x, y - 23, w, 20, () -> set.accept(next));
+        hits.add(hit);
+        sliders.add(hit);
     }
 
     /** Plain label and value. */

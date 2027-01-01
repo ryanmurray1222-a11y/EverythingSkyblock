@@ -30,6 +30,8 @@ public interface Module {
     default void menuTick(Containers.View view) {}
     /** Return true to swallow a click on a menu slot. button: 0 left, 1 right, 2 middle. */
     default boolean slotClick(Containers.View view, ItemStack stack, int button) { return false; }
+    /** A click anywhere on a chest menu, before slots. Return true to swallow it. */
+    default boolean menuClick(Containers.View view, double x, double y, int button) { return false; }
     /** Draw over an open chest menu. hovered is empty when the mouse isn't on a menu slot. */
     default void menuOverlay(GuiGraphicsExtractor g, Containers.View view, ItemStack hovered, int mouseX, int mouseY) {}
     /** Tabs this module adds to the /se menu. */

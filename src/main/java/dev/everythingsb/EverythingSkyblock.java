@@ -67,6 +67,7 @@ public class EverythingSkyblock implements ClientModInitializer {
             ui.header("Display");
             ui.button("Price source", c.priceMode.name().replace('_', ' '),
                     () -> c.priceMode = Config.PriceMode.values()[(c.priceMode.ordinal() + 1) % 3]);
+            ui.slider("Tracker background", c.trackerOpacity, v -> c.trackerOpacity = v);
             ui.button("Move and resize trackers", ">", () -> editHud());
         }));
         modules.forEach(m -> pages.addAll(m.pages()));

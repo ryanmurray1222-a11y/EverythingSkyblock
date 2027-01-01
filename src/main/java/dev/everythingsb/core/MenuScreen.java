@@ -12,7 +12,7 @@ public class MenuScreen extends Screen {
     private final List<Page> pages;
     private String current;
     private int scroll, tabScroll, contentHeight;
-    private final List<Ui.Hit> hits = new ArrayList<>();
+    private final List<Ui.Hit> hits = new ArrayList<>(), sliders = new ArrayList<>();
 
     public MenuScreen(List<Page> pages, String start) {
         super(Component.literal("Everything Skyblock"));
@@ -56,6 +56,8 @@ public class MenuScreen extends Screen {
         g.enableScissor(cx, cy, cx + cw, bottom);
         shown.content().accept(ui);
         g.disableScissor();
+        sliders.clear();
+        sliders.addAll(ui.sliders);
         contentHeight = ui.y + scroll - cy;
         for (Ui.Hit h : ui.hits) if (h.y() + h.h() > cy && h.y() < bottom) hits.add(h);
     }
@@ -69,6 +71,16 @@ public class MenuScreen extends Screen {
             }
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        for (Ui.Hit h : List.copyOf(sliders)) {
+            if (event.y() < h.y() || event.y() >= h.y() + h.h() || event.x() < h.x() || event.x() >= h.x() + h.w()) continue;
+            h.action().run();
+            return true;
+        }
+        return super.mouseDragged(event, dx, dy);
     }
 
     @Override
