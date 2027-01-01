@@ -20,7 +20,23 @@ public class SearchScreen extends Screen {
     private EditBox box;
     private String text = "";
 
+    /** Fills in the sign this screen replaced, or null if it was opened another way. */
+    private java.util.function.Consumer<String> sign;
+    private boolean signBazaar;
+
     public SearchScreen() { super(Component.literal("Search")); }
+
+    SearchScreen(boolean bazaar, java.util.function.Consumer<String> sign) {
+        this();
+        this.signBazaar = bazaar;
+        this.sign = sign;
+    }
+
+    private void answer(String query) {
+        var to = sign;
+        sign = null;
+        if (to != null) to.accept(query);
+    }
 
     private int left() { return (width - W) / 2; }
     private int top() { return Math.max(4, (height - H) / 2); }
@@ -69,8 +85,10 @@ public class SearchScreen extends Screen {
         c.searchHistory.addFirst(clean);
         while (c.searchHistory.size() > 30) c.searchHistory.removeLast();
         c.save();
+        boolean onSign = sign != null && signBazaar == c.searchBazaar;
+        answer(onSign ? query(clean) : "");
         onClose();
-        Commands.send((c.searchBazaar ? "bz " : "ahs ") + query(clean));
+        if (!onSign) Commands.leave((c.searchBazaar ? "bz " : "ahs ") + query(clean));
     }
 
     @Override
@@ -138,6 +156,11 @@ public class SearchScreen extends Screen {
         return super.keyPressed(event);
     }
 
-    @Override public void removed() { Config.INSTANCE.save(); }
+    /** The server waits for the sign, so closing without a search still answers it. */
+    @Override
+    public void removed() {
+        answer("");
+        Config.INSTANCE.save();
+    }
     @Override public boolean isPauseScreen() { return false; }
 }

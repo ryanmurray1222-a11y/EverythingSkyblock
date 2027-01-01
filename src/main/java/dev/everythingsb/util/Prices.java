@@ -22,11 +22,16 @@ public final class Prices {
 
     /** Returns -1 while a price is still unknown. */
     public static double get(String id, Config.PriceMode mode) {
-        if (mode == Config.PriceMode.NPC) return Items.NPC.getOrDefault(id, -1.0);
+        if (mode == Config.PriceMode.NPC) return npc(id);
         Price p = CACHE.get(id);
         if (p == null) return -1;
         double v = mode == Config.PriceMode.INSTA_SELL ? p.instaSell : p.sellOffer;
-        return v > 0 ? v : Items.NPC.getOrDefault(id, -1.0);
+        return v > 0 ? v : npc(id);
+    }
+
+    private static double npc(String id) {
+        double listed = Market.npcPrice(id);
+        return listed > 0 ? listed : Items.NPC.getOrDefault(id, -1.0);
     }
 
     public static void tick(Iterable<String> wanted) {

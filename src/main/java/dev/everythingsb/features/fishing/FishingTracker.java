@@ -383,6 +383,7 @@ public class FishingTracker implements Module, Tracker {
         rows.add(Row.value("Kills since RNG", String.valueOf(config.killsSinceRng), Ui.PURPLE));
         rows.add(Row.value("Last RNG", config.lastRng, Ui.PURPLE));
         rows.add(Row.value((pet.name == null ? "Pet" : pet.name) + " to 100", pet.eta(), Ui.GREEN));
+        Ranks.add(rows, "Fishing");
         if (!config.rares.isEmpty()) {
             rows.add(Row.line());
             rows.add(Row.section("RARE CREATURES", "COUNT", "LAST"));

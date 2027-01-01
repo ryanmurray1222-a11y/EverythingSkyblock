@@ -12,6 +12,26 @@ public final class Commands {
         return 1;
     }
 
+    private static String queued;
+    private static int wait;
+
+    /** Closes the open menu, then sends the command a moment later so the server has closed it too. No slash. */
+    public static void leave(String command) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        player.closeContainer();
+        queued = command;
+        wait = 3;
+    }
+
+    /** Every tick. */
+    public static void tick() {
+        if (queued == null || --wait > 0) return;
+        String command = queued;
+        queued = null;
+        send(command);
+    }
+
     public static void say(String text) {
         var player = Minecraft.getInstance().player;
         if (player != null) player.sendSystemMessage(Component.literal("§3[SE] §7" + text));

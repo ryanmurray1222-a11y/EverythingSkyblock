@@ -132,7 +132,7 @@ public class AttributeModule implements Module {
         rows.add(Tracker.Row.section("ATTRIBUTE", "SHARDS", "COST"));
         for (Offer o : offers.subList(0, Math.min(12, offers.size())))
             rows.add(Tracker.Row.stat(o.attribute().name() + " " + o.attribute().level(), String.valueOf(o.shards()), Fmt.num(o.cost()), Ui.GOLD)
-                    .onClick(() -> { net.minecraft.client.Minecraft.getInstance().player.closeContainer(); Commands.send("bz " + o.attribute().shard() + " Shard"); }));
+                    .onClick(() -> { Commands.leave("bz " + o.attribute().shard() + " Shard"); }));
         rows.add(Tracker.Row.line());
         if (skipped > 0) rows.add(Tracker.Row.tip(skipped + " skipped: no offers or an odd price"));
         rows.add(Tracker.Row.tip(seen.isEmpty() ? "No attributes read yet" : "Flip through every page to compare them all. Click one to open the bazaar."));

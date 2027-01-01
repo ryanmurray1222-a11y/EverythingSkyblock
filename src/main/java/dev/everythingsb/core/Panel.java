@@ -77,7 +77,7 @@ public final class Panel {
     }
 
     public static int height(Font f, Spec s, int width, boolean buttons) {
-        int h = TITLE + 4 + (buttons ? 15 : 0);
+        int h = TITLE + 4 + (buttons ? 29 : 0);
         for (var r : s.rows()) h += height(f, r, width - PAD * 2);
         return h + 3;
     }
@@ -95,6 +95,10 @@ public final class Panel {
             button(g, f, "Reset", edge - half, y, half, 12, Ui.RED, in(mx, my, edge - half, y, half, 12));
             hits.add(new Hud.Hit(left, y, half, 12, controls::togglePause));
             hits.add(new Hud.Hit(edge - half, y, half, 12, controls::resetTracker));
+            y += 14;
+            var config = dev.everythingsb.util.Config.INSTANCE;
+            button(g, f, "Prices: " + config.priceMode.label, left, y, edge - left, 12, Ui.ACCENT, in(mx, my, left, y, edge - left, 12));
+            hits.add(new Hud.Hit(left, y, edge - left, 12, config::nextPriceMode));
             y += 15;
         }
         int right = rights(f, s.rows());

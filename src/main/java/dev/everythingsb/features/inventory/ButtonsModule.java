@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -81,18 +82,27 @@ public class ButtonsModule implements Module {
         while (Config.INSTANCE.buttons.size() < 14) Config.INSTANCE.buttons.add("");
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             if (!(screen instanceof InventoryScreen)) return;
-            ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> { if (shown()) draw(g, s, mouseX, mouseY); });
-            ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
-                int i = shown() && event.button() == 0 ? over(s, event.x(), event.y()) : -1;
-                if (i < 0) return true;
-                Minecraft.getInstance().player.closeContainer();
-                Commands.send(Config.INSTANCE.buttons.get(i));
-                return false;
+            // drawn with the menu, so item descriptions cover the buttons
+            boolean[] drawn = new boolean[1];
+            ScreenEvents.afterForeground(screen).register((s, g, mouseX, mouseY, delta) -> { drawn[0] = true; if (shown()) draw(g, s, mouseX, mouseY); });
+            ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> {
+                if (!drawn[0] && shown()) draw(g, s, mouseX, mouseY);
+                drawn[0] = false;
             });
+            ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !click(s, event, "event"));
         });
     }
 
-    private boolean shown() { return on() && !Config.INSTANCE.disabled.contains(id()) && bazaarhelper.BazaarHelper.isOnSkyBlock(); }
+    /** Returns true if a button was clicked. Also called by ContainerScreenMixin, if the event didn't arrive. */
+    public static boolean click(Screen s, MouseButtonEvent event, String from) {
+        int i = s instanceof InventoryScreen && shown() && event.button() == 0 ? over(s, event.x(), event.y()) : -1;
+        if (i < 0) return false;
+        Containers.lastClick = from + " inventory button " + Config.INSTANCE.buttons.get(i);
+        Commands.leave(Config.INSTANCE.buttons.get(i));
+        return true;
+    }
+
+    private static boolean shown() { return on() && !Config.INSTANCE.disabled.contains("buttons") && bazaarhelper.BazaarHelper.isOnSkyBlock(); }
 
     private void draw(GuiGraphicsExtractor g, Screen s, int mouseX, int mouseY) {
         var font = Minecraft.getInstance().font;

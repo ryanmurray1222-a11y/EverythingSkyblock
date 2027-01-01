@@ -244,7 +244,7 @@ public class SlayerModule implements Module, Tracker {
         if (working() && !paused) Gains.sacks(message).forEach((id, n) -> each(s -> s.items.merge(id, (long) n, Long::sum)));
     }
 
-    private static double items(Config.SlayerStat s) { return s.items.entrySet().stream().mapToDouble(e -> Market.sell(e.getKey()) * e.getValue()).sum(); }
+    private static double items(Config.SlayerStat s) { return s.items.entrySet().stream().mapToDouble(e -> Market.worth(e.getKey()) * e.getValue()).sum(); }
     private static double profit(Config.SlayerStat s) { return items(s) + s.coins - s.cost; }
     private static double perHour(Config.SlayerStat s) { return s.activeMs < 60_000 ? 0 : profit(s) / (s.activeMs / 3_600_000.0); }
     private static String average(long ms, int n) { return n == 0 ? "-" : Fmt.time(ms / n).replaceFirst("^0:", ""); }

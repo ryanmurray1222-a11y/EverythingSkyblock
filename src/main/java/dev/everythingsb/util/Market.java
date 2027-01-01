@@ -37,6 +37,10 @@ public final class Market {
     private static volatile Map<String, Info> infos = Map.of();
     public static Map<String, Info> infos() { return infos; }
     private static volatile List<String> names = List.of();
+    /** Accessory ID -> better versions of it, from the NotEnoughUpdates item data. */
+    private static volatile Map<String, List<String>> accessoryUpgrades = Map.of();
+    public static Map<String, List<String>> accessoryUpgrades() { return accessoryUpgrades; }
+    private static long nextUpgrades;
     private static long nextBins, nextNames;
     private static Map<String, BazaarProduct> bazaarSource;
     private static Bazaar bazaar = Bazaar.EMPTY;
@@ -57,6 +61,18 @@ public final class Market {
                 bins = loaded;
                 rebuild();
             }).exceptionally(e -> { nextBins = System.currentTimeMillis() + 60_000; return null; });
+        }
+        if (now > nextUpgrades) {
+            nextUpgrades = now + 86_400_000;
+            request("https://raw.githubusercontent.com/NotEnoughUpdates/NotEnoughUpdates-REPO/master/constants/misc.json").thenAccept(json -> {
+                Map<String, List<String>> out = new HashMap<>();
+                json.getAsJsonObject().getAsJsonObject("talisman_upgrades").entrySet().forEach(e -> {
+                    List<String> better = new ArrayList<>();
+                    e.getValue().getAsJsonArray().forEach(id -> better.add(id.getAsString()));
+                    out.put(e.getKey(), better);
+                });
+                accessoryUpgrades = out;
+            }).exceptionally(e -> { nextUpgrades = System.currentTimeMillis() + 300_000; return null; });
         }
         if (now > nextNames) {
             nextNames = now + 86_400_000;
@@ -177,6 +193,14 @@ public final class Market {
         BazaarProduct p = BazaarData.product(id);
         if (p != null) return Math.max(0, p.instantBuy());
         return Math.max(0, bins.getOrDefault(id.replace(':', '-'), bins.getOrDefault(id, 0.0)));
+    }
+
+    /** What an NPC pays for one, or -1. */
+    public static double npcPrice(String id) { return npc.getOrDefault(id, -1.0); }
+
+    /** Like sell, but 0 for things NPCs don't buy when the price source is NPC. For trackers. */
+    public static double worth(String id) {
+        return Config.INSTANCE.priceMode == Config.PriceMode.NPC ? Math.max(0, npcPrice(id)) : sell(id);
     }
 
     /** What one is worth to you with your price source setting. 0 if unknown. */

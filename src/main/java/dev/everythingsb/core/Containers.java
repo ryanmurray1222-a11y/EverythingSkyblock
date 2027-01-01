@@ -52,11 +52,25 @@ public final class Containers {
             List<Hud.Hit> hits = new ArrayList<>();
             ScreenEvents.afterTick(screen).register(s -> {
                 View v = view(s, w, h);
-                if (v != null) modules.get().forEach(m -> m.menuTick(v));
+                if (v == null) return;
+                lastTitle = v.title();
+                lastOpen = System.currentTimeMillis();
+                modules.get().forEach(m -> m.menuTick(v));
             });
+            // item descriptions are drawn after the foreground, so they cover this
+            boolean[] under = new boolean[1];
+            ScreenEvents.afterForeground(screen).register((s, g, mouseX, mouseY, delta) -> {
+                View v = view(s, w, h);
+                if (v != null) for (Module m : modules.get()) m.menuUnder(g, v, mouseX, mouseY);
+                under[0] = true;
+            });
+            ScreenMouseEvents.allowMouseScroll(screen).register((s, x, y, sideways, amount) -> !scroll(x, y, amount));
             ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> {
                 hits.clear();
                 View v = view(s, w, h);
+                if (v != null && !under[0]) for (Module m : modules.get()) m.menuUnder(g, v, mouseX, mouseY);
+                under[0] = false;
+                PANELS.clear();
                 if (v != null) draw(g, v, modules.get(), hits, w, h, mouseX, mouseY);
             });
             OPEN.hits = hits;
@@ -66,6 +80,19 @@ public final class Containers {
             OPEN.modules = modules;
             ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !click(s, event, "event"));
         });
+    }
+
+    private record Area(int x, int y, int w, int h, Module module) {}
+    private static final List<Area> PANELS = new ArrayList<>();
+    /** The chest menu seen last and when, for signs that open from it. */
+    public static String lastTitle = "";
+    public static long lastOpen;
+
+    private static boolean scroll(double x, double y, double amount) {
+        if (amount == 0) return false;
+        for (Area a : List.copyOf(PANELS))
+            if (x >= a.x() && x < a.x() + a.w() && y >= a.y() && y < a.y() + a.h() && a.module().panelScroll(amount > 0 ? -1 : 1)) return true;
+        return false;
     }
 
     /** The menu that was opened last, for clicks. */
@@ -111,6 +138,7 @@ public final class Containers {
             // shrink to whatever room is left beside the menu
             float scale = Math.max(0.4f, Math.min(1, Math.min((w - x - 4) / (float) pw, (h - y - 4) / (float) ph)));
             Hud.draw(g, font, spec, x, y, scale, mouseX, mouseY, hits, null);
+            PANELS.add(new Area(x, y, (int) (pw * scale), (int) (ph * scale), m));
             y += (int) (ph * scale) + 5;
         }
         Slot over = v.at(mouseX, mouseY);

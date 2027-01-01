@@ -34,6 +34,10 @@ public interface Module {
     default boolean menuClick(Containers.View view, double x, double y, int button) { return false; }
     /** Draw over an open chest menu. hovered is empty when the mouse isn't on a menu slot. */
     default void menuOverlay(GuiGraphicsExtractor g, Containers.View view, ItemStack hovered, int mouseX, int mouseY) {}
+    /** Like menuOverlay, but item descriptions are drawn on top of it. */
+    default void menuUnder(GuiGraphicsExtractor g, Containers.View view, int mouseX, int mouseY) {}
+    /** Scrolling over one of this module's panels. steps is negative for up. Return true if it was used. */
+    default boolean panelScroll(int steps) { return false; }
     /** Tabs this module adds to the /se menu. */
     default List<Page> pages() { return List.of(); }
 }

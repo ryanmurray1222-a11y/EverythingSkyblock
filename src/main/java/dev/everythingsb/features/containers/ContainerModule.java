@@ -151,9 +151,13 @@ public class ContainerModule implements Module {
     }
 
     @Override
+    public void menuUnder(GuiGraphicsExtractor g, Containers.View v, int mx, int my) {
+        if (hasItems(v)) drawButton(g, v, mx, my);
+    }
+
+    @Override
     public void menuOverlay(GuiGraphicsExtractor g, Containers.View v, ItemStack hovered, int mx, int my) {
         var font = Minecraft.getInstance().font;
-        if (hasItems(v)) drawButton(g, v, mx, my);
         hoveredKey = null;
         if (!Config.INSTANCE.backpackPreview) return;
         String key = icon(v, hovered);

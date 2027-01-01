@@ -20,7 +20,7 @@ public class FilledOrders implements Module {
     }
 
     @Override
-    public void menuOverlay(GuiGraphicsExtractor g, Containers.View v, ItemStack hovered, int mouseX, int mouseY) {
+    public void menuUnder(GuiGraphicsExtractor g, Containers.View v, int mouseX, int mouseY) {
         if (!v.title().contains("Bazaar Orders")) return;
         var font = Minecraft.getInstance().font;
         for (var slot : v.slots()) {

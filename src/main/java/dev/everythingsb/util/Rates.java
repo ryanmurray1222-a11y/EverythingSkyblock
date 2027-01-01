@@ -12,7 +12,7 @@ public final class Rates {
     public static final class Rate {
         public long ms;
         public Map<String, Double> items = new HashMap<>();
-        public double value() { return items.entrySet().stream().mapToDouble(e -> Market.sell(e.getKey()) * e.getValue()).sum(); }
+        public double value() { return items.entrySet().stream().mapToDouble(e -> Market.worth(e.getKey()) * e.getValue()).sum(); }
         public double perHour() { return ms <= 0 ? 0 : value() / (ms / 3_600_000.0); }
     }
     public record Spot(String name, double perHour, long ms) {}
@@ -31,6 +31,9 @@ public final class Rates {
         try { Files.writeString(FILE, new Gson().toJson(all)); }
         catch (Exception e) { System.err.println("[everythingsb] rates save: " + e); }
     }
+
+    /** Forgets every recorded rate for one activity. */
+    public static void forget(String activity) { all.put(activity, new HashMap<>()); save(); }
 
     public static boolean has(String activity) { return all.containsKey(activity); }
     public static Rate at(String activity, String spot) {

@@ -8,7 +8,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class Config {
-    public enum PriceMode { INSTA_SELL, SELL_OFFER, NPC }
+    public enum PriceMode {
+        INSTA_SELL("Insta sell"), SELL_OFFER("Sell offer"), NPC("NPC");
+        public final String label;
+        PriceMode(String label) { this.label = label; }
+    }
+    public void nextPriceMode() { priceMode = PriceMode.values()[(priceMode.ordinal() + 1) % 3]; save(); }
 
     public int x = 6, y = 40;
     public float scale = 1.0f;
@@ -73,7 +78,7 @@ public class Config {
     public Boolean inventoryButtons = null;
     public java.util.List<String> buttons = new java.util.ArrayList<>(java.util.List.of("sbmenu", "equipment", "pets", "wardrobe", "loadout",
             "storage", "ec", "warp hub", "warp garden", "warp dungeon_hub", "warp forge", "ah", "bz", "craft"));
-    public boolean slayerInDungeons = false, treeLevels = true, accessoryShowNew = false, forgeByItem = false;
+    public boolean slayerInDungeons = false, treeLevels = true, accessoryShowNew = false, accessoryHighest = false, forgeByItem = false;
 
     /** Everything that belongs to one SkyBlock profile. The profile you're on lives in the fields themselves. */
     public static class ProfileData {

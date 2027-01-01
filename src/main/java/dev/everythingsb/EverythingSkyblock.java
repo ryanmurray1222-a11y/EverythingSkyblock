@@ -92,8 +92,7 @@ public class EverythingSkyblock implements ClientModInitializer {
             for (Module m : modules)
                 if (m.canDisable()) ui.toggle(m.name(), enabled(m), () -> { if (!c.disabled.remove(m.id())) c.disabled.add(m.id()); });
             ui.header("Display");
-            ui.button("Price source", c.priceMode.name().replace('_', ' '),
-                    () -> c.priceMode = Config.PriceMode.values()[(c.priceMode.ordinal() + 1) % 3]);
+            ui.button("Price source", c.priceMode.label, c::nextPriceMode);
             ui.slider("Tracker background", c.trackerOpacity, v -> c.trackerOpacity = v);
             ui.button("Move and resize trackers", ">", () -> editHud());
         }));
@@ -140,10 +139,11 @@ public class EverythingSkyblock implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             Screens.tick(mc);
+            Commands.tick();
             if (mc.player == null || mc.level == null) return;
             UpdateChecker.tick(mc);
             if (world != mc.level) { world = mc.level; warped(); }
-            if (++ticks % 10 == 0) Place.read(mc);
+            if (++ticks % 10 == 0) { Place.read(mc); Ranks.tab(Place.tab); }
             if (ticks % 20 == 0) readProfile(mc);
             Market.tick();
             keys();
@@ -162,6 +162,7 @@ public class EverythingSkyblock implements ClientModInitializer {
             var profile = PROFILE_CHAT.matcher(Stacks.clean(message.getString()));
             if (!overlay && profile.find() && Minecraft.getInstance().player != null)
                 Config.INSTANCE.useProfile(profile.group(1) + "@" + Minecraft.getInstance().player.getName().getString());
+            if (overlay) Ranks.overlay(Stacks.clean(message.getString()));
             modules.stream().filter(this::enabled).forEach(m -> m.chat(message, overlay));
         });
 

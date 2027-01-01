@@ -29,11 +29,12 @@ public class SearchModule implements Module {
         // works in every menu, and doesn't depend on clicks
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> { hovered = stack; hoveredAt = System.currentTimeMillis(); });
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            SearchSign.opened(screen);
             if (screen instanceof AbstractContainerScreen<?>) ScreenKeyboardEvents.afterKeyPress(screen).register((s, event) -> {
                 if (!Keys.FIND_ON_AH.matches(event) || System.currentTimeMillis() - hoveredAt > 500) return;
                 String accessory = Market.accessory(hovered), id = Stacks.id(hovered);
                 String name = accessory != null ? accessory : id.isEmpty() ? Stacks.name(hovered) : Market.name(id);
-                if (!name.isBlank()) leave(() -> Commands.send("ahs " + name));
+                if (!name.isBlank()) Commands.leave("ahs " + name);
             });
         });
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
@@ -55,21 +56,10 @@ public class SearchModule implements Module {
         if (v.title().contains("Accessory Bag") && button == c.bagClick) {
             String name = Market.accessory(stack);
             if (name == null) return false;
-            leave(() -> Commands.send("ahs " + name));
-            return true;
-        }
-        boolean bazaar = v.title().startsWith("Bazaar");
-        if (c.searchScreen && button == 0 && (bazaar || v.title().startsWith("Auction")) && Stacks.name(stack).equals("Search")) {
-            c.searchBazaar = bazaar;
-            leave(() -> Screens.open(SearchScreen::new));
+            Commands.leave("ahs " + name);
             return true;
         }
         return false;
-    }
-
-    private static void leave(Runnable next) {
-        Minecraft.getInstance().player.closeContainer();
-        next.run();
     }
 
     @Override
@@ -88,8 +78,7 @@ public class SearchModule implements Module {
             ui.header("Accessory bag");
             ui.button("Find on AH", c.bagClick == 0 ? "LEFT CLICK" : c.bagClick == 2 ? "MIDDLE CLICK" : "OFF",
                     () -> c.bagClick = c.bagClick == 0 ? 2 : c.bagClick == 2 ? -1 : 0);
-            ui.note("Hold Shift or right click to use the bag normally. Searching by command (/ahs, /bz) needs a Booster Cookie. "
-                    + "Without one, turn the search screen off above to get the sign back.");
+            ui.note("Hold Shift or right click to use the bag normally. Finding an accessory on the AH uses /ahs, which needs a Booster Cookie.");
         }));
     }
 }
