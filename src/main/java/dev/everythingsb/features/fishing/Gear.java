@@ -78,7 +78,7 @@ final class Gear {
         for (ItemStack s : menuItems) {
             if (s.isEmpty()) continue;
             String name = s.getHoverName().getString().replaceAll("§.", "");
-            if (bag) changed |= Config.INSTANCE.accessories.add(name);
+            if (bag) changed |= Stacks.ownedInBag(s) && Config.INSTANCE.accessories.add(name);
             else if (name.startsWith("[Lvl "))
                 changed |= Config.INSTANCE.ownedPets.add(Pet.clean(name.substring(name.indexOf(']') + 1)));
         }

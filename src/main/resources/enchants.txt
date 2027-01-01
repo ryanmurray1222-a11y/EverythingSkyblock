@@ -1,0 +1,151 @@
+# Highest level of each enchant, for the rainbow colour. id max [name on the item, if it isn't the ID]
+# You can edit this file and rebuild.
+absorb 10
+angler 6
+aiming 5 Dragon Tracer
+aqua_affinity 1
+arcane 5
+bane_of_arthropods 7
+big_brain 5
+blast_protection 7
+blessing 6
+caster 6
+cayenne 5
+champion 10
+chance 5
+charm 6
+cleave 6
+compact 10
+corruption 5
+counter_strike 5
+critical 7
+cubism 6
+cultivating 10
+dedication 4
+delicate 5
+depth_strider 3
+divine_gift 3
+dragon_hunter 5 Gravity
+drain 5
+efficiency 10
+ender_slayer 7
+execute 6
+experience 5
+expertise 10
+feather_falling 20
+ferocious_mana 10
+fire_aspect 3
+fire_protection 7
+first_strike 5
+flame 2
+fortune 4
+forest_pledge 5
+frail 7
+frost_walker 2
+giant_killer 7
+great_spook 1
+green_thumb 5
+growth 7
+hardened_mana 10
+harvesting 6
+hecatomb 10
+ice_cold 5
+impaling 3
+infinite_quiver 10
+knockback 2
+lapidary 5
+lethality 6
+life_steal 5
+looting 5
+luck 7
+luck_of_the_sea 7
+lure 6
+magnet 6
+mana_steal 3
+mana_vampire 10
+overload 5
+paleontologist 5
+pesterminator 6
+piercing 1
+piscary 7
+power 7
+pristine 5 Prismatic
+projectile_protection 7
+prosecute 6
+prosperity 5
+protection 7
+punch 2
+quantum 5
+quick_bite 5
+rainbow 3
+reflection 5
+rejuvenate 5
+replenish 1
+respiration 3
+respite 5
+scavenger 5
+scuba 1
+sharpness 7
+silk_touch 1
+smarty_pants 5
+smelting_touch 1
+smite 7
+small_brain 5
+smoldering 5
+snipe 4
+spiked_hook 7
+strong_mana 10
+stealth 1
+sugar_rush 3
+sunder 6
+syphon 5
+tabasco 3
+tantrum 1
+telekinesis 1
+thorns 3
+thunderbolt 6
+thunderlord 7
+tidal 3
+titan_killer 7
+toxophilite 10
+transylvanian 5
+triple_strike 5
+true_protection 1
+turbo_cactus 5 Turbo-Cacti
+turbo_cane 5
+turbo_carrot 5
+turbo_coco 5
+turbo_melon 5
+turbo_mushrooms 5
+turbo_potato 5
+turbo_pumpkin 5
+turbo_warts 5
+turbo_wheat 5
+vampirism 6
+venomous 6
+vicious 5
+ultimate_bank 5 Bank
+ultimate_bobbin_time 5 Bobbin Time
+ultimate_chimera 5 Chimera
+ultimate_combo 5 Combo
+ultimate_duplex 5 Duplex
+ultimate_reiterate 5 Duplex
+ultimate_fatal_tempo 5 Fatal Tempo
+ultimate_first_impression 5 First Impression
+ultimate_flash 5 Flash
+ultimate_flowstate 3 Flowstate
+ultimate_habanero_tactics 5 Habanero Tactics
+ultimate_inferno 5 Inferno
+ultimate_jerry 5 Ultimate Jerry
+ultimate_last_stand 5 Last Stand
+ultimate_legion 5 Legion
+ultimate_missile 5 Missile
+ultimate_no_pain_no_gain 5 No Pain No Gain
+ultimate_one_for_all 1 One For All
+ultimate_refrigerate 5 Refrigerate
+ultimate_rend 5 Rend
+ultimate_soul_eater 5 Soul Eater
+ultimate_swarm 5 Swarm
+ultimate_the_one 5 The One
+ultimate_wisdom 5 Wisdom
+ultimate_wise 5 Ultimate Wise

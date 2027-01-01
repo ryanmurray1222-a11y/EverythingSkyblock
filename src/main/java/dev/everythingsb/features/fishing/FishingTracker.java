@@ -47,7 +47,7 @@ public class FishingTracker implements Module, Tracker {
     private Map<String, Integer> inventory;
     private Object world;
     private Vec3 bobber, reelPos;
-    private long reeledAt, worldJoined;
+    private long reeledAt, worldJoined, warpedAt;
     private String lastSkill = "", upgrade = "";
     private int ticks;
     private boolean debug;
@@ -85,12 +85,14 @@ public class FishingTracker implements Module, Tracker {
     @Override public void shutdown() { session.save(); History.save(); }
 
     @Override public String trackerTitle() { return name(); }
+    @Override public String headerText() { return Fmt.time(session.activeMs); }
+    @Override public void warped() { warpedAt = System.currentTimeMillis(); }
     @Override public Config.HudPos hudPos() { return config.fishingHud; }
     @Override public boolean showing() {
         return config.visible && !config.disabled.contains(id())
-                && System.currentTimeMillis() - session.lastActivity < 60_000;
+                && System.currentTimeMillis() - session.lastActivity < 60_000 && session.lastActivity > warpedAt;
     }
-    @Override public boolean recent() { return System.currentTimeMillis() - session.lastActivity < 300_000 || session.paused; }
+    @Override public boolean recent() { return System.currentTimeMillis() - session.lastActivity < 300_000 && session.lastActivity > warpedAt || session.paused; }
     @Override public boolean paused() { return session.paused; }
     @Override public void togglePause() { session.paused = !session.paused; }
     @Override public void resetTracker() { reset(); }
@@ -367,53 +369,60 @@ public class FishingTracker implements Module, Tracker {
         }
     }
 
-    private List<String> lines() {
-        var mode = config.priceMode;
-        double bait = Session.baitCost(session.baitUsed);
-        List<String> out = new ArrayList<>();
-        out.add("§b§lFishing Tracker §7" + (session.paused ? "(paused)" : session.active() ? "" : "(idle)"));
-        long s = session.activeMs / 1000;
-        out.add("Time: §e" + String.format("%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60));
-        out.add("Kills: §e" + session.kills + " §7(" + fmt(session.perHour(session.kills)) + "/h)");
-        out.add("Since RNG: §d" + config.killsSinceRng);
-        out.add("Fishing XP/h: §a" + fmt(session.perHour(session.skillXp)));
-        out.add((pet.name == null ? "Pet" : pet.name) + " to 100: §a" + pet.eta());
-        out.add("Last RNG: §d" + config.lastRng);
-        out.add("§7Prices: " + mode.name().replace('_', ' ').toLowerCase());
-        long missing = session.unpriced(mode);
-        if (missing > 0) out.add("§7" + missing + " item(s) without a price yet");
-        config.rares.entrySet().stream()
-                .sorted((a, b) -> Long.compare(b.getValue().lastAt, a.getValue().lastAt)).limit(5)
-                .forEach(e -> out.add("§9" + e.getKey() + "§f: " + e.getValue().count + " §7("
-                        + (System.currentTimeMillis() - e.getValue().lastAt) / 60_000 + "m ago)"));
-        if (config.showStats) {
-            out.add("§b§lStats");
-            if (stats.isEmpty()) out.add("§7enable Stats tab widget");
-            else out.addAll(stats);
-        }
-        if (config.showUpgrade) out.add("Next upgrade: §e" + upgrade);
-        return out;
-    }
-
     @Override
     public List<Row> rows() {
         var mode = config.priceMode;
-        List<Row> rows = new ArrayList<>();
-        lines().forEach(line -> rows.add(new Row(line)));
-        session.drops.forEach((id, n) -> rows.add(new Row(
-                "§7" + Fmt.item(id) + ": §f" + fmt(n) + " §6" + fmt(Math.max(0, Prices.get(id, mode)) * n),
-                () -> {
-                    session.drops.remove(id);
-                    config.hidden.add("fishing:" + id);
-                    config.save();
-                    session.save();
-                })));
         double bait = Session.baitCost(session.baitUsed), profit = session.value(mode) - bait;
-        if (session.coins > 0) rows.add(new Row("§7coins caught: §6" + fmt(session.coins)));
-        if (bait > 0) rows.add(new Row("Bait cost: §c-" + fmt(bait)));
-        rows.add(new Row("Profit: §6" + fmt(profit) + " §7(" + fmt(session.perHour(profit)) + "/h)"));
+        List<Row> rows = new ArrayList<>();
+        rows.add(Row.section("SESSION", "TOTAL", "PER HOUR"));
+        rows.add(Row.stat("Kills", fmt(session.kills), fmt(session.perHour(session.kills)), Ui.WHITE));
+        rows.add(Row.stat("Fishing XP", fmt(session.skillXp), fmt(session.perHour(session.skillXp)), Ui.ACCENT));
+        if (session.coins > 0) rows.add(Row.stat("Coins caught", fmt(session.coins), fmt(session.perHour(session.coins)), Ui.GOLD));
+        if (bait > 0) rows.add(Row.stat("Bait cost", "-" + fmt(bait), "-" + fmt(session.perHour(bait)), Ui.RED));
+        rows.add(Row.stat("Profit", fmt(profit), fmt(session.perHour(profit)), Ui.GOLD));
+        rows.add(Row.value("Kills since RNG", String.valueOf(config.killsSinceRng), Ui.PURPLE));
+        rows.add(Row.value("Last RNG", config.lastRng, Ui.PURPLE));
+        rows.add(Row.value((pet.name == null ? "Pet" : pet.name) + " to 100", pet.eta(), Ui.GREEN));
+        if (!config.rares.isEmpty()) {
+            rows.add(Row.line());
+            rows.add(Row.section("RARE CREATURES", "COUNT", "LAST"));
+            config.rares.entrySet().stream()
+                    .sorted((a, b) -> Long.compare(b.getValue().lastAt, a.getValue().lastAt)).limit(5)
+                    .forEach(e -> rows.add(Row.stat(e.getKey(), String.valueOf(e.getValue().count),
+                            (System.currentTimeMillis() - e.getValue().lastAt) / 60_000 + "m ago", Ui.BLUE)));
+        }
+        if (!session.drops.isEmpty()) {
+            rows.add(Row.line());
+            rows.add(Row.section("DROPS", "COUNT", "VALUE"));
+            session.drops.entrySet().stream()
+                    .sorted((a, b) -> Double.compare(worth(b.getKey(), b.getValue()), worth(a.getKey(), a.getValue())))
+                    .limit(MAX_ITEMS).forEach(e -> {
+                        String id = e.getKey();
+                        rows.add(Row.stat(Fmt.title(id), fmt(e.getValue()), fmt(worth(id, e.getValue())), Ui.GOLD).onClick(() -> {
+                            session.drops.remove(id);
+                            config.hidden.add("fishing:" + id);
+                            config.save();
+                            session.save();
+                        }));
+                    });
+            if (session.drops.size() > MAX_ITEMS) rows.add(Row.tip((session.drops.size() - MAX_ITEMS) + " more counted in the profit"));
+        }
+        long missing = session.unpriced(mode);
+        if (config.showStats || config.showUpgrade || missing > 0) rows.add(Row.line());
+        if (config.showStats) {
+            rows.add(Row.section("STATS", null, null));
+            if (stats.isEmpty()) rows.add(Row.tip("Enable the Stats tab widget"));
+            for (String line : stats) {
+                int colon = line.indexOf(':');
+                rows.add(colon < 0 ? new Row(line) : Row.value(line.substring(0, colon), line.substring(colon + 1).trim(), Ui.WHITE));
+            }
+        }
+        if (config.showUpgrade) rows.add(Row.tip("Next upgrade: " + upgrade));
+        if (missing > 0) rows.add(Row.tip(missing + " items without a price yet"));
         return rows;
     }
+
+    private static double worth(String id, long n) { return Math.max(0, Prices.get(id, config.priceMode)) * n; }
 
     private static String fmt(double v) {
         if (v >= 1e9) return String.format("%.2fB", v / 1e9);

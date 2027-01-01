@@ -1,0 +1,7 @@
+{
+  "required": false,
+  "package": "dev.everythingsb.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ParticleEngineMixin"],
+  "injectors": { "defaultRequire": 0 }
+}

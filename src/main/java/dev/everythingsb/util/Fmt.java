@@ -9,5 +9,13 @@ public final class Fmt {
         return String.format("%.0f", v);
     }
 
+    public static String time(long ms) {
+        long s = ms / 1000;
+        return String.format("%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60);
+    }
+
+    /** ROUGH_AMETHYST_GEM -> Rough Amethyst Gem */
+    public static String title(String id) { return Market.title(id.replace(':', ' ')); }
+
     public static String item(String id) { return id.replace('_', ' ').toLowerCase(); }
 }

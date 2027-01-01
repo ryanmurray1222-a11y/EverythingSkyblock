@@ -2,11 +2,13 @@ package dev.everythingsb.core;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import java.net.URI;
 import java.net.http.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 import java.util.regex.Pattern;
 
@@ -51,6 +53,7 @@ public final class UpdateChecker {
 
     private static class Popup extends Screen {
         private final String url, latest;
+        private final List<Hud.Hit> hits = new ArrayList<>();
 
         Popup(String url, String latest) {
             super(Component.literal("Update available"));
@@ -59,18 +62,21 @@ public final class UpdateChecker {
         }
 
         @Override
-        protected void init() {
-            addRenderableWidget(Button.builder(Component.literal("Copy download link"),
-                    b -> minecraft.keyboardHandler.setClipboard(url)).bounds(width / 2 - 100, height / 2 + 10, 200, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Later"),
-                    b -> onClose()).bounds(width / 2 - 100, height / 2 + 34, 200, 20).build());
+        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+            super.extractRenderState(g, mouseX, mouseY, delta);
+            hits.clear();
+            var rows = List.of(Tracker.Row.value("New version", latest, Ui.GREEN), Tracker.Row.value("You have", version, Ui.WHITE),
+                    Tracker.Row.line(),
+                    Tracker.Row.value("Copy download link", ">", Ui.ACCENT).onClick(() -> minecraft.keyboardHandler.setClipboard(url)),
+                    Tracker.Row.value("Later", ">", Ui.ACCENT).onClick(this::onClose));
+            var spec = new Panel.Spec("EVERYTHING SKYBLOCK", "UPDATE", Ui.ACCENT, rows);
+            int w = Panel.width(font, spec, false), h = Panel.height(font, spec, w, false);
+            Hud.draw(g, font, spec, (width - w) / 2, (height - h) / 2, 1, mouseX, mouseY, hits, null);
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            super.extractRenderState(g, mouseX, mouseY, delta);
-            String text = "Everything Skyblock " + latest + " is out (you have " + version + ")";
-            g.text(font, text, width / 2 - font.width(text) / 2, height / 2 - 14, Ui.ACCENT, true);
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+            return Hud.click(List.copyOf(hits), event.x(), event.y()) || super.mouseClicked(event, doubleClick);
         }
     }
 }

@@ -24,7 +24,14 @@ public class UpgradeModule implements Module {
 
     private static final List<String> SKILLS = List.of("Mining", "Foraging", "Fishing", "Farming", "Slayers");
     private static final Pattern MENUS =
-            Pattern.compile("(Accessory Bag|Pets|Wardrobe|Equipment|Ender Chest|Backpack|Your Bags|Toolkit)");
+            Pattern.compile("(Accessory Bag|Pets|Wardrobe|Equipment|Ender Chest|Backpack|Your Bags|Toolkit|Attribute Menu)");
+    /** A menu the mod has to see once: name in its title and the command that opens it. */
+    private record Source(String title, String command) {}
+    private static final List<Source> SOURCES = List.of(new Source("Accessory Bag", "accessorybag"),
+            new Source("Pets", "pets"), new Source("Wardrobe", "wardrobe"),
+            new Source("Equipment", "equipment"), new Source("Ender Chest", "ec"),
+            new Source("Backpack", "storage"), new Source("Attribute Menu", ""));
+    private static final Pattern PAGE = Pattern.compile("\\((\\d+)/(\\d+)\\)"), SLOT = Pattern.compile("Slot #?(\\d+)");
 
     private final Map<String, List<Group>> skills = new HashMap<>();
     private int ticks;
@@ -36,13 +43,23 @@ public class UpgradeModule implements Module {
     @Override
     public void init() {
         load();
+        Config c = Config.INSTANCE;
+        if (!c.newBagReset) {
+            // the November 2026 Accessory Bag also lists accessories you don't own, so start that list again
+            c.newBagReset = true;
+            c.accessories.clear();
+            c.owned.clear();
+        }
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             if (!(screen instanceof AbstractContainerScreen<?> container)
                     || !MENUS.matcher(screen.getTitle().getString()).find()) return;
             ScreenEvents.afterTick(screen).register(sc -> {
                 var slots = container.getMenu().slots;
                 // the last 36 slots are your own inventory
-                slots.stream().limit(Math.max(0, slots.size() - 36)).forEach(slot -> remember(slot.getItem()));
+                boolean bag = screen.getTitle().getString().contains("Accessory Bag");
+                var menu = slots.stream().limit(Math.max(0, slots.size() - 36)).map(slot -> slot.getItem()).toList();
+                menu.stream().filter(s -> !bag || Stacks.ownedInBag(s)).forEach(UpgradeModule::remember);
+                if (menu.stream().anyMatch(s -> !s.isEmpty())) seen(screen.getTitle().getString());
             });
         });
     }
@@ -84,11 +101,64 @@ public class UpgradeModule implements Module {
         }
     }
 
+    /** Ticks off the page of a menu that's open. */
+    private static void seen(String title) {
+        var c = Config.INSTANCE;
+        for (Source s : SOURCES) {
+            if (!title.contains(s.title())) continue;
+            var page = PAGE.matcher(title);
+            var slot = SLOT.matcher(title);
+            int n = 1;
+            if (page.find()) {
+                n = Integer.parseInt(page.group(1));
+                c.pageCounts.put(s.title(), Integer.parseInt(page.group(2)));
+            } else if (slot.find()) n = Integer.parseInt(slot.group(1));
+            c.seenPages.computeIfAbsent(s.title(), k -> new HashSet<>()).add(n);
+        }
+    }
+
+    /** What still has to be opened before the list is right. */
+    private static void sources(Ui ui) {
+        var c = Config.INSTANCE;
+        ui.header("Item detection");
+        ui.line("Inventory, armor and drill parts", "AUTOMATIC", Ui.GREEN);
+        for (Source s : SOURCES) {
+            int seen = c.seenPages.getOrDefault(s.title(), Set.of()).size(), all = Math.max(1, c.pageCounts.getOrDefault(s.title(), 1));
+            if (seen >= all) { ui.line(s.title(), s.title().equals("Backpack") ? seen + " OPENED" : "DONE", Ui.GREEN); continue; }
+            String todo = seen == 0 ? "OPEN ONCE" : "PAGE " + seen + "/" + all;
+            if (s.command().isEmpty()) ui.line(s.title() + " (from /huntingbox)", todo, Ui.GOLD);
+            else ui.button("Open " + s.title(), todo + "  >", () -> {
+                Minecraft.getInstance().gui.setScreen(null);
+                Commands.send(s.command());
+            });
+        }
+        ui.note("Flip through every page of each menu, and open each backpack once. Anything not marked DONE still needs it.");
+    }
+
+    /** Parts and boosts that are stored inside an item. */
+    private static void rememberParts(ItemStack stack) {
+        CompoundTag tag = Stacks.data(stack);
+        var owned = Config.INSTANCE.owned;
+        for (String key : new String[] {"drill_part_engine", "drill_part_fuel_tank", "drill_part_upgrade_module"}) {
+            String part = tag.getStringOr(key, "");
+            if (!part.isEmpty()) owned.add(Market.name(part.toUpperCase()));
+        }
+        for (String key : new String[] {"hook", "line", "sinker"}) {
+            String part = tag.getCompoundOrEmpty(key).getStringOr("part", "");
+            if (!part.isEmpty()) owned.add(Market.name(part.toUpperCase()));
+        }
+        if (tag.getIntOr("rarity_upgrades", 0) > 0) owned.add("Recombobulator 3000 on gear");
+        if (tag.getIntOr("farming_for_dummies_count", 0) > 0) owned.add("Farming for Dummies on tool");
+        if (tag.getStringOr("id", "").contains("DRILL") && !tag.getCompoundOrEmpty("gems").isEmpty())
+            owned.add("Gemstones slotted in drill and armor");
+    }
+
     private static void remember(ItemStack stack) {
         if (stack.isEmpty()) return;
         String name = Pet.clean(stack.getHoverName().getString().replaceAll("§.", ""))
                 .replaceAll("^\\[Lvl \\d+]\\s*", "");
         Config.INSTANCE.owned.add(name);
+        rememberParts(stack);
     }
 
     @Override
@@ -142,8 +212,8 @@ public class UpgradeModule implements Module {
             var c = Config.INSTANCE;
             String skill = SKILLS.contains(c.upgradeSkill) ? c.upgradeSkill : "Mining";
             ui.button("Skill", skill + "  >", () -> c.upgradeSkill = SKILLS.get((SKILLS.indexOf(skill) + 1) % SKILLS.size()));
-            ui.note("Ticked from gear in your inventory and armor, and menus you've opened (Pets, Accessory Bag, "
-                    + "Wardrobe, Equipment, storage). Click a line to tick things the mod can't see.");
+            sources(ui);
+            ui.note("Click a line below to tick things the mod can't see, such as HOTM perks or potions.");
             if (skill.equals("Fishing")) FishingTracker.gearCards(ui);
             for (Group g : skills.getOrDefault(skill, List.of())) {
                 if (g.type().equals("ench")) {
@@ -163,7 +233,7 @@ public class UpgradeModule implements Module {
                     ui.check(e.label(), has(skill, pets, e) || ladder && i < best, () -> toggle(skill, e));
                 }
             }
-            ui.button("Forget detected gear", ">", () -> { c.owned.clear(); c.ownedPets.clear(); });
+            ui.button("Forget detected gear", ">", () -> { c.owned.clear(); c.ownedPets.clear(); c.accessories.clear(); c.seenPages.clear(); c.pageCounts.clear(); });
         }));
     }
 }

@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 
 /** Mining profit, measured from what you actually gather. */
 public class MiningTracker extends SkillTracker {
-    private static final List<String> MATERIALS = List.of("MITHRIL", "TITANIUM", "_GEM", "GLACITE", "TUNGSTEN",
+    private static final List<String> MATERIALS = List.of("MITHRIL", "TITANIUM", "GEM", "GLACITE", "TUNGSTEN",
             "UMBER", "HARD_STONE", "COBBLESTONE", "COAL", "IRON", "GOLD", "DIAMOND", "REDSTONE", "INK_SACK:4",
             "LAPIS", "EMERALD", "QUARTZ", "OBSIDIAN", "END_STONE", "GLOWSTONE", "GOBLIN_EGG", "TREASURITE",
             "SLUDGE", "SCRAP", "NETHERRACK", "SAND", "ICE");
@@ -22,6 +22,8 @@ public class MiningTracker extends SkillTracker {
     protected List<String> counterNames() {
         return List.of("Mining XP", "HOTM XP", "Mithril Powder", "Gemstone Powder", "Glacite Powder");
     }
+
+    @Override public int accent() { return dev.everythingsb.core.Ui.BLUE; }
 
     @Override
     protected boolean wanted(String id) {

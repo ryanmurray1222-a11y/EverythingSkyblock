@@ -1,0 +1,86 @@
+package dev.everythingsb.core;
+
+import bazaarhelper.BazaarHelper;
+import dev.everythingsb.util.Stacks;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+/** Lets modules add panels, clicks and overlays to chest menus. */
+public final class Containers {
+    private static final int MENU_WIDTH = 176;
+
+    /** An open chest menu. slots leaves out your own inventory. */
+    public record View(Screen screen, String title, List<Slot> slots, int left, int top) {
+        Slot at(double x, double y) {
+            for (Slot s : slots)
+                if (x >= left + s.x && x < left + s.x + 16 && y >= top + s.y && y < top + s.y + 16) return s;
+            return null;
+        }
+
+        /** Slot number in the menu, or -1. */
+        public int indexOf(ItemStack stack) {
+            for (int i = 0; i < slots.size(); i++) if (slots.get(i).getItem() == stack) return i;
+            return -1;
+        }
+    }
+
+    private static View view(Screen screen, int width, int height) {
+        if (!(screen instanceof AbstractContainerScreen<?> c) || screen instanceof InventoryScreen || !BazaarHelper.isOnSkyBlock()) return null;
+        int count = c.getMenu().slots.size() - 36;
+        // only chest menus: full rows of nine above your inventory
+        if (count < 9 || count > 54 || count % 9 != 0) return null;
+        List<Slot> slots = new ArrayList<>();
+        for (int i = 0; i < count; i++) slots.add(c.getMenu().slots.get(i));
+        return new View(screen, Stacks.clean(screen.getTitle().getString()), slots,
+                (width - MENU_WIDTH) / 2, (height - 114 - count / 9 * 18) / 2);
+    }
+
+    public static void register(Supplier<List<Module>> modules) {
+        ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            if (!(screen instanceof AbstractContainerScreen<?>) || screen instanceof InventoryScreen) return;
+            List<Hud.Hit> hits = new ArrayList<>();
+            ScreenEvents.afterTick(screen).register(s -> {
+                View v = view(s, w, h);
+                if (v != null) modules.get().forEach(m -> m.menuTick(v));
+            });
+            ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> {
+                hits.clear();
+                View v = view(s, w, h);
+                if (v != null) draw(g, v, modules.get(), hits, w, h, mouseX, mouseY);
+            });
+            ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
+                if (Hud.click(List.copyOf(hits), event.x(), event.y())) return false;
+                View v = view(s, w, h);
+                Slot slot = v == null ? null : v.at(event.x(), event.y());
+                if (slot == null || slot.getItem().isEmpty()) return true;
+                for (Module m : modules.get()) if (m.slotClick(v, slot.getItem(), event.button())) return false;
+                return true;
+            });
+        });
+    }
+
+    private static void draw(GuiGraphicsExtractor g, View v, List<Module> modules, List<Hud.Hit> hits, int w, int h, int mouseX, int mouseY) {
+        var font = Minecraft.getInstance().font;
+        int x = v.left() + MENU_WIDTH + 4, y = 4;
+        for (Module m : modules) for (Panel.Spec spec : m.panels(v)) {
+            int pw = Panel.width(font, spec, false), ph = Panel.height(font, spec, pw, false);
+            // shrink to whatever room is left beside the menu
+            float scale = Math.max(0.4f, Math.min(1, Math.min((w - x - 4) / (float) pw, (h - y - 4) / (float) ph)));
+            Hud.draw(g, font, spec, x, y, scale, mouseX, mouseY, hits, null);
+            y += (int) (ph * scale) + 5;
+        }
+        Slot over = v.at(mouseX, mouseY);
+        ItemStack hovered = over == null ? ItemStack.EMPTY : over.getItem();
+        for (Module m : modules) m.menuOverlay(g, v, hovered, mouseX, mouseY);
+    }
+}

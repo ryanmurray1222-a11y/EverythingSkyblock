@@ -1,0 +1,53 @@
+# Enigma Souls: x y z name. Coordinates from the Hypixel SkyBlock Wiki (hypixelskyblock.minecraft.wiki/w/Enigma_Souls).
+-14.5 91 94.5 Tough Bark
+-26.5 71 90.5 Next to Enigma
+-5.5 60 226.5 Woods Flower Pot
+-141.5 68 174.5 Wither Cage
+-136.5 51 120.5 Pressurized
+-128.5 72 77.5 Two Plates
+-26.5 89 136.5 Bastion Fleespook
+-136.5 132 156.5 Up in the Sky
+-107.5 117 123.5 Between Branches
+-114.5 69 61.5 Tel Kar
+43.5 91 56.5 Lagoon Cave
+-167.5 81 12.5 Mushroom Guy
+-204.6 75 49.3 Roy
+-92.5 73 36.5 Spinning Runes
+-103 72 -104 Hot Dog Contest
+-33.5 71 -87.5 Fake Neuroscience
+-105.5 78 -100.5 2 Players Soul
+-93.5 70 -83.5 Cake House 1
+-94.5 76 -81.5 Cake House 2
+-37.5 44 130.5 Dolphin Parkour
+-87.5 79 -101.5 Between Roofs
+-75.5 90 -148.5 Farm Flower Pot
+-106.5 249 -149.5 Beanstalk
+-73.5 65 -118.5 Buttons
+-76.5 72 -175.5 Farm Balloons
+-20.5 72 -17.5 Rabbit in the Hat
+-87.5 20 0.5 Back to Basics
+27.5 71 -78.5 Buy BZT Today
+42.5 88 -90.5 Plaza Fleespook
+47.5 68 -58.5 Plaza Balloons
+-33.5 66 -24.5 Lonely Avaeikx
+-22.5 84 -91.5 Between Cooler Roofs
+40.5 70 27.5 Horsing Around
+38.5 63 -197.5 Behind a Living Wall
+3.5 68 -203.5 Flowery Message
+-160.5 98 -71.5 Full Circle
+255.5 74 160.5 Standing there
+262.5 118 94.5 Between Towers
+182.5 92 124.5 Castle Fleespook
+266.5 60 145.5 Castle Flower Pot
+232.5 94 168.5 Castle Balloons
+256 130 75.7 Fairylosopher
+7.5 113 73.5 Mountain Balloons
+35.5 98 166.5 Rose's End Flower Pot
+8.5 157 59.5 Ikrus
+26.5 166 7.5 Leap of Faith
+22.5 208 -4.5 Time-Torn Fleespook
+38.5 89 20.5 Sun Gecko
+39.5 133 16.5 Ubik's Averages
+21.5 108 55.5 Ubik's Boxes
+-20.5 135 38.5 Ubik's Tit for Tats
+-202.5 24 -56.5 Walk of Fame

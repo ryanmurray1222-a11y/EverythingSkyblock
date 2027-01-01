@@ -27,6 +27,22 @@ public class Config {
     public java.util.Set<String> hidden = new java.util.HashSet<>();
     public java.util.Set<String> owned = new java.util.HashSet<>(), ticked = new java.util.HashSet<>();
     public String upgradeSkill = "Mining";
+    public HudPos slayerHud = new HudPos(6, 200), riftHud = new HudPos(160, 200);
+    /** Menu name -> pages opened, and how many pages it has. Used by the Upgrades tab. */
+    public java.util.Map<String, java.util.Set<Integer>> seenPages = new java.util.HashMap<>();
+    public java.util.Map<String, Integer> pageCounts = new java.util.HashMap<>();
+    public boolean newBagReset = false;
+    /** Accessory bag click: 0 left, 2 middle, -1 off. */
+    public int bagClick = 0;
+    public boolean shortcuts = true, chroma = true, hideExplosions = false, searchScreen = true, hideOnWarp = true, backpackPreview = true;
+    public boolean attributesToMax = false;
+    /** Smallest drop value worth a chat message. */
+    public double dropMinimum = 0;
+    public java.util.List<String> searchHistory = new java.util.ArrayList<>();
+    public boolean searchBazaar = false, searchMaxPet = false;
+    public int searchStars = 0;
+    public java.util.Set<String> enigmaSouls = new java.util.HashSet<>();
+    public int riftRoute = 0;
     public double corpseExtra = 0, targetCoins = 0;
     public int[] corpses = new int[4];
     public int secondsPerCorpse = 60, entrySeconds = 30;

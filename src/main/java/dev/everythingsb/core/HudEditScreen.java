@@ -22,36 +22,42 @@ public class HudEditScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        g.text(font, "Drag to move. Scroll to resize. Esc to save.", 10, height - 16, 0xFFFFFFFF, true);
-        for (Tracker t : trackers) boxes.put(t, Hud.draw(g, font, t, false, mouseX, mouseY, new ArrayList<>()));
+        for (Tracker t : trackers) boxes.put(t, Hud.draw(g, font, t, false, mouseX, mouseY, null));
+        int x = width / 2 - 110, y = height - 46;
+        Panel.frame(g, x, y, 220, 40, Ui.ACCENT);
+        g.text(font, "Drag to move. Scroll to resize. Esc saves.", x + 8, y + 7, Ui.LABEL, true);
+        Panel.button(g, font, "Reset positions", x + 60, y + 21, 100, 14, Ui.GOLD, overReset(mouseX, mouseY));
     }
 
-    @Override
-    protected void init() {
-        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Reset positions"), b -> {
-            int x = 6;
-            for (Tracker t : trackers) {
-                var p = t.hudPos();
-                p.x = x;
-                p.y = 40;
-                p.scale = 1;
-                x += 160;
-            }
-        }).bounds(width / 2 - 60, height - 44, 120, 20).build());
+    private boolean overReset(double mx, double my) {
+        int x = width / 2 - 50, y = height - 25;
+        return mx >= x && mx < x + 100 && my >= y && my < y + 14;
+    }
+
+    private void resetPositions() {
+        int x = 6;
+        for (Tracker t : trackers) {
+            var p = t.hudPos();
+            p.x = x;
+            p.y = 40;
+            p.scale = 1;
+            x += 150;
+        }
     }
 
     private Tracker at(double x, double y) {
         for (Tracker t : trackers.reversed()) {
             var p = t.hudPos();
             var box = boxes.get(t);
-            if (box != null && x >= p.x - 3 && y >= p.y - 3
-                    && x <= p.x + box.width() * p.scale + 3 && y <= p.y + box.height() * p.scale + 3) return t;
+            if (box != null && x >= p.x && y >= p.y
+                    && x <= p.x + box.width() * p.scale && y <= p.y + box.height() * p.scale) return t;
         }
         return null;
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (overReset(event.x(), event.y())) { resetPositions(); return true; }
         selected = at(event.x(), event.y());
         if (selected == null) return super.mouseClicked(event, doubleClick);
         grabX = event.x() - selected.hudPos().x;

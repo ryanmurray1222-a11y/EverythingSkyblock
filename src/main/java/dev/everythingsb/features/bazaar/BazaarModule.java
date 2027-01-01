@@ -1,8 +1,11 @@
 package dev.everythingsb.features.bazaar;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import bazaarhelper.BazaarTab;
+import binscout.BinScoutTab;
 import dev.everythingsb.core.Module;
 import dev.everythingsb.core.Page;
+import dev.everythingsb.util.Screens;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import skysuite.SkySuite;
 import java.util.List;
@@ -22,8 +25,8 @@ public class BazaarModule implements Module {
     public List<Page> pages() {
         return List.of(new Page("Bazaar + AH", ui -> {
             ui.header("Bazaar and auction house");
-            ui.button("Bazaar Helper settings", ">", () -> SkySuite.open(SkySuite.BAZAAR));
-            ui.button("BinScout auction settings", ">", () -> SkySuite.open(SkySuite.BINSCOUT));
+            ui.button("Bazaar Helper settings", ">", () -> Screens.open(() -> new SuitePage(new BazaarTab())));
+            ui.button("BinScout auction settings", ">", () -> Screens.open(() -> new SuitePage(new BinScoutTab())));
             ui.note("Commands: /suite bazaar help and /suite binscout help");
         }));
     }

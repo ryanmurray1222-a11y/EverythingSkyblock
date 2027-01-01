@@ -2,7 +2,18 @@ package dev.everythingsb;
 
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
+import dev.everythingsb.features.ah.SearchModule;
+import dev.everythingsb.features.ah.SearchScreen;
+import dev.everythingsb.features.attributes.AttributeModule;
 import dev.everythingsb.features.bazaar.BazaarModule;
+import dev.everythingsb.features.bits.BitsModule;
+import dev.everythingsb.features.commands.ShortcutModule;
+import dev.everythingsb.features.containers.ContainerModule;
+import dev.everythingsb.features.drops.DropModule;
+import dev.everythingsb.features.recipes.RecipeModule;
+import dev.everythingsb.features.rift.RiftModule;
+import dev.everythingsb.features.slayer.SlayerModule;
+import dev.everythingsb.features.visual.ExtrasModule;
 import dev.everythingsb.features.calc.CalculatorModule;
 import dev.everythingsb.features.mining.MiningTracker;
 import dev.everythingsb.features.upgrades.UpgradeModule;
@@ -33,10 +44,16 @@ public class EverythingSkyblock implements ClientModInitializer {
     /** Add new features to this list. */
     private final List<Module> modules = List.of(new FishingTracker(), new ForagingTracker(), mining,
             new CalculatorModule(mining), new UpgradeModule(), new MinionModule(), new BazaarModule(),
-            new QuickMathSolver(), new TimerHelper());
+            new QuickMathSolver(), new TimerHelper(),
+            new SearchModule(), new AttributeModule(), new RecipeModule(), new BitsModule(), new ContainerModule(),
+            new DropModule(), new ShortcutModule(), new SlayerModule(), new RiftModule(), new ExtrasModule());
 
     private final List<Tracker> trackers = modules.stream()
             .filter(m -> m instanceof Tracker).map(m -> (Tracker) m).toList();
+
+    private Object world;
+
+    private void warped() { if (Config.INSTANCE.hideOnWarp) trackers.forEach(Tracker::warped); }
 
     private boolean enabled(Module m) { return !Config.INSTANCE.disabled.contains(m.id()); }
 
@@ -64,6 +81,7 @@ public class EverythingSkyblock implements ClientModInitializer {
 
     private void keys() {
         while (Keys.MENU.consumeClick()) Menu.open("General");
+        while (Keys.SEARCH.consumeClick()) Screens.open(SearchScreen::new);
         while (Keys.EDIT_GUI.consumeClick()) editHud();
         while (Keys.PAUSE.consumeClick()) enabledTrackers().stream().filter(Tracker::recent).forEach(Tracker::togglePause);
         while (Keys.RESET.consumeClick()) enabledTrackers().stream().filter(Tracker::recent).forEach(Tracker::resetTracker);
@@ -87,6 +105,7 @@ public class EverythingSkyblock implements ClientModInitializer {
     public void onInitializeClient() {
         Keys.init();
         inventoryControls();
+        Containers.register(() -> modules.stream().filter(this::enabled).toList());
         modules.forEach(Module::init);
         Menu.opener = page -> Screens.open(() -> menu(page));
         UpdateChecker.check();
@@ -95,6 +114,8 @@ public class EverythingSkyblock implements ClientModInitializer {
             Screens.tick(mc);
             if (mc.player == null || mc.level == null) return;
             UpdateChecker.tick(mc);
+            if (world != mc.level) { world = mc.level; warped(); }
+            Market.tick();
             keys();
             Set<String> prices = new LinkedHashSet<>();
             for (Module m : modules) {
@@ -105,15 +126,18 @@ public class EverythingSkyblock implements ClientModInitializer {
             Prices.tick(prices);
         });
 
-        ClientReceiveMessageEvents.GAME.register((message, overlay) ->
-                modules.stream().filter(this::enabled).forEach(m -> m.chat(message, overlay)));
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            // warps inside the same server don't change the world
+            if (!overlay && Stacks.clean(message.getString()).matches("(Warping\\.\\.\\.|Warped to .*)")) warped();
+            modules.stream().filter(this::enabled).forEach(m -> m.chat(message, overlay));
+        });
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("everythingskyblock", "hud"), (g, delta) -> {
             Minecraft mc = Minecraft.getInstance();
             // hidden while any menu is open (chat stays); the inventory draws its own copy
             if (mc.player == null || !(mc.gui.screen() == null || mc.gui.screen() instanceof ChatScreen)) return;
             for (Tracker t : enabledTrackers())
-                if (t.showing()) Hud.draw(g, mc.font, t, false, 0, 0, new ArrayList<>());
+                if (t.showing()) Hud.draw(g, mc.font, t, false, 0, 0, null);
             modules.stream().filter(this::enabled).forEach(m -> m.hud(g, mc));
         });
 

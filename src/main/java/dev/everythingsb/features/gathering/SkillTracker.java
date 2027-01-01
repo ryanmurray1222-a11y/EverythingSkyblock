@@ -43,7 +43,7 @@ public abstract class SkillTracker implements Module, Tracker {
     private final Map<String, Double> tabTotals = new HashMap<>();
     private Map<String, Integer> inventory;
     private Object world;
-    private boolean paused, debug;
+    private boolean paused, debug, warped;
     private long lastTool, lastSkillAt, worldJoined, lastTick = System.currentTimeMillis();
     private String lastSkill = "";
     private double lastXpTotal = -1;
@@ -95,9 +95,13 @@ public abstract class SkillTracker implements Module, Tracker {
 
     private void addItem(String item, long n) {
         if (!Config.INSTANCE.hidden.contains(id + ":" + item)) data.items.merge(item, n, Long::sum);
+        warped = false;
     }
 
-    private void add(String counter, double n) { data.counters.merge(counter, n, Double::sum); }
+    private void add(String counter, double n) {
+        data.counters.merge(counter, n, Double::sum);
+        if (n > 0) warped = false;
+    }
 
     @Override
     public void tick(Minecraft mc) {
@@ -217,8 +221,10 @@ public abstract class SkillTracker implements Module, Tracker {
     public double coinsPerHour() { return perHour(value()); }
 
     @Override public String trackerTitle() { return name(); }
-    @Override public boolean showing() { return !Config.INSTANCE.disabled.contains(id) && active(); }
-    @Override public boolean recent() { return System.currentTimeMillis() - lastTool < 300_000 || paused; }
+    @Override public boolean showing() { return !Config.INSTANCE.disabled.contains(id) && active() && !warped; }
+    @Override public void warped() { warped = true; }
+    @Override public String headerText() { return Fmt.time(data.activeMs); }
+    @Override public boolean recent() { return System.currentTimeMillis() - lastTool < 300_000 && !warped || paused; }
     @Override public boolean paused() { return paused; }
     @Override public void togglePause() { paused = !paused; }
 
@@ -229,23 +235,35 @@ public abstract class SkillTracker implements Module, Tracker {
         shutdown();
     }
 
+    private static int colour(String counter) {
+        return counter.contains("Gemstone") || counter.contains("Whispers") ? Ui.PURPLE
+                : counter.contains("Glacite") ? Ui.BLUE : counter.contains("Mithril") ? Ui.ACCENT : Ui.WHITE;
+    }
+
     @Override
     public List<Row> rows() {
         List<Row> rows = new ArrayList<>();
-        rows.add(new Row("§a§l" + name() + (paused ? " §e(paused)" : "")));
+        rows.add(Row.section("SESSION", "TOTAL", "PER HOUR"));
         for (String counter : counterNames()) {
             double v = data.counters.getOrDefault(counter, 0.0);
-            rows.add(new Row(counter + ": §a" + Fmt.num(v) + " §7(" + Fmt.num(perHour(v)) + "/h)"));
+            rows.add(Row.stat(counter, Fmt.num(v), Fmt.num(perHour(v)), colour(counter)));
         }
-        rows.add(new Row((pet.name == null ? "Pet" : pet.name) + " to 100: §a" + pet.eta()));
-        data.items.forEach((item, n) -> rows.add(new Row(
-                "§7" + Fmt.item(item) + ": §f" + Fmt.num(n) + " §6" + Fmt.num(price(item) * n),
-                () -> {
-                    data.items.remove(item);
-                    Config.INSTANCE.hidden.add(id + ":" + item);
-                    Config.INSTANCE.save();
-                })));
-        rows.add(new Row("Profit: §6" + Fmt.num(value()) + " §7(" + Fmt.num(coinsPerHour()) + "/h)"));
+        rows.add(Row.stat("Profit", Fmt.num(value()), Fmt.num(coinsPerHour()), Ui.GOLD));
+        rows.add(Row.value((pet.name == null ? "Pet" : pet.name) + " to 100", pet.eta(), Ui.GREEN));
+        if (data.items.isEmpty()) return rows;
+        rows.add(Row.line());
+        rows.add(Row.section("ITEMS", "COUNT", "VALUE"));
+        data.items.entrySet().stream()
+                .sorted((a, b) -> Double.compare(price(b.getKey()) * b.getValue(), price(a.getKey()) * a.getValue()))
+                .limit(MAX_ITEMS).forEach(e -> {
+                    String item = e.getKey();
+                    rows.add(Row.stat(Fmt.title(item), Fmt.num(e.getValue()), Fmt.num(price(item) * e.getValue()), Ui.GOLD).onClick(() -> {
+                        data.items.remove(item);
+                        Config.INSTANCE.hidden.add(id + ":" + item);
+                        Config.INSTANCE.save();
+                    }));
+                });
+        if (data.items.size() > MAX_ITEMS) rows.add(Row.tip((data.items.size() - MAX_ITEMS) + " more counted, see /se " + id));
         return rows;
     }
 
