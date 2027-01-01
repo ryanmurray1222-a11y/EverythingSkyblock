@@ -73,6 +73,7 @@ public final class Containers {
                 PANELS.clear();
                 if (v != null) draw(g, v, modules.get(), hits, w, h, mouseX, mouseY);
             });
+            if (OPEN.screen == null || !OPEN.screen.getTitle().getString().equals(screen.getTitle().getString())) SIZES.clear();
             OPEN.hits = hits;
             OPEN.screen = screen;
             OPEN.width = w;
@@ -83,6 +84,7 @@ public final class Containers {
     }
 
     private record Area(int x, int y, int w, int h, Module module) {}
+    private static final java.util.Map<String, int[]> SIZES = new java.util.HashMap<>();
     private static final List<Area> PANELS = new ArrayList<>();
     /** The chest menu seen last and when, for signs that open from it. */
     public static String lastTitle = "";
@@ -104,7 +106,13 @@ public final class Containers {
     }
     private static final Open OPEN = new Open();
     private static long clickedAt;
-    /** What the last click did, for /se debug. */
+    /** The last few clicks and commands, for /se debug. */
+    public static final java.util.ArrayDeque<String> LOG = new java.util.ArrayDeque<>();
+    public static void note(String what) {
+        LOG.addLast(String.format("%tT %s", System.currentTimeMillis(), what));
+        while (LOG.size() > 12) LOG.removeFirst();
+    }
+    /** What the last click did. */
     public static String lastClick = "none seen";
 
     /** Returns true if the click was used by this mod and the game shouldn't see it. */
@@ -115,13 +123,14 @@ public final class Containers {
         boolean both = from.equals("backup") && System.currentTimeMillis() - clickedAt < 50;
         clickedAt = System.currentTimeMillis();
         lastClick = (both ? "event+backup" : from) + " button " + event.button() + " at " + (int) event.x() + "," + (int) event.y() + " -> " + used;
+        note(lastClick);
         return used.startsWith("used");
     }
 
     private static String handle(Screen screen, MouseButtonEvent event) {
         if (Hud.click(List.copyOf(OPEN.hits), event.x(), event.y())) return "used by a panel";
         View v = view(screen, OPEN.width, OPEN.height);
-        if (v == null) return "not a SkyBlock chest menu";
+        if (v == null) return "not a SkyBlock chest menu (" + screen.getClass().getSimpleName() + ", on SkyBlock: " + BazaarHelper.isOnSkyBlock() + ")";
         for (Module m : OPEN.modules.get()) if (m.menuClick(v, event.x(), event.y(), event.button())) return "used by " + m.id();
         Slot slot = v.at(event.x(), event.y());
         if (slot == null || slot.getItem().isEmpty()) return "no item there";
@@ -133,8 +142,13 @@ public final class Containers {
     private static void draw(GuiGraphicsExtractor g, View v, List<Module> modules, List<Hud.Hit> hits, int w, int h, int mouseX, int mouseY) {
         var font = Minecraft.getInstance().font;
         int x = v.left() + MENU_WIDTH + 4, y = 4;
-        for (Module m : modules) for (Panel.Spec spec : m.panels(v)) {
-            int pw = Panel.width(font, spec, false), ph = Panel.height(font, spec, pw, false);
+        for (Module m : modules) for (Panel.Spec shown : m.panels(v)) {
+            Panel.Spec spec = shown;
+            // the biggest this panel has been in this menu, so it doesn't change size when something in it is clicked
+            int[] size = SIZES.computeIfAbsent(v.title() + "/" + spec.title(), k -> new int[2]);
+            size[0] = Math.max(size[0], Panel.width(font, spec, false));
+            spec = spec.atLeast(size[0]);
+            int pw = size[0], ph = size[1] = Math.max(size[1], Panel.height(font, spec, pw, false));
             // shrink to whatever room is left beside the menu
             float scale = Math.max(0.4f, Math.min(1, Math.min((w - x - 4) / (float) pw, (h - y - 4) / (float) ph)));
             Hud.draw(g, font, spec, x, y, scale, mouseX, mouseY, hits, null);

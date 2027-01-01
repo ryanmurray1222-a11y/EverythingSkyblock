@@ -288,6 +288,8 @@ public class FishingTracker implements Module, Tracker {
         }
     }
 
+    public static List<Rates.Spot> spots() { return History.spots(); }
+
     static List<String> pastLines() {
         return config.pastSessions.isEmpty() ? List.of("A session is stored here when you use /fp reset.") : config.pastSessions;
     }

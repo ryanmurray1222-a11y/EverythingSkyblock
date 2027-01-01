@@ -33,7 +33,6 @@ public final class SearchSign {
         List<String> lines = text(sign);
         if (!wanted(lines)) return false;
         boolean bazaar = bazaar();
-        Config.INSTANCE.searchBazaar = bazaar;
         Screens.open(() -> new SearchScreen(bazaar, query -> {
             var connection = Minecraft.getInstance().getConnection();
             if (connection != null) connection.send(new ServerboundSignUpdatePacket(sign.getBlockPos(), fill(query, lines), slot));
@@ -54,8 +53,8 @@ public final class SearchSign {
         } catch (ReflectiveOperationException | RuntimeException ignored) {} // goes by the last click instead
         if (!wanted(lines)) return;
         last += " (backup)";
-        Config.INSTANCE.searchBazaar = bazaar();
-        Screens.open(SearchScreen::new);
+        boolean bazaar = bazaar();
+        Screens.open(() -> new SearchScreen(bazaar));
     }
 
     /** Long searches go over the first two lines, which Hypixel joins. The rest stays as it was. */

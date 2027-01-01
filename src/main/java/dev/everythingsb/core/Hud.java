@@ -42,7 +42,7 @@ public final class Hud {
     /** Draws a panel at a screen position and adds its clickable areas in screen coordinates. */
     public static Box draw(GuiGraphicsExtractor g, Font font, Panel.Spec spec, int x, int y, float scale,
                            int mouseX, int mouseY, List<Hit> hits, Tracker controls) {
-        return draw(g, font, spec, x, y, scale, mouseX, mouseY, hits, controls, 1);
+        return draw(g, font, spec, x, y, scale, mouseX, mouseY, hits, controls, Config.INSTANCE.trackerOpacity / 100f);
     }
 
     private static Box draw(GuiGraphicsExtractor g, Font font, Panel.Spec spec, int x, int y, float scale,

@@ -15,30 +15,35 @@ import java.util.regex.Pattern;
 public final class Ranks {
     private static final Pattern BAR = Pattern.compile("\\+[\\d,.]+ ([A-Z][a-z]+) \\(([^)]+)\\)"),
             TAB = Pattern.compile("(?:^|\\s)([A-Z][a-z]+) \\d+:? .*\\bMAX\\b");
-    private static final Set<String> MAXED = new HashSet<>();
+    /** Skills the action bar showed as not finished. */
+    private static final Set<String> GOING = new HashSet<>();
 
     /** At the highest level the action bar has no "needed for next level" part, or shows it as 0. */
     public static void overlay(String text) {
         Matcher m = BAR.matcher(text);
         while (m.find()) {
             String progress = m.group(2);
-            if (progress.matches("[\\d,.]+[kKmMbB]?(/0)?")) MAXED.add(m.group(1));
-            else if (progress.contains("/") || progress.contains("%")) MAXED.remove(m.group(1));
+            if (progress.matches("[\\d,.]+[kKmMbB]?(/0)?")) GOING.remove(m.group(1));
+            else if (progress.contains("/") || progress.contains("%")) GOING.add(m.group(1));
         }
     }
 
     public static void tab(List<String> lines) {
         for (String line : lines) {
             Matcher m = TAB.matcher(line);
-            if (m.find()) MAXED.add(m.group(1));
+            if (m.find()) GOING.remove(m.group(1));
         }
     }
 
-    /** A clickable line for the inventory, or nothing if the skill isn't maxed. */
+    /** Always shown unless the skill still has levels left. Clickable in the inventory. */
     public static void add(List<Tracker.Row> rows, String skill) {
         var mc = Minecraft.getInstance();
-        if (!MAXED.contains(skill) || !(mc.gui.screen() instanceof InventoryScreen)) return;
-        rows.add(Tracker.Row.value(skill + " global rank", "COPY LINK", Ui.BLUE).onClick(() -> {
+        if (GOING.contains(skill)) return;
+        if (!(mc.gui.screen() instanceof InventoryScreen)) {
+            rows.add(Tracker.Row.value("Global rank", "link in inventory", Ui.DIM));
+            return;
+        }
+        rows.add(Tracker.Row.value("Global rank", "COPY LINK", Ui.BLUE).onClick(() -> {
             String profile = Config.INSTANCE.profile.replaceAll("@.*", "");
             mc.keyboardHandler.setClipboard("https://eliteskyblock.com/@" + mc.player.getName().getString()
                     + (profile.isEmpty() ? "" : "/" + profile + "/ranks"));

@@ -40,7 +40,7 @@ public final class Ui {
 
     private void button(String label, String value, Boolean on, Runnable action) {
         boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 20;
-        g.fill(x, y, x + w, y + 20, over ? OVER : CARD);
+        g.fill(x, y, x + w, y + 20, over ? OVER : Panel.fade(CARD, Panel.menuOpacity()));
         g.text(font, label, x + 8, y + 6, WHITE, true);
         g.text(font, value, x + w - 8 - font.width(value), y + 6, on == null ? ACCENT : on ? GREEN : DIM, true);
         hits.add(new Hit(x, y, w, 20, action));
@@ -87,7 +87,7 @@ public final class Ui {
     public void card(String title, String right, String body, int accent, float bar) {
         List<String> lines = wrap(body, w - 16);
         int height = 20 + lines.size() * 10 + (bar >= 0 ? 6 : 0);
-        g.fill(x, y, x + w, y + height, CARD);
+        g.fill(x, y, x + w, y + height, Panel.fade(CARD, Panel.menuOpacity()));
         g.fill(x, y, x + 3, y + height, accent);
         g.text(font, title, x + 9, y + 6, WHITE, true);
         g.text(font, right, x + w - 8 - font.width(right), y + 6, accent, true);

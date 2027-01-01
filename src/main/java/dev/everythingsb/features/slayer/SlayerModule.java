@@ -2,6 +2,7 @@ package dev.everythingsb.features.slayer;
 
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
+import dev.everythingsb.util.Commands;
 import dev.everythingsb.util.Config;
 import dev.everythingsb.util.Fmt;
 import dev.everythingsb.util.Gains;
@@ -182,8 +183,56 @@ public class SlayerModule implements Module, Tracker {
         each(s -> {
             if (!won) { s.fails++; return; }
             s.kills++;
-            if (fight > 0) { s.killMs += fight; s.damage += bossDamage; s.damageMs += fight; }
+            if (fight > 0) { s.killMs += fight; s.damage += bossDamage; s.damageMs += fight; s.ownMs += fight; }
         });
+        if (won && fight > 0) announce(fight);
+    }
+
+    /** Kill time in chat, and whether it's your best. */
+    private void announce(long fight) {
+        var life = Config.INSTANCE.progress.slayers.get(quest != null ? quest : boss);
+        if (life == null) return;
+        long best = life.bestMs;
+        boolean record = best == 0 || fight < best;
+        each(s -> { if (s.bestMs == 0 || fight < s.bestMs) s.bestMs = fight; });
+        Config.INSTANCE.save();
+        Commands.say("§d" + (quest != null ? quest : boss) + " §7down in §f" + seconds(fight) + (record
+                ? best == 0 ? " §a(first time recorded)" : " §a§lNEW BEST! §7(was " + seconds(best) + ")" : " §7(best " + seconds(best) + ")")
+                + (ownFight > 0 ? " §7with §c" + Fmt.num(ownFight / (fight / 1000.0)) + " §7DPS" : ""));
+    }
+
+    private static String seconds(long ms) { return String.format("%.1fs", ms / 1000.0); }
+
+    /** From your average spawn and kill times, or 0. */
+    private static double killsPerHour(Config.SlayerStat s) {
+        if (s.kills == 0 || s.spawns == 0) return 0;
+        return 3_600_000.0 / Math.max(1000, s.spawnMs / (double) s.spawns + s.killMs / (double) s.kills);
+    }
+
+    // ---- your own hits
+    private long attackedAt;
+    private double ownFight, topHit;
+    private static final Pattern CRIT = Pattern.compile("[✧✯]");
+
+    /** New damage numbers around the boss. Only ones right after your own attack count. */
+    private void hits(List<Double> crits, List<Double> plain) {
+        List<Double> all = crits.isEmpty() ? plain : crits;
+        if (all.isEmpty() || System.currentTimeMillis() - attackedAt > 600) return;
+        double best = Collections.max(all);
+        topHit = Math.max(topHit, best);
+        // burning, poison and other small ticks aren't hits
+        if (best < topHit * 0.25) return;
+        double sum = all.stream().filter(d -> d >= best * 0.4).mapToDouble(d -> d).sum();
+        ownFight += sum;
+        each(s -> { s.ownHits++; s.ownHitDamage += best; s.ownDamage += sum; });
+    }
+
+    /** Bows and abilities don't hit an entity directly, so those count while you aim at the boss and use them. */
+    private void aiming(Minecraft mc, Entity tag) {
+        if (!mc.options.keyUse.isDown()) return;
+        Vec3 eye = mc.player.getEyePosition(1), look = mc.player.getViewVector(1);
+        double x = tag.getX() - eye.x, y = tag.getY() - 1 - eye.y, z = tag.getZ() - eye.z, far = Math.sqrt(x * x + y * y + z * z);
+        if (far < 4 || (x * look.x + y * look.y + z * look.z) / far > 0.94) attackedAt = System.currentTimeMillis();
     }
 
     private void each(java.util.function.Consumer<Config.SlayerStat> change) {
@@ -229,7 +278,7 @@ public class SlayerModule implements Module, Tracker {
     private void fight(double before, boolean fresh) {
         if (fresh || bossAt == 0) {
             bossAt = System.currentTimeMillis();
-            bossDamage = 0;
+            bossDamage = ownFight = topHit = 0;
             long took = spawnMs;
             if (running && sawStart && took > 0) each(s -> { s.spawns++; s.spawnMs += took; });
         } else if (before > health) bossDamage += before - health;
@@ -269,6 +318,11 @@ public class SlayerModule implements Module, Tracker {
 
     @Override
     public void init() {
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (boss != null && player == Minecraft.getInstance().player)
+                for (Entity e : Minecraft.getInstance().level.entitiesForRendering()) if (e.getId() == bossId && flat(e, entity) < 4) attackedAt = System.currentTimeMillis();
+            return net.minecraft.world.InteractionResult.PASS;
+        });
         LevelExtractionEvents.END_EXTRACTION.register(context -> {
             if (!frameLines || boss == null) return;
             try (var ignored = context.levelRenderer().collectPerFrameRenderThreadGizmos()) {
@@ -312,6 +366,7 @@ public class SlayerModule implements Module, Tracker {
             ui.header("Slayer helper");
             ui.toggle("Lines to beacons and heads", c.slayerLines, () -> c.slayerLines = !c.slayerLines);
             ui.note("Red lines go to beacons on the ground, gold to one still in the air, blue to heads. They show through walls.");
+            ui.toggle("Boss bar at the top of the screen", c.slayerBar, () -> c.slayerBar = !c.slayerBar);
             ui.toggle("Show in dungeons", c.slayerInDungeons, () -> c.slayerInDungeons = !c.slayerInDungeons);
             ui.header("Lifetime");
             if (c.progress.slayers.isEmpty()) ui.note("Finish a quest to see it here.");
@@ -319,12 +374,13 @@ public class SlayerModule implements Module, Tracker {
                 var s = e.getValue();
                 ui.card(e.getKey(), Fmt.num(perHour(s)) + "/h", s.kills + " killed" + (s.fails > 0 ? ", " + s.fails + " failed" : "")
                         + ". Spawn " + average(s.spawnMs, s.spawns) + ", kill " + average(s.killMs, s.kills)
-                        + (s.damageMs > 0 ? ", " + Fmt.num(s.damage / (s.damageMs / 1000.0)) + " DPS" : "")
-                        + (s.hits > 0 ? ", " + Fmt.num(s.hitDamage / s.hits) + " per hit" : "") + ". Profit " + Fmt.num(profit(s))
+                        + (s.bestMs > 0 ? ", best " + seconds(s.bestMs) : "") + (killsPerHour(s) > 0 ? ", about " + Fmt.num(killsPerHour(s)) + " kills an hour" : "")
+                        + (s.ownMs > 0 && s.ownDamage > 0 ? ", " + Fmt.num(s.ownDamage / (s.ownMs / 1000.0)) + " DPS" : "")
+                        + (s.ownHits > 0 ? ", " + Fmt.num(s.ownHitDamage / s.ownHits) + " per hit" : "") + ". Profit " + Fmt.num(profit(s))
                         + " = drops " + Fmt.num(items(s)) + " + coins " + Fmt.num(s.coins) + " - quests " + Fmt.num(s.cost) + ".",
                         profit(s) >= 0 ? Ui.GREEN : Ui.RED, -1);
             });
-            ui.note("DPS is from the boss's health, so anyone helping you counts too. Vampire quests are paid in motes, which aren't counted.");
+            ui.note("DPS and damage per hit count the numbers that pop up right after you attack. Vampire quests are paid in motes, which aren't counted.");
             ui.header("Right now");
             ui.line("Quest", quest == null ? "none seen" : quest + " " + progress, Ui.WHITE);
             ui.line("Boss", boss == null ? "none seen" : boss, Ui.WHITE);
@@ -359,13 +415,15 @@ public class SlayerModule implements Module, Tracker {
             if (hp.find()) { health = amount(hp.group(1)); maxHealth = Math.max(maxHealth, health); }
         }
         // damage numbers that pop up around the boss
+        List<Double> crits = new ArrayList<>(), plain = new ArrayList<>();
         for (Entity s : named) {
             if (s.distanceTo(tag) > 5) continue;
             Matcher d = SPLASH.matcher(text(s));
             if (!d.find() || !splashes.add(s.getId())) continue;
-            double splash = amount(d.group(1));
-            each(x -> { x.hits++; x.hitDamage += splash; });
+            (CRIT.matcher(text(s)).find() ? crits : plain).add(amount(d.group(1)));
         }
+        aiming(Minecraft.getInstance(), tag);
+        hits(crits, plain);
         if (splashes.size() > 5000) splashes.clear();
         shield = cue = clock = "";
         for (Entity s : named) {
@@ -429,6 +487,29 @@ public class SlayerModule implements Module, Tracker {
         return out.toString();
     }
 
+    private static Config c() { return Config.INSTANCE; }
+
+    private static String best(String name) {
+        var life = c().progress.slayers.get(name);
+        return life == null || life.bestMs == 0 ? "-" : seconds(life.bestMs);
+    }
+
+    /** Health, or hits left during a hits phase, across the top of the screen. */
+    @Override
+    public void hud(net.minecraft.client.gui.GuiGraphicsExtractor g, Minecraft mc) {
+        if (!c().slayerBar || boss == null || hits <= 0 && maxHealth <= 0) return;
+        boolean phase = hits > 0;
+        float left = Math.clamp(phase ? hits / (float) Math.max(1, maxHits) : (float) (health / maxHealth), 0f, 1f);
+        int w = 220, x = (g.guiWidth() - w) / 2, y = 4, color = phase ? Ui.PURPLE : left > 0.5 ? Ui.GREEN : left > 0.2 ? Ui.GOLD : Ui.RED;
+        String right = phase ? hits + " / " + maxHits + " hits" : Fmt.num(health) + " / " + Fmt.num(maxHealth);
+        g.fill(x - 1, y - 1, x + w + 1, y + 23, 0xFF0A0D14);
+        g.fill(x, y, x + w, y + 22, 0xE0141924);
+        g.text(mc.font, boss, x + 5, y + 3, Ui.WHITE, true);
+        g.text(mc.font, right, x + w - 5 - mc.font.width(right), y + 3, color, true);
+        g.fill(x + 4, y + 14, x + w - 4, y + 19, 0xFF262D3B);
+        g.fill(x + 4, y + 14, x + 4 + (int) ((w - 8) * left), y + 19, color);
+    }
+
     @Override public String trackerTitle() { return boss != null ? boss : quest != null ? quest : "Slayer"; }
     @Override public String headerText() { return clock; }
     @Override public int accent() { return Ui.PURPLE; }
@@ -446,6 +527,9 @@ public class SlayerModule implements Module, Tracker {
                 Row.value("Kill time", "0:24", Ui.WHITE), Row.stat("Profit", "3.2M", "9.6M/h", Ui.GOLD));
         List<Row> rows = new ArrayList<>();
         if (boss == null) rows.add(done >= 0 ? Row.bar("To spawn", progress, Ui.GREEN, done) : Row.value("Quest", progress.isEmpty() ? "started" : progress, Ui.GREEN));
+        else if (c().slayerBar) {
+            if (boss.contains("Bloodfiend") && maxHealth > 0 && health / maxHealth <= 0.2) rows.add(Row.value("STEAK STAKE", "NOW", Ui.RED));
+        }
         else if (hits > 0) rows.add(Row.bar("Hits left", hits + "/" + maxHits, Ui.PURPLE, hits / (float) Math.max(1, maxHits)));
         else if (maxHealth > 0) {
             float left = (float) (health / maxHealth);
@@ -468,8 +552,10 @@ public class SlayerModule implements Module, Tracker {
         rows.add(Row.stat("Bosses", String.valueOf(stat.kills), stat.fails > 0 ? stat.fails + " failed" : "", Ui.WHITE));
         rows.add(Row.stat("Spawn time", "", average(stat.spawnMs, stat.spawns), Ui.WHITE));
         rows.add(Row.stat("Kill time", "", average(stat.killMs, stat.kills), Ui.WHITE));
-        rows.add(Row.stat("DPS", "", stat.damageMs == 0 ? "-" : Fmt.num(stat.damage / (stat.damageMs / 1000.0)), Ui.RED));
-        rows.add(Row.stat("Damage per hit", "", stat.hits == 0 ? "-" : Fmt.num(stat.hitDamage / stat.hits), Ui.RED));
+        rows.add(Row.stat("Best kill", "", best(quest != null ? quest : boss), Ui.PURPLE));
+        rows.add(Row.stat("Kills per hour", "", killsPerHour(stat) == 0 ? "-" : Fmt.num(killsPerHour(stat)), Ui.WHITE));
+        rows.add(Row.stat("Your DPS", "", stat.ownMs == 0 ? "-" : Fmt.num(stat.ownDamage / (stat.ownMs / 1000.0)), Ui.RED));
+        rows.add(Row.stat("Your damage per hit", "", stat.ownHits == 0 ? "-" : Fmt.num(stat.ownHitDamage / stat.ownHits), Ui.RED));
         rows.add(Row.stat("Quest cost", "-" + Fmt.num(stat.cost), stat.started == 0 ? "-" : "-" + Fmt.num(stat.cost / stat.started), Ui.RED));
         rows.add(Row.stat("Profit", Fmt.num(profit(stat)), Fmt.num(perHour(stat)) + "/h", Ui.GOLD));
         String best = dev.everythingsb.features.money.MoneyModule.best("slayer");

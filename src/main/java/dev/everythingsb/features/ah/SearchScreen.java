@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Search the AH or bazaar with suggestions, history, max pet level and stars. */
+/** Search the auction house (with max pet level and stars) or the bazaar. Each has its own suggestions and history. */
 public class SearchScreen extends Screen {
     private static final int W = 300, H = 222, MAX = 9;
     private static final String MASTER = "➊➋➌➍➎";
@@ -22,13 +22,17 @@ public class SearchScreen extends Screen {
 
     /** Fills in the sign this screen replaced, or null if it was opened another way. */
     private java.util.function.Consumer<String> sign;
-    private boolean signBazaar;
+    private final boolean bazaar;
 
-    public SearchScreen() { super(Component.literal("Search")); }
+    public SearchScreen(boolean bazaar) {
+        super(Component.literal("Search"));
+        this.bazaar = bazaar;
+    }
+
+    private List<String> history() { return bazaar ? Config.INSTANCE.bazaarHistory : Config.INSTANCE.searchHistory; }
 
     SearchScreen(boolean bazaar, java.util.function.Consumer<String> sign) {
-        this();
-        this.signBazaar = bazaar;
+        this(bazaar);
         this.sign = sign;
     }
 
@@ -56,7 +60,7 @@ public class SearchScreen extends Screen {
         String q = text.toLowerCase().trim();
         if (q.isEmpty()) { matches = List.of(); return; }
         List<String> starts = new ArrayList<>(), contains = new ArrayList<>();
-        for (String name : Market.names()) {
+        for (String name : bazaar ? Market.bazaarNames() : Market.names()) {
             String n = name.toLowerCase();
             if (n.startsWith(q)) starts.add(name);
             else if (n.contains(q)) contains.add(name);
@@ -66,9 +70,9 @@ public class SearchScreen extends Screen {
     }
 
     /** Adds the pet level or stars the same way Hypixel writes them in item names. */
-    static String query(String name) {
+    private String query(String name) {
         Config c = Config.INSTANCE;
-        if (c.searchBazaar) return name;
+        if (bazaar) return name;
         if (Market.isPet(name)) {
             if (!c.searchMaxPet) return name;
             return "[Lvl " + (name.matches("(?i)(golden|jade|rose) dragon") ? 200 : 100) + "] " + name;
@@ -81,41 +85,33 @@ public class SearchScreen extends Screen {
         if (name.isBlank()) return;
         Config c = Config.INSTANCE;
         String clean = name.trim();
-        c.searchHistory.remove(clean);
-        c.searchHistory.addFirst(clean);
-        while (c.searchHistory.size() > 30) c.searchHistory.removeLast();
+        history().remove(clean);
+        history().addFirst(clean);
+        while (history().size() > 30) history().removeLast();
         c.save();
-        boolean onSign = sign != null && signBazaar == c.searchBazaar;
+        boolean onSign = sign != null;
         answer(onSign ? query(clean) : "");
         onClose();
-        if (!onSign) Commands.leave((c.searchBazaar ? "bz " : "ahs ") + query(clean));
+        if (!onSign) Commands.leave((bazaar ? "bz " : "ahs ") + query(clean));
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         int x = left(), y = top();
         Config c = Config.INSTANCE;
-        Panel.frame(g, x, y, W, H, c.searchBazaar ? Ui.GOLD : Ui.BLUE);
-        g.text(font, "§lSEARCH", x + 10, y + 6, Ui.WHITE, true);
+        Panel.frame(g, x, y, W, H, bazaar ? Ui.GOLD : Ui.BLUE);
+        g.text(font, bazaar ? "§lBAZAAR SEARCH" : "§lAUCTION SEARCH", x + 10, y + 6, Ui.WHITE, true);
         super.extractRenderState(g, mouseX, mouseY, delta);
         hits.clear();
-        int by = y + 45, bw = (W - 28) / 3;
-        button(g, c.searchBazaar ? "Bazaar" : "Auction House", x + 10, by, bw, Ui.ACCENT, mouseX, mouseY, () -> c.searchBazaar = !c.searchBazaar);
-        button(g, "Max pet: " + (c.searchMaxPet ? "ON" : "OFF"), x + 14 + bw, by, bw, c.searchMaxPet ? Ui.GREEN : Ui.DIM,
-                mouseX, mouseY, () -> c.searchMaxPet = !c.searchMaxPet);
-        button(g, "No stars", x + 18 + bw * 2, by, bw, c.searchStars == 0 ? Ui.GREEN : Ui.DIM, mouseX, mouseY, () -> c.searchStars = 0);
-        int sx = x + 10, sy = by + 20;
-        g.text(font, "Stars", sx, sy, Ui.LABEL, true);
-        for (int i = 1; i <= 10; i++) {
-            int star = i, px = sx + 34 + (i - 1) * 14;
-            g.text(font, "✪", px, sy, i <= c.searchStars ? i > 5 ? Ui.RED : Ui.GOLD : Ui.DIM, true);
-            hits.add(new Hud.Hit(px - 2, sy - 2, 13, 12, () -> c.searchStars = star));
+        int sy = y + 45;
+        if (!bazaar) {
+            stars(g, x, sy, mouseX, mouseY);
+            sy += 36;
         }
-        if (c.searchStars > 0) g.text(font, String.valueOf(c.searchStars), sx + 180, sy, Ui.GOLD, true);
 
         boolean history = text.isBlank();
-        List<String> list = history ? c.searchHistory : matches;
-        int ly = sy + 16;
+        List<String> list = history ? history() : matches;
+        int ly = sy + 2;
         g.fill(x + 10, ly - 3, x + W - 10, ly - 2, 0xFF3A404C);
         g.text(font, history ? "HISTORY" : "MATCHES", x + 10, ly + 1, Ui.ACCENT, true);
         ly += 13;
@@ -130,11 +126,28 @@ public class SearchScreen extends Screen {
             g.text(font, shown, x + W - 24 - font.width(shown), ly, Ui.GOLD, true);
             if (history) {
                 g.text(font, "x", x + W - 17, ly, Ui.RED, true);
-                hits.add(new Hud.Hit(x + W - 21, ly - 2, 14, 12, () -> c.searchHistory.remove(name)));
+                hits.add(new Hud.Hit(x + W - 21, ly - 2, 14, 12, () -> history().remove(name)));
             }
             hits.add(new Hud.Hit(x + 6, ly - 2, W - 12, 12, () -> search(name)));
             ly += 12;
         }
+    }
+
+    /** Pet level and stars only mean something on the auction house. */
+    private void stars(GuiGraphicsExtractor g, int x, int by, int mouseX, int mouseY) {
+        Config c = Config.INSTANCE;
+        int bw = (W - 24) / 2;
+        button(g, "Max pet: " + (c.searchMaxPet ? "ON" : "OFF"), x + 10, by, bw, c.searchMaxPet ? Ui.GREEN : Ui.DIM,
+                mouseX, mouseY, () -> c.searchMaxPet = !c.searchMaxPet);
+        button(g, "No stars", x + 14 + bw, by, bw, c.searchStars == 0 ? Ui.GREEN : Ui.DIM, mouseX, mouseY, () -> c.searchStars = 0);
+        int sx = x + 10, sy = by + 20;
+        g.text(font, "Stars", sx, sy, Ui.LABEL, true);
+        for (int i = 1; i <= 10; i++) {
+            int star = i, px = sx + 34 + (i - 1) * 14;
+            g.text(font, "✪", px, sy, i <= c.searchStars ? i > 5 ? Ui.RED : Ui.GOLD : Ui.DIM, true);
+            hits.add(new Hud.Hit(px - 2, sy - 2, 13, 12, () -> c.searchStars = star));
+        }
+        if (c.searchStars > 0) g.text(font, String.valueOf(c.searchStars), sx + 180, sy, Ui.GOLD, true);
     }
 
     private void button(GuiGraphicsExtractor g, String label, int x, int y, int w, int color, int mx, int my, Runnable action) {

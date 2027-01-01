@@ -29,7 +29,11 @@ public final class Commands {
         if (queued == null || --wait > 0) return;
         String command = queued;
         queued = null;
-        send(command);
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        dev.everythingsb.core.Containers.note("sent /" + command);
+        // the same way the game sends what you type in chat
+        player.connection.sendCommand(command);
     }
 
     public static void say(String text) {

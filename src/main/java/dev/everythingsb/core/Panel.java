@@ -8,14 +8,21 @@ import java.util.List;
 /** The one look every menu and tracker shares: dark card, coloured top edge, tinted title bar, columns and thin bars. */
 public final class Panel {
     /** What a module shows beside a container menu. */
-    public record Spec(String title, String right, int accent, List<Tracker.Row> rows) {}
+    public record Spec(String title, String right, int accent, List<Tracker.Row> rows, int minWidth) {
+        public Spec(String title, String right, int accent, List<Tracker.Row> rows) { this(title, right, accent, rows, 0); }
+        /** Never narrower than this, so clicking something doesn't resize the panel. */
+        public Spec atLeast(int width) { return new Spec(title, right, accent, rows, Math.max(width, minWidth)); }
+    }
 
     private static final int PAD = 6, TITLE = 17, MIN = 130, TIP_WIDTH = 190;
 
     /** Background, top edge and title bar. */
-    public static void frame(GuiGraphicsExtractor g, int x, int y, int w, int h, int accent) { frame(g, x, y, w, h, accent, 1); }
+    public static void frame(GuiGraphicsExtractor g, int x, int y, int w, int h, int accent) { frame(g, x, y, w, h, accent, menuOpacity()); }
 
-    private static int fade(int color, float opacity) { return color & 0xFFFFFF | (int) ((color >>> 24) * opacity) << 24; }
+    /** Whole-screen menus keep a little background, or they couldn't be read. */
+    public static float menuOpacity() { return Math.max(0.3f, dev.everythingsb.util.Config.INSTANCE.trackerOpacity / 100f); }
+
+    static int fade(int color, float opacity) { return color & 0xFFFFFF | (int) ((color >>> 24) * opacity) << 24; }
 
     /** opacity is 0 for no background to 1 for the normal one. */
     public static void frame(GuiGraphicsExtractor g, int x, int y, int w, int h, int accent, float opacity) {
@@ -73,7 +80,7 @@ public final class Panel {
             else if (r.mid() != null) w = Math.max(w, label + 10 + mid + (right > 0 ? 10 + right : 0));
             else w = Math.max(w, label + (r.right() == null ? 0 : 10 + f.width(r.right())));
         }
-        return w + PAD * 2;
+        return Math.max(s.minWidth(), w + PAD * 2);
     }
 
     public static int height(Font f, Spec s, int width, boolean buttons) {

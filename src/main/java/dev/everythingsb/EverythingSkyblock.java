@@ -17,7 +17,11 @@ import dev.everythingsb.features.debug.DebugModule;
 import dev.everythingsb.features.drops.DropModule;
 import dev.everythingsb.features.essence.EssenceModule;
 import dev.everythingsb.features.forge.ForgeModule;
+import dev.everythingsb.features.dungeon.ChestModule;
+import dev.everythingsb.features.dungeon.DungeonModule;
+import dev.everythingsb.features.dungeon.TerminalModule;
 import dev.everythingsb.features.inventory.ButtonsModule;
+import dev.everythingsb.features.inventory.SlotLock;
 import dev.everythingsb.features.money.MoneyModule;
 import dev.everythingsb.features.recipes.RecipeModule;
 import dev.everythingsb.features.rift.RiftModule;
@@ -58,7 +62,8 @@ public class EverythingSkyblock implements ClientModInitializer {
             new SearchModule(), new AttributeModule(), new RecipeModule(), new BitsModule(), new ContainerModule(),
             new DropModule(), new ShortcutModule(), new SlayerModule(), new RiftModule(), new ExtrasModule(),
             new AccessoryModule(), new CorpseLoot(), new FilledOrders(), new ChatCopy(), new DebugModule(),
-            new EssenceModule(), new ForgeModule(), new TreeModule(), new ButtonsModule(), new MoneyModule());
+            new EssenceModule(), new ForgeModule(), new TreeModule(), new ButtonsModule(), new MoneyModule(),
+            new SlotLock(), new DungeonModule(), new ChestModule(), new TerminalModule());
 
     private final List<Tracker> trackers = modules.stream()
             .filter(m -> m instanceof Tracker).map(m -> (Tracker) m).toList();
@@ -93,7 +98,7 @@ public class EverythingSkyblock implements ClientModInitializer {
                 if (m.canDisable()) ui.toggle(m.name(), enabled(m), () -> { if (!c.disabled.remove(m.id())) c.disabled.add(m.id()); });
             ui.header("Display");
             ui.button("Price source", c.priceMode.label, c::nextPriceMode);
-            ui.slider("Tracker background", c.trackerOpacity, v -> c.trackerOpacity = v);
+            ui.slider("Background opacity, every menu", c.trackerOpacity, v -> c.trackerOpacity = v);
             ui.button("Move and resize trackers", ">", () -> editHud());
         }));
         modules.forEach(m -> pages.addAll(m.pages()));
@@ -108,7 +113,8 @@ public class EverythingSkyblock implements ClientModInitializer {
 
     private void keys() {
         while (Keys.MENU.consumeClick()) Menu.open("General");
-        while (Keys.SEARCH.consumeClick()) Screens.open(SearchScreen::new);
+        while (Keys.SEARCH.consumeClick()) Screens.open(() -> new SearchScreen(false));
+        while (Keys.SEARCH_BAZAAR.consumeClick()) Screens.open(() -> new SearchScreen(true));
         while (Keys.EDIT_GUI.consumeClick()) editHud();
         while (Keys.PAUSE.consumeClick()) enabledTrackers().stream().filter(Tracker::recent).forEach(Tracker::togglePause);
         while (Keys.RESET.consumeClick()) enabledTrackers().stream().filter(Tracker::recent).forEach(Tracker::resetTracker);

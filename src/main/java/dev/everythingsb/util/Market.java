@@ -145,6 +145,18 @@ public final class Market {
         });
     }
 
+    private static List<String> bazaarNames = List.of();
+    private static int bazaarCount;
+    /** Display names of everything on the bazaar, sorted. */
+    public static List<String> bazaarNames() {
+        var latest = BazaarData.latest();
+        if (latest.size() != bazaarCount) {
+            bazaarCount = latest.size();
+            bazaarNames = latest.keySet().stream().map(Market::name).distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        }
+        return bazaarNames;
+    }
+
     /** Display names of every item and pet, sorted. */
     public static List<String> names() { return names; }
 

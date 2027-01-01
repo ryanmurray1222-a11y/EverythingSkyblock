@@ -14,7 +14,7 @@ import java.util.*;
 
 /** Craft cost, sell price and profit, beside recipe menus and on the Recipes tab. */
 public class RecipeModule implements Module {
-    private static final int[] GRID = {10, 11, 12, 19, 20, 21, 28, 29, 30};
+    private static final int[] GRID = {10, 11, 12, 19, 20, 21, 28, 29, 30}, FILLER = {13, 14, 15, 16, 31, 32, 33, 34};
     private static final int OUTPUT = 25;
     private static Map<String, Recipe> byOutput;
 
@@ -74,23 +74,32 @@ public class RecipeModule implements Module {
         return rows;
     }
 
+    /** If the menu is laid out differently but named after an item: that item's recipe from the saved list. */
+    private List<Panel.Spec> saved(Containers.View v) {
+        var m = java.util.regex.Pattern.compile("^(.+?) Recipe$").matcher(v.title());
+        Recipe r = m.matches() ? recipes().get(Market.idFor(m.group(1))) : null;
+        if (r == null) return List.of();
+        last = r.output();
+        return List.of(new Panel.Spec("RECIPE COST", r.count() > 1 ? "makes " + r.count() : "", Ui.GOLD,
+                rows(new TreeMap<>(r.ingredients()), r.output(), r.count(), Market.sell(r.output()), 1)));
+    }
+
     @Override
     public List<Panel.Spec> panels(Containers.View v) {
-        // only the page for one item, not the lists you pick it from
-        if (!v.title().contains("Recipe") || v.title().matches("(?i).*(recipes|recipe book|\\(\\d+/\\d+\\)).*") || v.slots().size() < 45) return List.of();
-        ItemStack table = v.slots().get(23).getItem();
-        if (table.isEmpty() || !Stacks.id(table).isEmpty()) return List.of();
+        // Lists of recipes fill the whole menu. A page for one item has a 3x3 grid, one result and filler in between.
+        if (v.slots().size() < 45 || v.title().matches("(?i).*(auction|bazaar|craft item|storage|backpack|ender chest).*")) return List.of();
         ItemStack out = v.slots().get(OUTPUT).getItem();
         String id = Stacks.id(out);
-        if (id.isEmpty()) return List.of();
+        boolean filler = Arrays.stream(FILLER).allMatch(i -> !v.slots().get(i).getItem().isEmpty() && Stacks.id(v.slots().get(i).getItem()).isEmpty());
+        if (id.isEmpty() || !filler) return saved(v);
         Map<String, Integer> parts = new LinkedHashMap<>();
         for (int i : GRID) {
             ItemStack s = v.slots().get(i).getItem();
-            if (s.isEmpty()) continue;
+            if (s.isEmpty() || Stacks.name(s).isBlank()) continue;
             String part = Stacks.id(s);
             parts.merge(part.isEmpty() ? Market.idFor(Stacks.name(s).replaceAll(" x\\d+$", "")) : part, s.getCount(), Integer::sum);
         }
-        if (parts.isEmpty()) return List.of();
+        if (parts.isEmpty()) return saved(v);
         last = id;
         return List.of(new Panel.Spec("RECIPE COST", out.getCount() > 1 ? "makes " + out.getCount() : "", Ui.GOLD,
                 rows(parts, id, out.getCount(), Market.sell(id), 1)));

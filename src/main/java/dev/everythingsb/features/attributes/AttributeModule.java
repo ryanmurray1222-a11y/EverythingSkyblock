@@ -136,6 +136,6 @@ public class AttributeModule implements Module {
         rows.add(Tracker.Row.line());
         if (skipped > 0) rows.add(Tracker.Row.tip(skipped + " skipped: no offers or an odd price"));
         rows.add(Tracker.Row.tip(seen.isEmpty() ? "No attributes read yet" : "Flip through every page to compare them all. Click one to open the bazaar."));
-        return List.of(new Panel.Spec("CHEAPEST ATTRIBUTES", seen.size() + " seen", Ui.PURPLE, rows));
+        return List.of(new Panel.Spec("CHEAPEST ATTRIBUTES", seen.size() + " seen", Ui.PURPLE, rows, 230));
     }
 }

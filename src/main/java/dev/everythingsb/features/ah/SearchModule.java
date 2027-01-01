@@ -64,7 +64,8 @@ public class SearchModule implements Module {
 
     @Override
     public void commands(LiteralArgumentBuilder<FabricClientCommandSource> node) {
-        node.executes(c -> { Screens.open(SearchScreen::new); return 1; });
+        node.executes(c -> { Screens.open(() -> new SearchScreen(false)); return 1; })
+            .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("bazaar").executes(c -> { Screens.open(() -> new SearchScreen(true)); return 1; }));
     }
 
     @Override
@@ -72,9 +73,11 @@ public class SearchModule implements Module {
         return List.of(new Page("Search", ui -> {
             Config c = Config.INSTANCE;
             ui.header("Search");
-            ui.button("Open search", ">", () -> Screens.open(SearchScreen::new));
+            ui.button("Open auction search", ">", () -> Screens.open(() -> new SearchScreen(false)));
+            ui.button("Open bazaar search", ">", () -> Screens.open(() -> new SearchScreen(true)));
             ui.toggle("Use it instead of the search sign", c.searchScreen, () -> c.searchScreen = !c.searchScreen);
-            ui.button("Clear history", String.valueOf(c.searchHistory.size()), c.searchHistory::clear);
+            ui.button("Clear auction history", String.valueOf(c.searchHistory.size()), c.searchHistory::clear);
+            ui.button("Clear bazaar history", String.valueOf(c.bazaarHistory.size()), c.bazaarHistory::clear);
             ui.header("Accessory bag");
             ui.button("Find on AH", c.bagClick == 0 ? "LEFT CLICK" : c.bagClick == 2 ? "MIDDLE CLICK" : "OFF",
                     () -> c.bagClick = c.bagClick == 0 ? 2 : c.bagClick == 2 ? -1 : 0);

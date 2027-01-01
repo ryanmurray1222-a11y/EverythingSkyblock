@@ -71,6 +71,10 @@ public class Config {
         public int started, spawns, kills, fails, hits;
         public long activeMs, spawnMs, killMs, damageMs;
         public double damage, hitDamage, cost, coins;
+        /** Only your own hits, since 6.0.0. */
+        public double ownDamage, ownHitDamage;
+        public int ownHits;
+        public long ownMs, bestMs;
         public java.util.Map<String, Long> items = new java.util.HashMap<>();
     }
     public Progress progress = new Progress();
@@ -115,7 +119,12 @@ public class Config {
     /** Smallest drop value worth a chat message. */
     public double dropMinimum = 0;
     public java.util.List<String> searchHistory = new java.util.ArrayList<>();
-    public boolean searchBazaar = false, searchMaxPet = false;
+    public boolean searchMaxPet = false;
+    public java.util.List<String> bazaarHistory = new java.util.ArrayList<>();
+    /** Inventory slots that can't be clicked or dropped. 0 to 8 is the hotbar. */
+    public java.util.Set<Integer> lockedSlots = new java.util.HashSet<>();
+    public HudPos dungeonHud = new HudPos(6, 120);
+    public boolean slayerBar = true, dungeonRoutes = true, dungeonBlood = true, dungeonPuzzles = true, dungeonAllSecrets = false, dungeonOtherRoutes = false;
     public int searchStars = 0;
     public java.util.Set<String> enigmaSouls = new java.util.HashSet<>();
     public int riftRoute = 0;

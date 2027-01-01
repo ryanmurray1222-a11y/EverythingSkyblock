@@ -82,6 +82,7 @@ public class ButtonsModule implements Module {
         while (Config.INSTANCE.buttons.size() < 14) Config.INSTANCE.buttons.add("");
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             if (!(screen instanceof InventoryScreen)) return;
+            down = true;
             // drawn with the menu, so item descriptions cover the buttons
             boolean[] drawn = new boolean[1];
             ScreenEvents.afterForeground(screen).register((s, g, mouseX, mouseY, delta) -> { drawn[0] = true; if (shown()) draw(g, s, mouseX, mouseY); });
@@ -97,16 +98,31 @@ public class ButtonsModule implements Module {
     public static boolean click(Screen s, MouseButtonEvent event, String from) {
         int i = s instanceof InventoryScreen && shown() && event.button() == 0 ? over(s, event.x(), event.y()) : -1;
         if (i < 0) return false;
-        Containers.lastClick = from + " inventory button " + Config.INSTANCE.buttons.get(i);
-        Commands.leave(Config.INSTANCE.buttons.get(i));
+        press(i, from);
         return true;
     }
+
+    private static long pressedAt;
+
+    private static void press(int i, String from) {
+        if (System.currentTimeMillis() - pressedAt < 300) return;
+        pressedAt = System.currentTimeMillis();
+        Containers.note(from + " inventory button " + Config.INSTANCE.buttons.get(i));
+        Commands.leave(Config.INSTANCE.buttons.get(i));
+    }
+
+    /** Was the mouse button down last frame? Starts true, so holding it while opening the inventory does nothing. */
+    private boolean down = true;
 
     private static boolean shown() { return on() && !Config.INSTANCE.disabled.contains("buttons") && bazaarhelper.BazaarHelper.isOnSkyBlock(); }
 
     private void draw(GuiGraphicsExtractor g, Screen s, int mouseX, int mouseY) {
         var font = Minecraft.getInstance().font;
         int hover = over(s, mouseX, mouseY);
+        // looks at the mouse itself too, because another mod can keep the click from ever arriving here
+        boolean now = Minecraft.getInstance().mouseHandler.isLeftPressed();
+        if (now && !down && hover >= 0) press(hover, "mouse");
+        down = now;
         for (int i = 0; i < 14; i++) {
             Action a = action(Config.INSTANCE.buttons.get(i));
             if (a.command().isEmpty()) continue;

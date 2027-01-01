@@ -35,6 +35,18 @@ final class History {
         return out;
     }
 
+    /** Coins per hour at each spot with five minutes of data, best first. */
+    static List<Rates.Spot> spots() {
+        List<Rates.Spot> out = new ArrayList<>();
+        spots.forEach((name, s) -> {
+            if (s.ms < 300_000) return;
+            double value = s.drops.entrySet().stream().mapToDouble(e -> Market.worth(e.getKey()) * e.getValue()).sum() - Session.baitCost(s.bait);
+            out.add(new Rates.Spot(name, value / (s.ms / 3_600_000.0), s.ms));
+        });
+        out.sort(Comparator.comparingDouble(Rates.Spot::perHour).reversed());
+        return out;
+    }
+
     static List<String> ranking() {
         record Row(double rate, String text) {}
         var mode = Config.INSTANCE.priceMode;

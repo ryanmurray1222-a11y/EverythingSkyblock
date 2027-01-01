@@ -33,6 +33,9 @@ public final class Keys {
         for (String[] k : all) SHORTCUTS.put(key(k[0], NONE), k[1]);
     }
     public static final KeyMapping SEARCH = key("search", NONE);
+    public static final KeyMapping SEARCH_BAZAAR = key("search_bazaar", NONE);
+    public static final KeyMapping ROUTE_NEXT = key("route_next", NONE);
+    public static final KeyMapping ROUTE_BACK = key("route_back", NONE);
     public static final KeyMapping FIND_ON_AH = key("find_on_ah", NONE);
 
     private static KeyMapping key(String name, int code) {
