@@ -6,7 +6,10 @@ import dev.everythingsb.util.*;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import java.util.List;
@@ -18,8 +21,21 @@ public class SearchModule implements Module {
     @Override public String id() { return "search"; }
     @Override public String name() { return "AH and Bazaar Search"; }
 
+    private ItemStack hovered = ItemStack.EMPTY;
+    private long hoveredAt;
+
     @Override
     public void init() {
+        // works in every menu, and doesn't depend on clicks
+        ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> { hovered = stack; hoveredAt = System.currentTimeMillis(); });
+        ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            if (screen instanceof AbstractContainerScreen<?>) ScreenKeyboardEvents.afterKeyPress(screen).register((s, event) -> {
+                if (!Keys.FIND_ON_AH.matches(event) || System.currentTimeMillis() - hoveredAt > 500) return;
+                String accessory = Market.accessory(hovered), id = Stacks.id(hovered);
+                String name = accessory != null ? accessory : id.isEmpty() ? Stacks.name(hovered) : Market.name(id);
+                if (!name.isBlank()) leave(() -> Commands.send("ahs " + name));
+            });
+        });
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             if (!inBag || Minecraft.getInstance().gui.screen() == null || Config.INSTANCE.disabled.contains(id())) return;
             if (Config.INSTANCE.bagClick >= 0 && Market.accessory(stack) != null)

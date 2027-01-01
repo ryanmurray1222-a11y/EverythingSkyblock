@@ -31,6 +31,7 @@ public final class Market {
     private static volatile Map<String, String> idByName = Map.of(), nameById = Map.of(), petByName = Map.of();
     private static volatile Map<String, Double> npc = Map.of();
     private static volatile Set<String> accessories = Set.of();
+    private static volatile Map<String, String> accessoryTiers = Map.of();
     private static volatile List<String> names = List.of();
     private static long nextBins, nextNames;
     private static Map<String, BazaarProduct> bazaarSource;
@@ -60,6 +61,7 @@ public final class Market {
                 Map<String, String> ids = new HashMap<>(), byId = new HashMap<>();
                 Map<String, Double> sell = new HashMap<>();
                 Set<String> acc = new HashSet<>();
+                Map<String, String> tiers = new HashMap<>();
                 for (JsonElement e : items) {
                     JsonObject o = e.getAsJsonObject();
                     if (!o.has("id") || !o.has("name")) continue;
@@ -67,11 +69,17 @@ public final class Market {
                     ids.putIfAbsent(name.toLowerCase(), id);
                     byId.put(id, name);
                     if (o.has("npc_sell_price")) sell.put(id, o.get("npc_sell_price").getAsDouble());
-                    if (o.has("category") && o.get("category").getAsString().equals("ACCESSORY")) acc.add(name);
+                    if (o.has("category") && o.get("category").getAsString().equals("ACCESSORY")) {
+                        acc.add(name);
+                        // Rift accessories only count in the Rift
+                        if (!o.has("origin") || !o.get("origin").getAsString().equals("RIFT"))
+                            tiers.put(id, o.has("tier") ? o.get("tier").getAsString() : "COMMON");
+                    }
                 }
                 nameById = byId;
                 npc = sell;
                 accessories = acc;
+                accessoryTiers = tiers;
                 idByName = ids;
                 rebuild();
             }).exceptionally(e -> { nextNames = System.currentTimeMillis() + 60_000; return null; });
@@ -98,6 +106,9 @@ public final class Market {
 
     public static boolean isPet(String name) { return petByName.containsKey(name.toLowerCase().trim()); }
 
+    /** Every accessory ID with its normal rarity. */
+    public static Map<String, String> accessoryTiers() { return accessoryTiers; }
+
     /** The accessory this menu item is, without its reforge, or null. */
     public static String accessory(ItemStack s) {
         String name = Stacks.name(s).replaceAll("[^A-Za-z0-9' -]", "").trim(), best = null;
@@ -105,9 +116,11 @@ public final class Market {
             String plain = a.replaceAll("[^A-Za-z0-9' -]", "").trim();
             if (!plain.isEmpty() && (name.equals(plain) || name.endsWith(" " + plain)) && (best == null || a.length() > best.length())) best = a;
         }
-        if (best != null || !accessories.isEmpty()) return best;
-        // names not loaded yet: go by the rarity line
-        return Stacks.lore(s).stream().anyMatch(l -> l.matches(".*(COMMON|RARE|EPIC|LEGENDARY|MYTHIC|SPECIAL).* ACCESSORY.*")) ? name : null;
+        if (best != null) return best;
+        // not in the item list: go by the item's own text
+        String id = Stacks.id(s);
+        if (nameById.containsKey(id)) return nameById.get(id);
+        return !name.isEmpty() && Stacks.lore(s).stream().anyMatch(l -> l.contains(" ACCESSORY")) ? name : null;
     }
 
     public static String name(String id) {

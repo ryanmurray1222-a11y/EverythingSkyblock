@@ -47,6 +47,9 @@ public class RecipeModule implements Module {
         return craft > 0 && (buy <= 0 || craft < buy) ? craft : buy;
     }
 
+    /** Cheapest way to get one, bought or crafted. 0 if unknown. */
+    public static double cheapest(String id) { return cheapest(id, new HashSet<>()); }
+
     private static List<Tracker.Row> rows(Map<String, Integer> parts, String output, int count, double outputValue, int times) {
         List<Tracker.Row> rows = new ArrayList<>();
         rows.add(Tracker.Row.section("INGREDIENTS", "EACH", "TOTAL"));

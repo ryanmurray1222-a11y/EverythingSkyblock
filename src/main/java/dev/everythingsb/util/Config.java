@@ -35,7 +35,40 @@ public class Config {
     /** Accessory bag click: 0 left, 2 middle, -1 off. */
     public int bagClick = 0;
     public boolean shortcuts = true, chroma = true, hideExplosions = false, searchScreen = true, hideOnWarp = true, backpackPreview = true;
-    public boolean attributesToMax = false;
+    public boolean attributesToMax = false, accessoryByPrice = false, showContainerValue = true;
+    public static class CorpseStat { public int count; public double loot, keys; }
+    public java.util.Map<String, CorpseStat> corpseStats = new java.util.HashMap<>();
+    /** Accessory ID -> rarity number, 0 common to 5 mythic. */
+    public java.util.Map<String, Integer> accessoryRarity = new java.util.HashMap<>();
+
+    /** Everything that belongs to one SkyBlock profile. The profile you're on lives in the fields themselves. */
+    public static class ProfileData {
+        public java.util.Set<String> owned = new java.util.HashSet<>(), ownedPets = new java.util.HashSet<>(), ticked = new java.util.HashSet<>(),
+                accessories = new java.util.HashSet<>(), enigmaSouls = new java.util.HashSet<>();
+        public java.util.Map<String, java.util.Set<Integer>> seenPages = new java.util.HashMap<>();
+        public java.util.Map<String, Integer> pageCounts = new java.util.HashMap<>(), accessoryRarity = new java.util.HashMap<>();
+        public java.util.Map<String, CorpseStat> corpseStats = new java.util.HashMap<>();
+    }
+    public java.util.Map<String, ProfileData> profiles = new java.util.HashMap<>();
+    /** "Fruit@player", or empty until the first one is seen. */
+    public String profile = "";
+
+    /** Swaps in another profile's saved data. What was saved before profiles existed goes to the first one seen. */
+    public void useProfile(String name) {
+        if (name.equals(profile)) return;
+        if (!profile.isEmpty()) {
+            ProfileData now = new ProfileData();
+            now.owned = owned; now.ownedPets = ownedPets; now.ticked = ticked; now.accessories = accessories; now.enigmaSouls = enigmaSouls;
+            now.seenPages = seenPages; now.pageCounts = pageCounts; now.accessoryRarity = accessoryRarity; now.corpseStats = corpseStats;
+            profiles.put(profile, now);
+            ProfileData next = profiles.remove(name);
+            if (next == null) next = new ProfileData();
+            owned = next.owned; ownedPets = next.ownedPets; ticked = next.ticked; accessories = next.accessories; enigmaSouls = next.enigmaSouls;
+            seenPages = next.seenPages; pageCounts = next.pageCounts; accessoryRarity = next.accessoryRarity; corpseStats = next.corpseStats;
+        }
+        profile = name;
+        save();
+    }
     /** Tracker background, 0 (none) to 100 (solid). */
     public int trackerOpacity = 100;
     public boolean slayerLines = true;

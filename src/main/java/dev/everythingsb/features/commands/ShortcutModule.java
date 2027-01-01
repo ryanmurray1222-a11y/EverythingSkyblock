@@ -69,6 +69,7 @@ public class ShortcutModule implements Module {
             Map<String, Supplier<Collection<String>>> tab = new LinkedHashMap<>();
             tab.put("warp", () -> WARPS);
             tab.put("ahs", Market::names);
+            tab.put("recipe", Market::names);
             tab.put("bz", Market::names);
             tab.put("joininstance", () -> INSTANCES);
             tab.put("p", () -> PARTY);
@@ -82,8 +83,8 @@ public class ShortcutModule implements Module {
                     .then(ClientCommands.argument("text", StringArgumentType.greedyString())
                             .suggests((c, b) -> suggest(b, options.get()))
                             .executes(c -> Commands.send(name + " " + StringArgumentType.getString(c, "text"))))));
-            // item names instead of IDs
-            for (String name : List.of("recipe", "viewrecipe")) dispatcher.register(ClientCommands.literal(name).requires(s -> on())
+            // takes an item name as well as an ID
+            for (String name : List.of("viewrecipe")) dispatcher.register(ClientCommands.literal(name).requires(s -> on())
                     .executes(c -> Commands.send(name))
                     .then(ClientCommands.argument("item", StringArgumentType.greedyString())
                             .suggests((c, b) -> suggest(b, Market.names()))

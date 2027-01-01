@@ -2,13 +2,18 @@ package dev.everythingsb;
 
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
+import dev.everythingsb.features.ah.AccessoryModule;
 import dev.everythingsb.features.ah.SearchModule;
 import dev.everythingsb.features.ah.SearchScreen;
 import dev.everythingsb.features.attributes.AttributeModule;
 import dev.everythingsb.features.bazaar.BazaarModule;
+import dev.everythingsb.features.bazaar.FilledOrders;
 import dev.everythingsb.features.bits.BitsModule;
+import dev.everythingsb.features.calc.CorpseLoot;
+import dev.everythingsb.features.chat.ChatCopy;
 import dev.everythingsb.features.commands.ShortcutModule;
 import dev.everythingsb.features.containers.ContainerModule;
+import dev.everythingsb.features.debug.DebugModule;
 import dev.everythingsb.features.drops.DropModule;
 import dev.everythingsb.features.recipes.RecipeModule;
 import dev.everythingsb.features.rift.RiftModule;
@@ -46,12 +51,28 @@ public class EverythingSkyblock implements ClientModInitializer {
             new CalculatorModule(mining), new UpgradeModule(), new MinionModule(), new BazaarModule(),
             new QuickMathSolver(), new TimerHelper(),
             new SearchModule(), new AttributeModule(), new RecipeModule(), new BitsModule(), new ContainerModule(),
-            new DropModule(), new ShortcutModule(), new SlayerModule(), new RiftModule(), new ExtrasModule());
+            new DropModule(), new ShortcutModule(), new SlayerModule(), new RiftModule(), new ExtrasModule(),
+            new AccessoryModule(), new CorpseLoot(), new FilledOrders(), new ChatCopy(), new DebugModule());
 
     private final List<Tracker> trackers = modules.stream()
             .filter(m -> m instanceof Tracker).map(m -> (Tracker) m).toList();
 
     private Object world;
+
+    private int ticks;
+
+    /** Gear, souls and corpse totals are kept for each SkyBlock profile. */
+    private static void readProfile(Minecraft mc) {
+        if (mc.getConnection() == null) return;
+        for (var p : mc.getConnection().getListedOnlinePlayers()) {
+            if (p.getTabListDisplayName() == null) continue;
+            var m = PROFILE.matcher(Stacks.clean(p.getTabListDisplayName().getString()));
+            if (m.find()) { Config.INSTANCE.useProfile(m.group(1) + "@" + mc.player.getName().getString()); return; }
+        }
+    }
+
+    private static final java.util.regex.Pattern PROFILE = java.util.regex.Pattern.compile("^Profile: ([A-Za-z]+)"),
+            PROFILE_CHAT = java.util.regex.Pattern.compile("^(?:You are playing on profile|Your profile was changed to): ([A-Za-z]+)");
 
     private void warped() { if (Config.INSTANCE.hideOnWarp) trackers.forEach(Tracker::warped); }
 
@@ -116,6 +137,7 @@ public class EverythingSkyblock implements ClientModInitializer {
             if (mc.player == null || mc.level == null) return;
             UpdateChecker.tick(mc);
             if (world != mc.level) { world = mc.level; warped(); }
+            if (++ticks % 20 == 0) readProfile(mc);
             Market.tick();
             keys();
             Set<String> prices = new LinkedHashSet<>();
@@ -130,6 +152,9 @@ public class EverythingSkyblock implements ClientModInitializer {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             // warps inside the same server don't change the world
             if (!overlay && Stacks.clean(message.getString()).matches("(Warping\\.\\.\\.|Warped to .*)")) warped();
+            var profile = PROFILE_CHAT.matcher(Stacks.clean(message.getString()));
+            if (!overlay && profile.find() && Minecraft.getInstance().player != null)
+                Config.INSTANCE.useProfile(profile.group(1) + "@" + Minecraft.getInstance().player.getName().getString());
             modules.stream().filter(this::enabled).forEach(m -> m.chat(message, overlay));
         });
 

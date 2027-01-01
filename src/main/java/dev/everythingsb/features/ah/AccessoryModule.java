@@ -1,0 +1,140 @@
+package dev.everythingsb.features.ah;
+
+import dev.everythingsb.core.*;
+import dev.everythingsb.core.Module;
+import dev.everythingsb.features.recipes.RecipeModule;
+import dev.everythingsb.util.*;
+import bazaarhelper.Recipe;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemStack;
+import java.util.*;
+
+/** In the Accessory Bag: the cheapest ways to gain Accessory Power, counting upgrades and recombobulators. */
+public class AccessoryModule implements Module {
+    /** Accessory Power for common, uncommon, rare, epic, legendary, mythic. Special gives none since November 2026. */
+    private static final int[] POWER = {3, 5, 8, 12, 16, 22};
+    private static final List<String> TIERS = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
+    /** Upgrade lines whose names don't show it. */
+    private static final String[][] LINES = {{"CAT_TALISMAN", "LYNX_TALISMAN", "CHEETAH_TALISMAN"},
+            {"SHADY_RING", "CROOKED_ARTIFACT", "SEAL_OF_THE_FAMILY"}};
+    private static final String RECOMB = "RECOMBOBULATOR_3000";
+
+    private record Option(String id, String label, int gain, double cost) {
+        double each() { return cost / gain; }
+    }
+
+    private List<Option> options = List.of();
+    private long computed;
+    private int ticks, total;
+
+    @Override public String id() { return "accessories"; }
+    @Override public String name() { return "Cheapest Accessory Power"; }
+
+    static int power(int tier) { return tier < 0 || tier >= POWER.length ? 0 : POWER[tier]; }
+
+    /** Rarity from the item's last line, which includes a recombobulator. */
+    private static int rarity(ItemStack s, int base) {
+        List<String> lore = Stacks.lore(s);
+        for (int i = lore.size() - 1; i >= 0; i--) {
+            var m = java.util.regex.Pattern.compile("\\b(UNCOMMON|COMMON|RARE|EPIC|LEGENDARY|MYTHIC)\\b.*ACCESSORY").matcher(lore.get(i));
+            if (m.find()) return TIERS.indexOf(m.group(1));
+        }
+        return base + (Stacks.data(s).getIntOr("rarity_upgrades", 0) > 0 ? 1 : 0);
+    }
+
+    @Override
+    public void menuTick(Containers.View v) {
+        if (!v.title().contains("Accessory Bag") || ++ticks % 5 != 0) return;
+        for (var slot : v.slots()) {
+            ItemStack s = slot.getItem();
+            if (s.isEmpty() || !Stacks.ownedInBag(s)) continue;
+            String id = Stacks.id(s), tier = Market.accessoryTiers().get(id);
+            if (tier != null) Config.INSTANCE.accessoryRarity.put(id, rarity(s, TIERS.indexOf(tier)));
+        }
+    }
+
+    private static String line(String name, String id) {
+        String stem = name.replaceAll("(?i)\\b(Talisman|Ring|Artifact|Relic)\\b", "").replaceAll("[^A-Za-z ]", "").trim().toLowerCase();
+        return id.matches(".*_(TIER_)?\\d+") ? id.replaceAll("_(TIER_)?\\d+$", "").toLowerCase() : stem.isEmpty() ? id : stem;
+    }
+
+    /** Groups accessories where only the best one counts. */
+    private static Collection<List<String>> families(Map<String, String> tiers) {
+        Map<String, String> parent = new HashMap<>();
+        for (String id : tiers.keySet()) parent.put(id, id);
+        Map<String, String> first = new HashMap<>();
+        for (String id : tiers.keySet()) {
+            String other = first.putIfAbsent(line(Market.name(id), id), id);
+            if (other != null) join(parent, id, other);
+        }
+        for (Recipe r : Recipe.all()) if (tiers.containsKey(r.output()))
+            for (String part : r.ingredients().keySet()) if (tiers.containsKey(part)) join(parent, r.output(), part);
+        for (String[] l : LINES) for (String id : l) if (tiers.containsKey(id) && tiers.containsKey(l[0])) join(parent, id, l[0]);
+        Map<String, List<String>> out = new TreeMap<>();
+        for (String id : new TreeSet<>(tiers.keySet())) out.computeIfAbsent(root(parent, id), k -> new ArrayList<>()).add(id);
+        return out.values();
+    }
+
+    private static String root(Map<String, String> p, String id) {
+        while (!p.get(id).equals(id)) id = p.get(id);
+        return id;
+    }
+
+    private static void join(Map<String, String> p, String a, String b) { p.put(root(p, a), root(p, b)); }
+
+    private void compute() {
+        computed = System.currentTimeMillis();
+        Map<String, String> tiers = Market.accessoryTiers();
+        var owned = Config.INSTANCE.accessoryRarity;
+        double recomb = Market.buy(RECOMB);
+        List<Option> out = new ArrayList<>();
+        total = 0;
+        for (List<String> family : families(tiers)) {
+            int now = 0;
+            String best = null;
+            for (String id : family) if (owned.containsKey(id) && (best == null || power(owned.get(id)) > now)) { best = id; now = power(owned.get(id)); }
+            total += now;
+            List<Option> mine = new ArrayList<>();
+            if (best != null) {
+                int base = TIERS.indexOf(tiers.get(best)), next = power(owned.get(best) + 1);
+                if (recomb > 0 && base >= 0 && owned.get(best) <= base && next > now) mine.add(new Option(best, "Recomb " + Market.name(best), next - now, recomb));
+            }
+            for (String id : family) {
+                int tier = TIERS.indexOf(tiers.get(id));
+                if (owned.containsKey(id) || tier < 0) continue;
+                double cost = RecipeModule.cheapest(id);
+                if (cost <= 0) continue;
+                if (power(tier) > now) mine.add(new Option(id, Market.name(id), power(tier) - now, cost));
+                if (recomb > 0 && power(tier + 1) > now) mine.add(new Option(id, Market.name(id) + " + recomb", power(tier + 1) - now, cost + recomb));
+            }
+            // one suggestion per line, so they can all be bought together
+            Comparator<Option> order = order();
+            mine.stream().min(order).ifPresent(out::add);
+        }
+        out.sort(order());
+        options = List.copyOf(out.subList(0, Math.min(12, out.size())));
+    }
+
+    private static Comparator<Option> order() {
+        return Config.INSTANCE.accessoryByPrice ? Comparator.comparingDouble(Option::cost) : Comparator.comparingDouble(Option::each);
+    }
+
+    @Override
+    public List<Panel.Spec> panels(Containers.View v) {
+        if (!v.title().contains("Accessory Bag")) return List.of();
+        if (System.currentTimeMillis() - computed > 3000) compute();
+        Config c = Config.INSTANCE;
+        List<Tracker.Row> rows = new ArrayList<>();
+        rows.add(Tracker.Row.value("Sort by", c.accessoryByPrice ? "LOWEST PRICE >" : "COINS PER POWER >", Ui.GREEN)
+                .onClick(() -> { c.accessoryByPrice = !c.accessoryByPrice; computed = 0; }));
+        rows.add(Tracker.Row.section("NEXT ACCESSORY", "POWER", "COST"));
+        for (Option o : options) rows.add(Tracker.Row.stat(o.label(), "+" + o.gain(), Fmt.num(o.cost()), Ui.GOLD).onClick(() -> {
+            Minecraft.getInstance().player.closeContainer();
+            Commands.send(o.label().startsWith("Recomb ") ? "bz Recombobulator 3000" : "ahs " + Market.name(o.id()));
+        }));
+        if (options.isEmpty()) rows.add(Tracker.Row.tip(Market.accessoryTiers().isEmpty() ? "Loading item list..." : "Loading prices..."));
+        int seen = c.seenPages.getOrDefault("Accessory Bag", Set.of()).size(), all = c.pageCounts.getOrDefault("Accessory Bag", 1);
+        if (seen < all) rows.add(Tracker.Row.tip("Seen " + seen + " of " + all + " pages. Open the rest so owned ones aren't listed."));
+        return List.of(new Panel.Spec("CHEAPEST POWER", total + " now", Ui.BLUE, rows));
+    }
+}

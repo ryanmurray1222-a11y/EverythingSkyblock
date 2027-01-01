@@ -9,6 +9,8 @@ Open your inventory to pause, reset, or click an item off a tracker. Upgrade lis
 Enchant max levels for the rainbow colour are in `enchants.txt`, Enigma Soul spots (from the Hypixel SkyBlock Wiki) in
 `enigma_souls.txt`, and short warp commands at the top of `features/commands/ShortcutModule.java`.
 
+`/se debug menu` copies the last menu you opened, for bug reports. `/se debug menus` copies the last eight.
+
 To release an update, raise `version` in build.gradle. The popup needs a public repository and a `main` branch.
 
 To add a feature, implement `core/Module` (override `pages()` for a menu tab) and add it to the list in

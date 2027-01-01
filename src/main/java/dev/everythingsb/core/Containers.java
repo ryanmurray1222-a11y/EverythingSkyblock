@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
@@ -58,16 +59,48 @@ public final class Containers {
                 View v = view(s, w, h);
                 if (v != null) draw(g, v, modules.get(), hits, w, h, mouseX, mouseY);
             });
-            ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
-                if (Hud.click(List.copyOf(hits), event.x(), event.y())) return false;
-                View v = view(s, w, h);
-                if (v != null) for (Module m : modules.get()) if (m.menuClick(v, event.x(), event.y(), event.button())) return false;
-                Slot slot = v == null ? null : v.at(event.x(), event.y());
-                if (slot == null || slot.getItem().isEmpty()) return true;
-                for (Module m : modules.get()) if (m.slotClick(v, slot.getItem(), event.button())) return false;
-                return true;
-            });
+            OPEN.hits = hits;
+            OPEN.screen = screen;
+            OPEN.width = w;
+            OPEN.height = h;
+            OPEN.modules = modules;
+            ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !click(s, event, "event"));
         });
+    }
+
+    /** The menu that was opened last, for clicks. */
+    private static final class Open {
+        Screen screen;
+        List<Hud.Hit> hits = List.of();
+        int width, height;
+        Supplier<List<Module>> modules;
+    }
+    private static final Open OPEN = new Open();
+    private static long clickedAt;
+    /** What the last click did, for /se debug. */
+    public static String lastClick = "none seen";
+
+    /** Returns true if the click was used by this mod and the game shouldn't see it. */
+    public static boolean click(Screen screen, MouseButtonEvent event, String from) {
+        if (screen != OPEN.screen) return false;
+        String used = handle(screen, event);
+        // both paths see a normal click; only one seeing it means something blocked the other
+        boolean both = from.equals("backup") && System.currentTimeMillis() - clickedAt < 50;
+        clickedAt = System.currentTimeMillis();
+        lastClick = (both ? "event+backup" : from) + " button " + event.button() + " at " + (int) event.x() + "," + (int) event.y() + " -> " + used;
+        return used.startsWith("used");
+    }
+
+    private static String handle(Screen screen, MouseButtonEvent event) {
+        if (Hud.click(List.copyOf(OPEN.hits), event.x(), event.y())) return "used by a panel";
+        View v = view(screen, OPEN.width, OPEN.height);
+        if (v == null) return "not a SkyBlock chest menu";
+        for (Module m : OPEN.modules.get()) if (m.menuClick(v, event.x(), event.y(), event.button())) return "used by " + m.id();
+        Slot slot = v.at(event.x(), event.y());
+        if (slot == null || slot.getItem().isEmpty()) return "no item there";
+        String name = Stacks.name(slot.getItem());
+        for (Module m : OPEN.modules.get()) if (m.slotClick(v, slot.getItem(), event.button())) return "used by " + m.id() + " on " + name;
+        return "left to the game on " + name;
     }
 
     private static void draw(GuiGraphicsExtractor g, View v, List<Module> modules, List<Hud.Hit> hits, int w, int h, int mouseX, int mouseY) {

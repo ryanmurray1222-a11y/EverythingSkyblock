@@ -133,6 +133,7 @@ public class CalculatorModule implements Module {
 
     private void corpsePage(Ui ui) {
         var c = Config.INSTANCE;
+        CorpseLoot.lifetime(ui);
         ui.header("Average profit per corpse");
         ui.button("Extra item chance", c.corpseExtra + "%", () -> {
             int at = 0;

@@ -22,15 +22,19 @@ public class ContainerModule implements Module {
     private static final Pattern ENDER = Pattern.compile("Ender Chest (?:Page )?(\\d+)"), PACK = Pattern.compile("Backpack (?:Slot )?#?(\\d+)");
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("everythingsb_storage.json");
 
-    private static final int BUTTON = 11;
+    /** The $ button: its size and how far below the menu's top edge it starts. */
+    private static final int BUTTON = 11, BUTTON_Y = -2;
 
     private final Map<String, List<ItemStack>> storage = new HashMap<>();
     private JsonObject unread = new JsonObject();
     private final Set<String> changed = new HashSet<>();
-    private boolean showValue;
+    private boolean hovering;
     private String hoveredKey;
     private ItemStack hoveredStack = ItemStack.EMPTY;
     private int ticks;
+    private double value;
+    private long valuedAt;
+    private String valuedTitle = "";
 
     @Override public String id() { return "containers"; }
     @Override public String name() { return "Container Value and Storage Preview"; }
@@ -59,11 +63,21 @@ public class ContainerModule implements Module {
         return null;
     }
 
+    /** Storage is saved for each profile separately. */
+    private String saved(String key) {
+        String profile = Config.INSTANCE.profile;
+        // storage saved before 5.1.0 goes to the first profile seen
+        if (!profile.isEmpty()) for (String old : List.copyOf(unread.keySet()))
+            if (!old.contains("/")) unread.add(profile + "/" + old, unread.remove(old));
+        return profile.isEmpty() ? key : profile + "/" + key;
+    }
+
     @Override
     public void menuTick(Containers.View v) {
         if (++ticks % 5 != 0) return;
         String key = key(v.title());
         if (key == null) return;
+        key = saved(key);
         List<ItemStack> items = new ArrayList<>();
         // the first row is page buttons
         for (int i = 9; i < v.slots().size(); i++) items.add(v.slots().get(i).getItem().copy());
@@ -84,30 +98,52 @@ public class ContainerModule implements Module {
     }
 
     private static boolean hasItems(Containers.View v) {
+        // shops and lists, not things you have
+        if (v.title().matches("(?i).*(auction|bazaar|recipe|accessory bag|shop).*")) return false;
         return key(v.title()) != null || v.slots().stream().anyMatch(s -> !Stacks.id(s.getItem()).isEmpty());
     }
 
-    /** The $ button sits on the menu's top border, near the right corner. */
+    /** Worth of everything in the menu, worked out twice a second. */
+    private double total(Containers.View v) {
+        long now = System.currentTimeMillis();
+        if (now - valuedAt > 500 || !v.title().equals(valuedTitle)) {
+            valuedAt = now;
+            valuedTitle = v.title();
+            value = v.slots().stream().mapToDouble(s -> s.getItem().isEmpty() ? 0 : Market.value(s.getItem())).sum();
+        }
+        return value;
+    }
+
+    /** The $ button sits on the menu's top border, near the right corner. Click it to hide the total, hover it for the list. */
     private static boolean overButton(Containers.View v, double x, double y) {
-        int bx = v.left() + Containers.MENU_WIDTH - BUTTON - 5, by = v.top() - BUTTON / 2;
+        int bx = v.left() + Containers.MENU_WIDTH - BUTTON - 5, by = v.top() + BUTTON_Y;
         return x >= bx && x < bx + BUTTON && y >= by && y < by + BUTTON;
     }
 
     @Override
     public boolean menuClick(Containers.View v, double x, double y, int button) {
         if (button != 0 || !overButton(v, x, y) || !hasItems(v)) return false;
-        showValue = !showValue;
+        Config.INSTANCE.showContainerValue = !Config.INSTANCE.showContainerValue;
+        Config.INSTANCE.save();
         return true;
     }
 
     private void drawButton(GuiGraphicsExtractor g, Containers.View v, int mx, int my) {
-        int x = v.left() + Containers.MENU_WIDTH - BUTTON - 5, y = v.top() - BUTTON / 2;
-        int color = showValue ? Ui.GREEN : Ui.GOLD;
+        int x = v.left() + Containers.MENU_WIDTH - BUTTON - 5, y = v.top() + BUTTON_Y;
+        hovering = overButton(v, mx, my);
+        boolean show = Config.INSTANCE.showContainerValue;
+        int color = show ? Ui.GREEN : Ui.GOLD;
         g.fill(x - 1, y - 1, x + BUTTON + 1, y + BUTTON + 1, 0xFF0A0D14);
         g.fill(x, y, x + BUTTON, y + BUTTON, overButton(v, mx, my) ? 0xFF2D3A4F : 0xFF1C2330);
         g.fill(x, y, x + BUTTON, y + 1, color);
         var font = Minecraft.getInstance().font;
         g.text(font, "$", x + (BUTTON - font.width("$") + 1) / 2, y + 2, color, true);
+        if (!show) return;
+        String value = Fmt.num(total(v));
+        int w = font.width(value) + 6;
+        g.fill(x - w - 3, y - 1, x - 1, y + BUTTON + 1, 0xFF0A0D14);
+        g.fill(x - w - 2, y, x - 2, y + BUTTON, 0xFF1C2330);
+        g.text(font, value, x - w + 1, y + 2, Ui.GOLD, true);
     }
 
     @Override
@@ -118,7 +154,7 @@ public class ContainerModule implements Module {
         if (!Config.INSTANCE.backpackPreview) return;
         String key = icon(v, hovered);
         if (key == null) return;
-        List<ItemStack> items = items(key);
+        List<ItemStack> items = items(saved(key));
         if (items == null) return;
         hoveredKey = key;
         hoveredStack = hovered;
@@ -142,7 +178,7 @@ public class ContainerModule implements Module {
 
     @Override
     public List<Panel.Spec> panels(Containers.View v) {
-        if (!showValue || !hasItems(v)) return List.of();
+        if (!hovering || !hasItems(v)) return List.of();
         List<Tracker.Row> rows = new ArrayList<>();
         Map<String, double[]> totals = new HashMap<>();
         double total = 0;

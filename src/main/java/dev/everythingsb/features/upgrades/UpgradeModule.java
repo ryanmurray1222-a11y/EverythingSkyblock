@@ -233,7 +233,7 @@ public class UpgradeModule implements Module {
                     ui.check(e.label(), has(skill, pets, e) || ladder && i < best, () -> toggle(skill, e));
                 }
             }
-            ui.button("Forget detected gear", ">", () -> { c.owned.clear(); c.ownedPets.clear(); c.accessories.clear(); c.seenPages.clear(); c.pageCounts.clear(); });
+            ui.button("Forget detected gear", ">", () -> { c.owned.clear(); c.ownedPets.clear(); c.accessories.clear(); c.accessoryRarity.clear(); c.seenPages.clear(); c.pageCounts.clear(); });
         }));
     }
 }
