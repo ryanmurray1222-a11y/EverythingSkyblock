@@ -15,9 +15,14 @@ import dev.everythingsb.features.commands.ShortcutModule;
 import dev.everythingsb.features.containers.ContainerModule;
 import dev.everythingsb.features.debug.DebugModule;
 import dev.everythingsb.features.drops.DropModule;
+import dev.everythingsb.features.essence.EssenceModule;
+import dev.everythingsb.features.forge.ForgeModule;
+import dev.everythingsb.features.inventory.ButtonsModule;
+import dev.everythingsb.features.money.MoneyModule;
 import dev.everythingsb.features.recipes.RecipeModule;
 import dev.everythingsb.features.rift.RiftModule;
 import dev.everythingsb.features.slayer.SlayerModule;
+import dev.everythingsb.features.tree.TreeModule;
 import dev.everythingsb.features.visual.ExtrasModule;
 import dev.everythingsb.features.calc.CalculatorModule;
 import dev.everythingsb.features.mining.MiningTracker;
@@ -52,7 +57,8 @@ public class EverythingSkyblock implements ClientModInitializer {
             new QuickMathSolver(), new TimerHelper(),
             new SearchModule(), new AttributeModule(), new RecipeModule(), new BitsModule(), new ContainerModule(),
             new DropModule(), new ShortcutModule(), new SlayerModule(), new RiftModule(), new ExtrasModule(),
-            new AccessoryModule(), new CorpseLoot(), new FilledOrders(), new ChatCopy(), new DebugModule());
+            new AccessoryModule(), new CorpseLoot(), new FilledOrders(), new ChatCopy(), new DebugModule(),
+            new EssenceModule(), new ForgeModule(), new TreeModule(), new ButtonsModule(), new MoneyModule());
 
     private final List<Tracker> trackers = modules.stream()
             .filter(m -> m instanceof Tracker).map(m -> (Tracker) m).toList();
@@ -137,7 +143,8 @@ public class EverythingSkyblock implements ClientModInitializer {
             if (mc.player == null || mc.level == null) return;
             UpdateChecker.tick(mc);
             if (world != mc.level) { world = mc.level; warped(); }
-            if (++ticks % 20 == 0) readProfile(mc);
+            if (++ticks % 10 == 0) Place.read(mc);
+            if (ticks % 20 == 0) readProfile(mc);
             Market.tick();
             keys();
             Set<String> prices = new LinkedHashSet<>();

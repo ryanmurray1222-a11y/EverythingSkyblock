@@ -18,12 +18,10 @@ import java.util.regex.Pattern;
 
 /** Rainbow colour for maxed enchants, the explosion switch and other small settings. */
 public class ExtrasModule implements Module {
-    private record Enchant(int max, String name) {}
-    private static final String[] ROMAN = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
-            "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"};
+    private record Enchant(int max, Pattern text) {}
 
     private final Map<String, Enchant> enchants = new HashMap<>();
-    private final Map<String, Pattern> patterns = new HashMap<>();
+    private final Map<String, boolean[]> checked = new HashMap<>();
 
     @Override public String id() { return "extras"; }
     @Override public String name() { return "Extras"; }
@@ -35,7 +33,9 @@ public class ExtrasModule implements Module {
                 Objects.requireNonNull(getClass().getResourceAsStream("/enchants.txt")), StandardCharsets.UTF_8))) {
             in.lines().filter(l -> !l.isBlank() && !l.startsWith("#")).forEach(l -> {
                 String[] p = l.split(" ", 3);
-                enchants.put(p[0], new Enchant(Integer.parseInt(p[1]), p.length > 2 ? p[2] : p[0].replace('_', ' ')));
+                String name = p.length > 2 ? p[2] : p[0].replace('_', ' ');
+                enchants.put(p[0], new Enchant(Integer.parseInt(p[1]), Pattern.compile("(?i)(?<![A-Za-z])"
+                        + name.replaceAll("[ -]", "[ -]") + " ([IVX]+|\\d{1,2})(?![A-Za-z0-9])")));
             });
         } catch (Exception e) {
             System.err.println("[everythingsb] enchants.txt: " + e);
@@ -46,25 +46,25 @@ public class ExtrasModule implements Module {
     }
 
     private void chroma(ItemStack stack, List<Component> lines) {
-        var have = Stacks.data(stack).getCompoundOrEmpty("enchantments");
-        List<Pattern> maxed = new ArrayList<>();
-        for (String key : have.keySet()) {
-            Enchant e = enchants.get(key);
-            int level = have.getIntOr(key, 0);
-            if (e == null || level < e.max() || level >= ROMAN.length) continue;
-            maxed.add(patterns.computeIfAbsent(e.name() + level, k -> Pattern.compile("(?i)(?<![A-Za-z])"
-                    + e.name().replaceAll("[ -]", "[ -]") + " (?:" + ROMAN[level] + "|" + level + ")(?![A-Za-z0-9])")));
-        }
-        if (maxed.isEmpty()) return;
+        // goes by the text on the item, because some enchants have a different ID than their name
+        if (Stacks.data(stack).getCompoundOrEmpty("enchantments").isEmpty()) return;
         for (int i = 1; i < lines.size(); i++) {
             String text = lines.get(i).getString();
-            boolean[] on = null;
-            for (Pattern p : maxed) for (Matcher m = p.matcher(text); m.find(); ) {
-                if (on == null) on = new boolean[text.length()];
-                Arrays.fill(on, m.start(), m.end(), true);
-            }
-            if (on != null) lines.set(i, paint(lines.get(i), text, on));
+            boolean[] on = checked.computeIfAbsent(text, this::maxed);
+            if (on.length > 0) lines.set(i, paint(lines.get(i), text, on));
         }
+        if (checked.size() > 2000) checked.clear();
+    }
+
+    /** Which letters belong to an enchant at its highest level. Empty if none do. */
+    private boolean[] maxed(String text) {
+        boolean[] on = null;
+        for (Enchant e : enchants.values()) for (Matcher m = e.text().matcher(text); m.find(); ) {
+            if (Stacks.level(m.group(1).toUpperCase()) < e.max()) continue;
+            if (on == null) on = new boolean[text.length()];
+            Arrays.fill(on, m.start(), m.end(), true);
+        }
+        return on == null ? new boolean[0] : on;
     }
 
     /** Rebuilds a line, keeping each part's own style except where the rainbow goes. */
@@ -103,6 +103,7 @@ public class ExtrasModule implements Module {
             Config c = Config.INSTANCE;
             ui.header("Looks");
             ui.toggle("Rainbow maxed enchants", c.chroma, () -> c.chroma = !c.chroma);
+            ui.toggle("Perk levels on heart trees", c.treeLevels, () -> c.treeLevels = !c.treeLevels);
             ui.toggle("Hide explosion particles", c.hideExplosions, () -> c.hideExplosions = !c.hideExplosions);
             ui.toggle("Hide trackers after warping", c.hideOnWarp, () -> c.hideOnWarp = !c.hideOnWarp);
             ui.toggle("Backpack and ender chest preview", c.backpackPreview, () -> c.backpackPreview = !c.backpackPreview);

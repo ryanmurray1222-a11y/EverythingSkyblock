@@ -76,7 +76,10 @@ public class RecipeModule implements Module {
 
     @Override
     public List<Panel.Spec> panels(Containers.View v) {
-        if (!v.title().contains("Recipe") || v.slots().size() < 45) return List.of();
+        // only the page for one item, not the lists you pick it from
+        if (!v.title().contains("Recipe") || v.title().matches("(?i).*(recipes|recipe book|\\(\\d+/\\d+\\)).*") || v.slots().size() < 45) return List.of();
+        ItemStack table = v.slots().get(23).getItem();
+        if (table.isEmpty() || !Stacks.id(table).isEmpty()) return List.of();
         ItemStack out = v.slots().get(OUTPUT).getItem();
         String id = Stacks.id(out);
         if (id.isEmpty()) return List.of();

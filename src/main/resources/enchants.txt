@@ -4,7 +4,7 @@ absorb 10
 angler 6
 aiming 5 Dragon Tracer
 aqua_affinity 1
-arcane 5
+arcane 6 Woodsplitter
 bane_of_arthropods 7
 big_brain 5
 blast_protection 7
@@ -25,21 +25,21 @@ dedication 4
 delicate 5
 depth_strider 3
 divine_gift 3
-dragon_hunter 5 Gravity
+dragon_hunter 6 Gravity
 drain 5
 efficiency 10
 ender_slayer 7
 execute 6
 experience 5
 expertise 10
-feather_falling 20
+feather_falling 10
 ferocious_mana 10
 fire_aspect 3
 fire_protection 7
 first_strike 5
 flame 2
 fortune 4
-forest_pledge 5
+forest_pledge 6
 frail 7
 frost_walker 2
 giant_killer 7
@@ -50,13 +50,13 @@ hardened_mana 10
 harvesting 6
 hecatomb 10
 ice_cold 5
-impaling 3
+impaling 5
 infinite_quiver 10
 knockback 2
 lapidary 5
 lethality 6
-life_steal 5
-looting 5
+life_steal 6
+looting 7
 luck 7
 luck_of_the_sea 7
 lure 6
@@ -81,29 +81,29 @@ rainbow 3
 reflection 5
 rejuvenate 5
 replenish 1
-respiration 3
+respiration 4
 respite 5
-scavenger 5
-scuba 1
+scavenger 6
+scuba 6
 sharpness 7
 silk_touch 1
 smarty_pants 5
 smelting_touch 1
 smite 7
-small_brain 5
-smoldering 5
+small_brain 1
+smoldering 6
 snipe 4
 spiked_hook 7
 strong_mana 10
-stealth 1
+stealth 6
 sugar_rush 3
 sunder 6
 syphon 5
 tabasco 3
 tantrum 1
 telekinesis 1
-thorns 3
-thunderbolt 6
+thorns 4
+thunderbolt 7
 thunderlord 7
 tidal 3
 titan_killer 7
@@ -121,8 +121,8 @@ turbo_potato 5
 turbo_pumpkin 5
 turbo_warts 5
 turbo_wheat 5
-vampirism 6
-venomous 6
+vampirism 7
+venomous 7
 vicious 5
 ultimate_bank 5 Bank
 ultimate_bobbin_time 5 Bobbin Time
@@ -149,3 +149,18 @@ ultimate_swarm 5 Swarm
 ultimate_the_one 5 The One
 ultimate_wisdom 5 Wisdom
 ultimate_wise 5 Ultimate Wise
+magmarizer 6 Pyroclasm
+hardened_vitality 10
+strong_vitality 10
+vampiric_vitality 10
+vivacious_vitality 10
+bug_blender 5
+crop_fever 5
+feast 5
+karma 6
+petalfall 5
+missile 5
+first_impression 5
+turbo_rose 5
+turbo_moonflower 5
+turbo_sunflower 5

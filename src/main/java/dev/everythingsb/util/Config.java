@@ -41,6 +41,40 @@ public class Config {
     /** Accessory ID -> rarity number, 0 common to 5 mythic. */
     public java.util.Map<String, Integer> accessoryRarity = new java.util.HashMap<>();
 
+    /** What menus have shown about this profile, for the Upgrades tab. */
+    public static class Progress {
+        public java.util.Map<String, GearItem> gear = new java.util.HashMap<>();
+        /** "HOTM" or "HOTF" -> perk name -> level. */
+        public java.util.Map<String, java.util.Map<String, Perk>> trees = new java.util.HashMap<>();
+        /** "WITHER:Forbidden Health" -> level, and how much of each essence you have. */
+        public java.util.Map<String, Integer> essence = new java.util.HashMap<>(), essenceHave = new java.util.HashMap<>();
+        public java.util.Map<String, Attribute> attributes = new java.util.HashMap<>();
+        public java.util.Map<String, SlayerStat> slayers = new java.util.HashMap<>();
+        /** Accessory names the bag shows as not owned. */
+        public java.util.Set<String> missingAccessories = new java.util.HashSet<>();
+        public int bagUsed, bagSize, hotmTier;
+    }
+    public static class GearItem {
+        public String id, name;
+        public java.util.Map<String, Integer> enchants = new java.util.HashMap<>();
+        public boolean recomb;
+        public int potatoes, stars;
+    }
+    public static class Perk { public int level, max; public boolean locked; public String cost = ""; }
+    public static class Attribute { public String shard; public int level, next, toMax; }
+    public static class SlayerStat {
+        public int started, spawns, kills, fails, hits;
+        public long activeMs, spawnMs, killMs, damageMs;
+        public double damage, hitDamage, cost, coins;
+        public java.util.Map<String, Long> items = new java.util.HashMap<>();
+    }
+    public Progress progress = new Progress();
+    /** Inventory buttons: command for each of the 14 places, "" for none. null on means "on unless Skyblocker has its own". */
+    public Boolean inventoryButtons = null;
+    public java.util.List<String> buttons = new java.util.ArrayList<>(java.util.List.of("sbmenu", "equipment", "pets", "wardrobe", "loadout",
+            "storage", "ec", "warp hub", "warp garden", "warp dungeon_hub", "warp forge", "ah", "bz", "craft"));
+    public boolean slayerInDungeons = false, treeLevels = true, accessoryShowNew = false, forgeByItem = false;
+
     /** Everything that belongs to one SkyBlock profile. The profile you're on lives in the fields themselves. */
     public static class ProfileData {
         public java.util.Set<String> owned = new java.util.HashSet<>(), ownedPets = new java.util.HashSet<>(), ticked = new java.util.HashSet<>(),
@@ -48,6 +82,7 @@ public class Config {
         public java.util.Map<String, java.util.Set<Integer>> seenPages = new java.util.HashMap<>();
         public java.util.Map<String, Integer> pageCounts = new java.util.HashMap<>(), accessoryRarity = new java.util.HashMap<>();
         public java.util.Map<String, CorpseStat> corpseStats = new java.util.HashMap<>();
+        public Progress progress = new Progress();
     }
     public java.util.Map<String, ProfileData> profiles = new java.util.HashMap<>();
     /** "Fruit@player", or empty until the first one is seen. */
@@ -59,12 +94,12 @@ public class Config {
         if (!profile.isEmpty()) {
             ProfileData now = new ProfileData();
             now.owned = owned; now.ownedPets = ownedPets; now.ticked = ticked; now.accessories = accessories; now.enigmaSouls = enigmaSouls;
-            now.seenPages = seenPages; now.pageCounts = pageCounts; now.accessoryRarity = accessoryRarity; now.corpseStats = corpseStats;
+            now.seenPages = seenPages; now.pageCounts = pageCounts; now.accessoryRarity = accessoryRarity; now.corpseStats = corpseStats; now.progress = progress;
             profiles.put(profile, now);
             ProfileData next = profiles.remove(name);
             if (next == null) next = new ProfileData();
             owned = next.owned; ownedPets = next.ownedPets; ticked = next.ticked; accessories = next.accessories; enigmaSouls = next.enigmaSouls;
-            seenPages = next.seenPages; pageCounts = next.pageCounts; accessoryRarity = next.accessoryRarity; corpseStats = next.corpseStats;
+            seenPages = next.seenPages; pageCounts = next.pageCounts; accessoryRarity = next.accessoryRarity; corpseStats = next.corpseStats; progress = next.progress;
         }
         profile = name;
         save();

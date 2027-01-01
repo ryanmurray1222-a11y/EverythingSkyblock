@@ -26,7 +26,22 @@ public class AttributeModule implements Module {
     private record Attribute(String name, String shard, int level, int next, int toMax) {}
     private record Offer(Attribute attribute, int shards, double cost) {}
 
-    private final Map<String, Attribute> seen = new TreeMap<>();
+    public record Next(String label, int shards, double cost) {}
+
+    /** Kept with the profile, so the Upgrades tab still knows them after a restart. */
+    private static List<Attribute> seen() {
+        List<Attribute> out = new ArrayList<>();
+        Config.INSTANCE.progress.attributes.forEach((name, a) -> out.add(new Attribute(name, a.shard, a.level, a.next, a.toMax)));
+        return out;
+    }
+
+    /** Cheapest next levels. */
+    public static List<Next> next(int n) {
+        return seen().stream().filter(a -> a.level() < 10 && price(a.shard()) > 0)
+                .map(a -> new Next(a.name() + " " + (a.level() + 1), a.next(), price(a.shard()) * a.next()))
+                .sorted(Comparator.comparingDouble(Next::cost)).limit(n).toList();
+    }
+
     private int ticks;
 
     @Override public String id() { return "attributes"; }
@@ -38,7 +53,12 @@ public class AttributeModule implements Module {
         for (var slot : v.slots()) {
             Attribute a = read(slot.getItem());
             if (a != null) {
-                seen.put(a.name(), a);
+                var saved = new Config.Attribute();
+                saved.shard = a.shard();
+                saved.level = a.level();
+                saved.next = a.next();
+                saved.toMax = a.toMax();
+                Config.INSTANCE.progress.attributes.put(a.name(), saved);
                 if (a.level() > 0) Config.INSTANCE.owned.add(a.shard() + " Shard");
             }
         }
@@ -97,7 +117,8 @@ public class AttributeModule implements Module {
         Config c = Config.INSTANCE;
         List<Offer> offers = new ArrayList<>();
         int skipped = 0;
-        for (Attribute a : seen.values()) {
+        List<Attribute> seen = seen();
+        for (Attribute a : seen) {
             if (a.level() >= 10) continue;
             int shards = c.attributesToMax ? a.toMax() : a.next();
             double price = price(a.shard());

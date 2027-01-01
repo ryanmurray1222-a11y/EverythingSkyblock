@@ -11,6 +11,8 @@ Enchant max levels for the rainbow colour are in `enchants.txt`, Enigma Soul spo
 
 `/se debug menu` copies the last menu you opened, for bug reports. `/se debug menus` copies the last eight.
 
+Essence shop prices are in `essence_shops.txt` (from the NotEnoughUpdates item repository). Forge recipes come live from SkyCofl.
+
 To release an update, raise `version` in build.gradle. The popup needs a public repository and a `main` branch.
 
 To add a feature, implement `core/Module` (override `pages()` for a menu tab) and add it to the list in

@@ -23,9 +23,14 @@ public final class Stacks {
         return lore == null ? List.of() : lore.lines().stream().map(l -> clean(l.getString())).toList();
     }
 
-    /** The new Accessory Bag also lists accessories you don't have, so only count real items. */
-    public static boolean ownedInBag(ItemStack s) {
-        return !id(s).isEmpty() && lore(s).stream().noneMatch(
-                l -> l.matches("(?i).*(\\bmissing\\b|not owned|don't (have|own)|haven't|not in your).*"));
+    /** Accessories you don't have are shown as gray dye without a SkyBlock ID. */
+    public static boolean ownedInBag(ItemStack s) { return !id(s).isEmpty(); }
+
+    private static final List<String> ROMAN = List.of("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+            "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX");
+
+    /** VII or 7 -> 7. 0 if it isn't a level. */
+    public static int level(String s) {
+        return s == null || s.isEmpty() ? 0 : s.matches("\\d+") ? Integer.parseInt(s) : ROMAN.indexOf(s) + 1;
     }
 }

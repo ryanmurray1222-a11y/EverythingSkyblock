@@ -1,107 +1,104 @@
 package dev.everythingsb.features.upgrades;
 
+import com.google.gson.*;
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
-import dev.everythingsb.features.fishing.FishingTracker;
+import dev.everythingsb.features.ah.AccessoryModule;
+import dev.everythingsb.features.attributes.AttributeModule;
+import dev.everythingsb.features.essence.EssenceModule;
+import dev.everythingsb.features.recipes.RecipeModule;
 import dev.everythingsb.util.*;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.Pattern;
 
-/** Upgrade checklists for each skill, ticked automatically from gear the mod has seen. */
+/** What to upgrade next for each skill, worked out from what your own menus have shown. Nothing to tick by hand. */
 public class UpgradeModule implements Module {
-    private record Entry(String label, Pattern match) {}
-    private record Group(String type, String title, Pattern tool, List<Entry> entries, Map<String, Integer> enchants) {}
-
-    private static final List<String> SKILLS = List.of("Mining", "Foraging", "Fishing", "Farming", "Slayers");
-    private static final Pattern MENUS =
-            Pattern.compile("(Accessory Bag|Pets|Wardrobe|Equipment|Ender Chest|Backpack|Your Bags|Toolkit|Attribute Menu)");
-    /** A menu the mod has to see once: name in its title and the command that opens it. */
+    private static final class Skill {
+        final List<String> tools = new ArrayList<>(), pets = new ArrayList<>();
+        final Map<String, Double> stats = new LinkedHashMap<>();
+        final Map<String, List<String>> enchants = new HashMap<>();
+        String tree;
+        boolean books;
+    }
+    private record Step(String title, String detail, double cost) {}
+    private record Section(String title, List<Step> steps, String empty) {}
     private record Source(String title, String command) {}
-    private static final List<Source> SOURCES = List.of(new Source("Accessory Bag", "accessorybag"),
-            new Source("Pets", "pets"), new Source("Wardrobe", "wardrobe"),
-            new Source("Equipment", "equipment"), new Source("Ender Chest", "ec"),
-            new Source("Backpack", "storage"), new Source("Attribute Menu", ""));
-    private static final Pattern PAGE = Pattern.compile("\\((\\d+)/(\\d+)\\)"), SLOT = Pattern.compile("Slot #?(\\d+)");
 
-    private final Map<String, List<Group>> skills = new HashMap<>();
+    private static final List<Source> SOURCES = List.of(new Source("Equipment", "equipment"), new Source("Wardrobe", "wardrobe"),
+            new Source("Accessory Bag", "accessorybag"), new Source("Pets", "pets"), new Source("Heart of the Mountain", "hotm"),
+            new Source("Heart of the Forest", "hotf"), new Source("Attribute Menu", "huntingbox"),
+            new Source("Ender Chest", "ec"), new Source("Backpack", "storage"));
+    private static final Pattern PAGE = Pattern.compile("\\((\\d+)/(\\d+)\\)"), SLOT = Pattern.compile("Slot #?(\\d+)");
+    private static final Map<String, String> WORN = new LinkedHashMap<>();
+    static {
+        String[][] all = {{"HELMET", "Helmet"}, {"CHESTPLATE", "Chestplate"}, {"LEGGINGS", "Leggings"}, {"BOOTS", "Boots"},
+                {"NECKLACE", "Necklace"}, {"CLOAK", "Cloak"}, {"BELT", "Belt"}, {"GLOVES", "Gloves"}, {"BRACELET", "Gloves"}};
+        for (String[] s : all) WORN.put(s[0], s[1]);
+    }
+
+    private final Map<String, Skill> skills = new LinkedHashMap<>();
+    private final Map<String, Integer> caps = new HashMap<>();
+    private JsonObject stars = new JsonObject();
+    private List<Section> sections = List.of();
+    private String shown = "";
+    private long computed;
     private int ticks;
 
     @Override public String id() { return "upgrades"; }
     @Override public String name() { return "Upgrades"; }
     @Override public boolean canDisable() { return false; }
 
+    private static BufferedReader file(String name) {
+        return new BufferedReader(new InputStreamReader(Objects.requireNonNull(UpgradeModule.class.getResourceAsStream(name)), StandardCharsets.UTF_8));
+    }
+
     @Override
     public void init() {
-        load();
-        Config c = Config.INSTANCE;
-        if (!c.newBagReset) {
-            // the November 2026 Accessory Bag also lists accessories you don't own, so start that list again
-            c.newBagReset = true;
-            c.accessories.clear();
-            c.owned.clear();
+        try (var in = file("/upgrades.txt"); var ench = file("/enchants.txt"); var tables = file("/binscout/upgrades.json")) {
+            Skill now = null;
+            for (String l; (l = in.readLine()) != null; ) {
+                if (l.isBlank() || l.startsWith("#")) continue;
+                if (l.startsWith("[")) { skills.put(l.substring(1, l.indexOf(']')), now = new Skill()); continue; }
+                String[] p = l.split(" ", 2), rest = p[1].split(" ");
+                switch (p[0]) {
+                    case "tools" -> now.tools.addAll(List.of(rest));
+                    case "stats" -> { for (String s : rest) now.stats.put(s.split("=")[0], Double.parseDouble(s.split("=")[1])); }
+                    case "tree" -> now.tree = p[1].trim();
+                    case "pets" -> now.pets.addAll(List.of(p[1].split(",")));
+                    case "books" -> now.books = true;
+                    case "ench" -> now.enchants.put(rest[0], List.of(rest).subList(1, rest.length));
+                    default -> {}
+                }
+            }
+            ench.lines().filter(l -> !l.isBlank() && !l.startsWith("#")).forEach(l -> caps.put(l.split(" ")[0], Integer.parseInt(l.split(" ")[1])));
+            stars = JsonParser.parseReader(tables).getAsJsonObject().getAsJsonObject("stars");
+        } catch (Exception e) {
+            System.err.println("[everythingsb] upgrade lists: " + e);
         }
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-            if (!(screen instanceof AbstractContainerScreen<?> container)
-                    || !MENUS.matcher(screen.getTitle().getString()).find()) return;
-            ScreenEvents.afterTick(screen).register(sc -> {
+            if (!(screen instanceof AbstractContainerScreen<?> container)) return;
+            String title = Stacks.clean(screen.getTitle().getString());
+            if (!title.matches(".*(Accessory Bag|Pets|Wardrobe|Equipment|Loadout|Ender Chest|Backpack|Toolkit|Attribute Menu|Heart of the).*")) return;
+            ScreenEvents.afterTick(screen).register(s -> {
+                if (++ticks % 5 != 0) return;
                 var slots = container.getMenu().slots;
                 // the last 36 slots are your own inventory
-                boolean bag = screen.getTitle().getString().contains("Accessory Bag");
                 var menu = slots.stream().limit(Math.max(0, slots.size() - 36)).map(slot -> slot.getItem()).toList();
-                menu.stream().filter(s -> !bag || Stacks.ownedInBag(s)).forEach(UpgradeModule::remember);
-                if (menu.stream().anyMatch(s -> !s.isEmpty())) seen(screen.getTitle().getString());
+                if (menu.stream().allMatch(ItemStack::isEmpty)) return;
+                menu.forEach(UpgradeModule::remember);
+                seen(title);
             });
         });
     }
 
-    private void load() {
-        try (var in = new BufferedReader(new InputStreamReader(
-                Objects.requireNonNull(getClass().getResourceAsStream("/upgrades.txt")), StandardCharsets.UTF_8))) {
-            List<Group> current = null;
-            for (String line; (line = in.readLine()) != null; ) {
-                if (line.isBlank() || line.startsWith("#")) continue;
-                if (line.startsWith("[")) {
-                    current = new ArrayList<>();
-                    skills.put(line.substring(1, line.indexOf(']')), current);
-                    continue;
-                }
-                int space = line.indexOf(' '), colon = line.indexOf(": ");
-                String type = line.substring(0, space), title = line.substring(space + 1, colon), rest = line.substring(colon + 2);
-                Pattern tool = null;
-                List<Entry> entries = new ArrayList<>();
-                Map<String, Integer> enchants = new LinkedHashMap<>();
-                if (type.equals("ench")) {
-                    tool = Pattern.compile(title.substring(title.indexOf('@') + 1));
-                    title = title.substring(0, title.indexOf('@')).trim();
-                    for (String e : rest.split(" ")) {
-                        String[] p = e.split("=");
-                        enchants.put(p[0], Integer.parseInt(p[1]));
-                    }
-                } else {
-                    for (String e : rest.split(type.equals("ladder") ? " > " : " \\| ")) {
-                        int eq = e.indexOf('=');
-                        String label = eq < 0 ? e : e.substring(0, eq);
-                        entries.add(new Entry(label, Pattern.compile(eq < 0 ? "\\b" + Pattern.quote(label) + "(?!\\w)" : e.substring(eq + 1))));
-                    }
-                }
-                current.add(new Group(type, title, tool, entries, enchants));
-            }
-        } catch (Exception e) {
-            System.err.println("[everythingsb] upgrades.txt: " + e);
-        }
-    }
-
-    /** Ticks off the page of a menu that's open. */
     private static void seen(String title) {
         var c = Config.INSTANCE;
         for (Source s : SOURCES) {
@@ -117,123 +114,171 @@ public class UpgradeModule implements Module {
         }
     }
 
-    /** What still has to be opened before the list is right. */
-    private static void sources(Ui ui) {
-        var c = Config.INSTANCE;
-        ui.header("Item detection");
-        ui.line("Inventory, armor and drill parts", "AUTOMATIC", Ui.GREEN);
-        for (Source s : SOURCES) {
-            int seen = c.seenPages.getOrDefault(s.title(), Set.of()).size(), all = Math.max(1, c.pageCounts.getOrDefault(s.title(), 1));
-            if (seen >= all) { ui.line(s.title(), s.title().equals("Backpack") ? seen + " OPENED" : "DONE", Ui.GREEN); continue; }
-            String todo = seen == 0 ? "OPEN ONCE" : "PAGE " + seen + "/" + all;
-            if (s.command().isEmpty()) ui.line(s.title() + " (from /huntingbox)", todo, Ui.GOLD);
-            else ui.button("Open " + s.title(), todo + "  >", () -> {
-                Minecraft.getInstance().gui.setScreen(null);
-                Commands.send(s.command());
-            });
-        }
-        ui.note("Flip through every page of each menu, and open each backpack once. Anything not marked DONE still needs it.");
-    }
-
-    /** Parts and boosts that are stored inside an item. */
-    private static void rememberParts(ItemStack stack) {
-        CompoundTag tag = Stacks.data(stack);
-        var owned = Config.INSTANCE.owned;
-        for (String key : new String[] {"drill_part_engine", "drill_part_fuel_tank", "drill_part_upgrade_module"}) {
-            String part = tag.getStringOr(key, "");
-            if (!part.isEmpty()) owned.add(Market.name(part.toUpperCase()));
-        }
-        for (String key : new String[] {"hook", "line", "sinker"}) {
-            String part = tag.getCompoundOrEmpty(key).getStringOr("part", "");
-            if (!part.isEmpty()) owned.add(Market.name(part.toUpperCase()));
-        }
-        if (tag.getIntOr("rarity_upgrades", 0) > 0) owned.add("Recombobulator 3000 on gear");
-        if (tag.getIntOr("farming_for_dummies_count", 0) > 0) owned.add("Farming for Dummies on tool");
-        if (tag.getStringOr("id", "").contains("DRILL") && !tag.getCompoundOrEmpty("gems").isEmpty())
-            owned.add("Gemstones slotted in drill and armor");
-    }
-
-    private static void remember(ItemStack stack) {
-        if (stack.isEmpty()) return;
-        String name = Pet.clean(stack.getHoverName().getString().replaceAll("§.", ""))
-                .replaceAll("^\\[Lvl \\d+]\\s*", "");
-        Config.INSTANCE.owned.add(name);
-        rememberParts(stack);
+    private static void remember(ItemStack s) {
+        if (s.isEmpty()) return;
+        CompoundTag tag = Stacks.data(s);
+        String id = tag.getStringOr("id", "");
+        Market.Info info = Market.infos().get(id);
+        if (info == null || info.category().equals("ACCESSORY")) return;
+        Config.GearItem g = new Config.GearItem();
+        g.id = id;
+        g.name = Stacks.name(s);
+        CompoundTag ench = tag.getCompoundOrEmpty("enchantments");
+        for (String k : ench.keySet()) g.enchants.put(k, ench.getIntOr(k, 0));
+        g.recomb = tag.getIntOr("rarity_upgrades", 0) > 0;
+        g.potatoes = tag.getIntOr("hot_potato_count", 0);
+        g.stars = Math.max(tag.getIntOr("upgrade_level", 0), tag.getIntOr("dungeon_item_level", 0));
+        Config.INSTANCE.progress.gear.put(tag.getStringOr("uuid", id), g);
     }
 
     @Override
     public void tick(Minecraft mc) {
         if (++ticks % 40 != 0) return;
         mc.player.getInventory().getNonEquipmentItems().forEach(UpgradeModule::remember);
-        for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
-                EquipmentSlot.FEET, EquipmentSlot.OFFHAND}) remember(mc.player.getItemBySlot(slot));
+        for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND})
+            remember(mc.player.getItemBySlot(slot));
     }
 
-    /** Pet lines only look at your pets, so "Slug" isn't ticked by Slug Boots. */
-    private static boolean has(String skill, boolean pets, Entry e) {
-        var c = Config.INSTANCE;
-        if (c.ticked.contains(skill + ":" + e.label())) return true;
-        return pets ? c.ownedPets.stream().anyMatch(n -> e.match().matcher(n).matches())
-                : c.owned.stream().anyMatch(n -> e.match().matcher(n).find());
+    private static double score(Skill s, Market.Info i) {
+        return i.stats().entrySet().stream().mapToDouble(e -> s.stats.getOrDefault(e.getKey(), 0.0) * e.getValue()).sum();
     }
 
-    private static void toggle(String skill, Entry e) {
-        var ticked = Config.INSTANCE.ticked;
-        if (!ticked.remove(skill + ":" + e.label())) ticked.add(skill + ":" + e.label());
-    }
-
-    private static void enchants(Ui ui, Group g) {
-        var player = Minecraft.getInstance().player;
-        if (player == null) return;
-        ItemStack tool = ItemStack.EMPTY;
-        for (ItemStack s : player.getInventory().getNonEquipmentItems()) {
-            if (!g.tool().matcher(s.getHoverName().getString()).find()) continue;
-            if (tool.isEmpty() || s == player.getMainHandItem()) tool = s;
+    /** Better items for one place, and what your current one is missing. */
+    private void slot(Skill s, String label, Collection<String> categories, List<Step> better, List<Step> improve) {
+        Config.GearItem mine = null;
+        double now = 0;
+        for (Config.GearItem g : Config.INSTANCE.progress.gear.values()) {
+            Market.Info i = Market.infos().get(g.id);
+            if (i == null || !categories.contains(i.category())) continue;
+            double score = score(s, i);
+            if (score > now) { now = score; mine = g; }
         }
-        if (tool.isEmpty()) { ui.note("Put the tool in your inventory to check its enchants."); return; }
-        var data = tool.get(DataComponents.CUSTOM_DATA);
-        CompoundTag have = data == null ? new CompoundTag() : data.copyTag().getCompoundOrEmpty("enchantments");
-        List<String> missing = new ArrayList<>();
-        g.enchants().forEach((key, max) -> {
-            int level = 0;
-            // a key ending in _ matches any enchant starting with it, such as turbo_wheat
-            for (String k : have.keySet())
-                if (k.equals(key) || key.endsWith("_") && k.startsWith(key)) level = Math.max(level, have.getIntOr(k, 0));
-            if (level < max) missing.add((key.endsWith("_") ? key + "crop" : key).replace('_', ' ') + " " + level + " >> " + max);
+        Market.Info cheap = null, value = null;
+        double cheapCost = 0, valueCost = 0;
+        for (Market.Info i : Market.infos().values()) {
+            if (!categories.contains(i.category())) continue;
+            double score = score(s, i);
+            if (score <= now * 1.03 + 0.5) continue;
+            double cost = RecipeModule.cheapest(i.id());
+            if (cost <= 0) continue;
+            if (cheap == null || cost < cheapCost) { cheap = i; cheapCost = cost; }
+            if (value == null || (score - now) / cost > (score(s, value) - now) / valueCost) { value = i; valueCost = cost; }
+        }
+        for (Market.Info i : value == cheap || value == null ? Arrays.asList(cheap) : List.of(cheap, value)) {
+            if (i == null) continue;
+            better.add(new Step(label + ": " + i.name(), (mine == null ? "You have none that helps." : "You have " + mine.name + ".")
+                    + " Adds " + gain(s, i, mine), i == cheap ? cheapCost : valueCost));
+        }
+        if (mine == null) return;
+        String category = Market.infos().get(mine.id).category();
+        List<String> want = s.enchants.getOrDefault(category, List.of());
+        for (String e : want) {
+            int level = mine.enchants.getOrDefault(e, 0), max = caps.getOrDefault(e, 0);
+            if (level >= max) continue;
+            double cost = Market.buy("ENCHANTMENT_" + e.toUpperCase() + "_" + max);
+            improve.add(new Step(Market.title(e.replace("ultimate_", "").replace("magmarizer", "pyroclasm")) + " " + level + " > " + max, "On " + mine.name, cost));
+        }
+        boolean main = s.tools.contains(category) || s.books;
+        if (main && !mine.recomb) improve.add(new Step("Recombobulate", mine.name, Market.buy("RECOMBOBULATOR_3000")));
+        if (!s.books || !WORN.containsKey(category) && !s.tools.contains(category) || List.of("NECKLACE", "CLOAK", "BELT", "GLOVES", "BRACELET").contains(category)) return;
+        if (mine.potatoes < 10) improve.add(new Step("Hot Potato Books " + mine.potatoes + " > 10", "On " + mine.name, Market.buy("HOT_POTATO_BOOK") * (10 - mine.potatoes)));
+        else if (mine.potatoes < 15) improve.add(new Step("Fuming Potato Books " + (mine.potatoes - 10) + " > 5", "On " + mine.name, Market.buy("FUMING_POTATO_BOOK") * (15 - mine.potatoes)));
+        if (stars.has(mine.id) && stars.getAsJsonArray(mine.id).size() > mine.stars) {
+            double cost = 0;
+            for (var e : stars.getAsJsonArray(mine.id).get(mine.stars).getAsJsonObject().entrySet())
+                cost += (e.getKey().equals("SKYBLOCK_COIN") ? 1 : Market.buy(e.getKey())) * e.getValue().getAsDouble();
+            improve.add(new Step("Star " + (mine.stars + 1), "On " + mine.name, cost));
+        }
+    }
+
+    private static String gain(Skill s, Market.Info i, Config.GearItem mine) {
+        Map<String, Double> old = mine == null ? Map.of() : Market.infos().get(mine.id).stats();
+        List<String> out = new ArrayList<>();
+        for (String stat : s.stats.keySet()) {
+            double d = i.stats().getOrDefault(stat, 0.0) - old.getOrDefault(stat, 0.0);
+            if (Math.abs(d) >= 0.5) out.add((d > 0 ? "+" : "") + Fmt.num(d) + " " + Market.title(stat));
+        }
+        return out.isEmpty() ? "a little of everything" : String.join(", ", out.subList(0, Math.min(3, out.size())));
+    }
+
+    private void compute(String name) {
+        computed = System.currentTimeMillis();
+        shown = name;
+        Skill s = skills.get(name);
+        List<Step> better = new ArrayList<>(), improve = new ArrayList<>(), tree = new ArrayList<>(), pets = new ArrayList<>(), account = new ArrayList<>();
+        slot(s, "Tool", s.tools, better, improve);
+        Map<String, List<String>> worn = new LinkedHashMap<>();
+        WORN.forEach((category, label) -> worn.computeIfAbsent(label, k -> new ArrayList<>()).add(category));
+        worn.forEach((label, categories) -> slot(s, label, categories, better, improve));
+        if (s.tree != null) Config.INSTANCE.progress.trees.getOrDefault(s.tree, Map.of()).forEach((perk, p) -> {
+            if (p.locked) tree.add(new Step(perk, "Locked. " + p.cost, 1e18));
+            else if (p.level < p.max) tree.add(new Step(perk + " " + p.level + "/" + p.max, "Next: " + p.cost, amount(p.cost)));
         });
-        ui.card(tool.getHoverName().getString().replaceAll("§.", ""), missing.isEmpty() ? "DONE" : missing.size() + " to do",
-                missing.isEmpty() ? "All listed enchants are at the target level." : String.join(", ", missing),
-                missing.isEmpty() ? Ui.GREEN : Ui.GOLD, -1);
+        for (String pet : s.pets) if (!Config.INSTANCE.ownedPets.contains(pet)) pets.add(new Step(pet, "Not in your Pets menu", Market.pet(pet)));
+        AccessoryModule.next(3).forEach(o -> account.add(new Step(o.label(), "Accessory, +" + o.gain() + " power", o.cost())));
+        AttributeModule.next(3).forEach(o -> account.add(new Step(o.label(), "Attribute, " + o.shards() + " shards", o.cost())));
+        EssenceModule.next(3).forEach(o -> account.add(new Step(o.label(), String.format("%s shop, %,d essence", o.type(), o.essence()), o.cost())));
+        Comparator<Step> order = Comparator.comparingDouble(x -> x.cost() <= 0 ? 1e17 : x.cost());
+        for (var list : List.of(better, improve, tree, pets, account)) list.sort(order);
+        List<Section> out = new ArrayList<>();
+        out.add(new Section("Improve what you use", improve, Market.infos().isEmpty() ? "Loading item list..." : "Nothing left to add to the gear it has seen."));
+        out.add(new Section("Better gear", better, "Nothing for sale beats what you have by base stats."));
+        if (s.tree != null) out.add(new Section(s.tree.equals("HOTM") ? "Heart of the Mountain" : "Heart of the Forest", tree,
+                Config.INSTANCE.progress.trees.containsKey(s.tree) ? "Every perk it has seen is maxed." : "Open the tree and scroll through every row."));
+        out.add(new Section("Pets", pets, "You have every pet on this list."));
+        out.add(new Section("Cheapest for your whole account", account, "Open your Accessory Bag, Attribute Menu and essence shops first."));
+        sections = out;
+    }
+
+    /** The first number in "168,693 Forest Whispers". */
+    private static double amount(String cost) {
+        var m = Pattern.compile("([\\d,]+)").matcher(cost);
+        return m.find() ? Pet.number(m.group(1)) : 1e16;
+    }
+
+    private static void sources(Ui ui) {
+        var c = Config.INSTANCE;
+        List<Source> todo = new ArrayList<>();
+        for (Source s : SOURCES)
+            if (c.seenPages.getOrDefault(s.title(), Set.of()).size() < Math.max(1, c.pageCounts.getOrDefault(s.title(), 1))) todo.add(s);
+        ui.header("What it can see");
+        ui.line("Inventory and armor", "AUTOMATIC", Ui.GREEN);
+        ui.line("Menus opened", SOURCES.size() - todo.size() + "/" + SOURCES.size(), todo.isEmpty() ? Ui.GREEN : Ui.GOLD);
+        for (Source s : todo) {
+            int seen = c.seenPages.getOrDefault(s.title(), Set.of()).size();
+            ui.button("Open " + s.title(), (seen == 0 ? "/" + s.command() : "PAGE " + seen + "/" + c.pageCounts.get(s.title())) + "  >", () -> {
+                Minecraft.getInstance().gui.setScreen(null);
+                Commands.send(s.command());
+            });
+        }
+        if (!todo.isEmpty()) ui.note("Just open each menu and flip through its pages. Everything is read for you.");
     }
 
     @Override
     public List<Page> pages() {
         return List.of(new Page("Upgrades", ui -> {
             var c = Config.INSTANCE;
-            String skill = SKILLS.contains(c.upgradeSkill) ? c.upgradeSkill : "Mining";
-            ui.button("Skill", skill + "  >", () -> c.upgradeSkill = SKILLS.get((SKILLS.indexOf(skill) + 1) % SKILLS.size()));
+            if (skills.isEmpty()) { ui.note("The upgrade list couldn't be read."); return; }
+            List<String> names = List.copyOf(skills.keySet());
+            String skill = skills.containsKey(c.upgradeSkill) ? c.upgradeSkill : names.getFirst();
+            ui.button("Skill", skill + "  >", () -> c.upgradeSkill = names.get((names.indexOf(skill) + 1) % names.size()));
             sources(ui);
-            ui.note("Click a line below to tick things the mod can't see, such as HOTM perks or potions.");
-            if (skill.equals("Fishing")) FishingTracker.gearCards(ui);
-            for (Group g : skills.getOrDefault(skill, List.of())) {
-                if (g.type().equals("ench")) {
-                    ui.header(g.title());
-                    enchants(ui, g);
-                    continue;
-                }
-                boolean ladder = g.type().equals("ladder"), pets = g.title().equals("Pets");
-                int best = -1;
-                for (int i = 0; i < g.entries().size(); i++) if (has(skill, pets, g.entries().get(i))) best = i;
-                ui.header(g.title());
-                if (ladder) ui.card(best == g.entries().size() - 1 ? "Maxed" : "Next: " + g.entries().get(best + 1).label(),
-                        "", best < 0 ? "Nothing from this list found yet." : "You have: " + g.entries().get(best).label(),
-                        best == g.entries().size() - 1 ? Ui.GREEN : Ui.GOLD, -1);
-                for (int i = 0; i < g.entries().size(); i++) {
-                    Entry e = g.entries().get(i);
-                    ui.check(e.label(), has(skill, pets, e) || ladder && i < best, () -> toggle(skill, e));
-                }
+            if (!skill.equals(shown) || System.currentTimeMillis() - computed > 3000) compute(skill);
+            for (Section s : sections) {
+                ui.header(s.title());
+                if (s.steps().isEmpty()) ui.note(s.empty());
+                boolean tree = s.title().startsWith("Heart");
+                for (Step step : s.steps().subList(0, Math.min(tree ? 40 : 8, s.steps().size())))
+                    ui.card(step.title(), tree ? "" : step.cost() > 0 ? Fmt.num(step.cost()) : "no price", step.detail(),
+                            tree && step.detail().startsWith("Locked") ? Ui.DIM : Ui.GOLD, -1);
             }
-            ui.button("Forget detected gear", ">", () -> { c.owned.clear(); c.ownedPets.clear(); c.accessories.clear(); c.accessoryRarity.clear(); c.seenPages.clear(); c.pageCounts.clear(); });
+            ui.note("Cheapest first. Gear is compared by base stats from Hypixel's item list, so abilities, set bonuses and level requirements aren't counted.");
+            ui.button("Forget everything detected", ">", () -> {
+                c.owned.clear(); c.ownedPets.clear(); c.accessories.clear(); c.accessoryRarity.clear(); c.seenPages.clear(); c.pageCounts.clear();
+                var slayers = c.progress.slayers;
+                c.progress = new Config.Progress();
+                c.progress.slayers = slayers;
+            });
         }));
     }
 }

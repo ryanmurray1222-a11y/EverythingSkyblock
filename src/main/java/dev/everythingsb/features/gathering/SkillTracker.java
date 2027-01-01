@@ -83,6 +83,12 @@ public abstract class SkillTracker implements Module, Tracker {
         }
         pet.resetRate();
         pet.registerPicker(petKey);
+        // the session from before places were recorded still counts once
+        if (!Rates.has(id) && data.activeMs > 0) {
+            var old = Rates.at(id, "Earlier session");
+            old.ms = data.activeMs;
+            data.items.forEach((item, n) -> old.items.put(item, (double) n));
+        }
     }
 
     @Override
@@ -95,6 +101,7 @@ public abstract class SkillTracker implements Module, Tracker {
 
     private void addItem(String item, long n) {
         if (!Config.INSTANCE.hidden.contains(id + ":" + item)) data.items.merge(item, n, Long::sum);
+        Rates.at(id, Place.area).items.merge(item, (double) n, Double::sum);
         warped = false;
     }
 
@@ -109,7 +116,10 @@ public abstract class SkillTracker implements Module, Tracker {
         lastTick = now;
         if (world != mc.level) { world = mc.level; worldJoined = now; inventory = null; }
         if (tool.matcher(mc.player.getMainHandItem().getHoverName().getString()).find()) lastTool = now;
-        if (active() && !paused) data.activeMs += elapsed;
+        if (active() && !paused) {
+            data.activeMs += elapsed;
+            Rates.at(id, Place.area).ms += elapsed;
+        }
 
         Map<String, Integer> current = new HashMap<>();
         for (ItemStack stack : mc.player.getInventory().getNonEquipmentItems()) {
@@ -128,7 +138,7 @@ public abstract class SkillTracker implements Module, Tracker {
         }
         inventory = current;
         if (++ticks % 20 == 0) readTab(mc);
-        if (ticks % 1200 == 0) shutdown();
+        if (ticks % 1200 == 0) { shutdown(); Rates.save(); }
     }
 
     private void readTab(Minecraft mc) {
@@ -250,6 +260,8 @@ public abstract class SkillTracker implements Module, Tracker {
         }
         rows.add(Row.stat("Profit", Fmt.num(value()), Fmt.num(coinsPerHour()), Ui.GOLD));
         rows.add(Row.value((pet.name == null ? "Pet" : pet.name) + " to 100", pet.eta(), Ui.GREEN));
+        String best = dev.everythingsb.features.money.MoneyModule.best(id);
+        if (best != null) rows.add(Row.value("Best place", best, Ui.GOLD));
         if (data.items.isEmpty()) return rows;
         rows.add(Row.line());
         rows.add(Row.section("ITEMS", "COUNT", "VALUE"));

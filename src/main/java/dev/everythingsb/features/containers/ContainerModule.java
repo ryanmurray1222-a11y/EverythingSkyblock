@@ -6,9 +6,11 @@ import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
 import dev.everythingsb.util.*;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,7 +25,7 @@ public class ContainerModule implements Module {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("everythingsb_storage.json");
 
     /** The $ button: its size and how far below the menu's top edge it starts. */
-    private static final int BUTTON = 11, BUTTON_Y = -2;
+    private static final int BUTTON = 11, BUTTON_Y = 4;
 
     private final Map<String, List<ItemStack>> storage = new HashMap<>();
     private JsonObject unread = new JsonObject();
@@ -43,9 +45,11 @@ public class ContainerModule implements Module {
     public void init() {
         try { if (Files.exists(FILE)) unread = JsonParser.parseString(Files.readString(FILE)).getAsJsonObject(); }
         catch (Exception e) { System.err.println("[everythingsb] storage file: " + e); }
-        // the preview replaces the long tooltip, so only keep the name
-        ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
-            if (hoveredKey != null && stack == hoveredStack && lines.size() > 1) lines.subList(1, lines.size()).clear();
+        // the preview replaces the tooltip. Runs after every other mod, because they expect at least the name
+        Identifier last = Identifier.fromNamespaceAndPath("everythingskyblock", "last");
+        ItemTooltipCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, last);
+        ItemTooltipCallback.EVENT.register(last, (stack, context, type, lines) -> {
+            if (hoveredKey != null && stack == hoveredStack) lines.clear();
         });
     }
 
@@ -99,7 +103,7 @@ public class ContainerModule implements Module {
 
     private static boolean hasItems(Containers.View v) {
         // shops and lists, not things you have
-        if (v.title().matches("(?i).*(auction|bazaar|recipe|accessory bag|shop).*")) return false;
+        if (v.title().matches("(?i).*(auction|bazaar|recipe|accessory bag|shop|forge|heart of|attribute).*")) return false;
         return key(v.title()) != null || v.slots().stream().anyMatch(s -> !Stacks.id(s.getItem()).isEmpty());
     }
 

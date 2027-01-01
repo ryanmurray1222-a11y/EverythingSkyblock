@@ -32,6 +32,10 @@ public final class Market {
     private static volatile Map<String, Double> npc = Map.of();
     private static volatile Set<String> accessories = Set.of();
     private static volatile Map<String, String> accessoryTiers = Map.of();
+    /** From Hypixel's own item list, so new items show up by themselves. Stat names are upper case. */
+    public record Info(String id, String name, String tier, String category, Map<String, Double> stats) {}
+    private static volatile Map<String, Info> infos = Map.of();
+    public static Map<String, Info> infos() { return infos; }
     private static volatile List<String> names = List.of();
     private static long nextBins, nextNames;
     private static Map<String, BazaarProduct> bazaarSource;
@@ -62,12 +66,15 @@ public final class Market {
                 Map<String, Double> sell = new HashMap<>();
                 Set<String> acc = new HashSet<>();
                 Map<String, String> tiers = new HashMap<>();
+                Map<String, Info> details = new HashMap<>();
                 for (JsonElement e : items) {
                     JsonObject o = e.getAsJsonObject();
                     if (!o.has("id") || !o.has("name")) continue;
                     String id = o.get("id").getAsString(), name = Stacks.clean(o.get("name").getAsString().replaceAll("%%[a-z_]+%%", ""));
                     ids.putIfAbsent(name.toLowerCase(), id);
                     byId.put(id, name);
+                    if (o.has("category")) details.put(id, new Info(id, name, o.has("tier") ? o.get("tier").getAsString() : "COMMON",
+                            o.get("category").getAsString(), stats(o)));
                     if (o.has("npc_sell_price")) sell.put(id, o.get("npc_sell_price").getAsDouble());
                     if (o.has("category") && o.get("category").getAsString().equals("ACCESSORY")) {
                         acc.add(name);
@@ -80,10 +87,31 @@ public final class Market {
                 npc = sell;
                 accessories = acc;
                 accessoryTiers = tiers;
+                infos = details;
                 idByName = ids;
                 rebuild();
             }).exceptionally(e -> { nextNames = System.currentTimeMillis() + 60_000; return null; });
         }
+    }
+
+    private static Map<String, Double> stats(JsonObject item) {
+        Map<String, Double> out = new HashMap<>();
+        if (item.has("stats")) item.getAsJsonObject("stats").entrySet().forEach(e -> {
+            if (e.getValue().isJsonPrimitive()) out.put(e.getKey().toUpperCase(), e.getValue().getAsDouble());
+        });
+        // dungeon items list their stats for each quality
+        if (item.has("tiered_stats")) item.getAsJsonObject("tiered_stats").entrySet().forEach(e -> {
+            if (e.getValue().isJsonArray() && e.getValue().getAsJsonArray().size() > 0)
+                out.putIfAbsent(e.getKey().toUpperCase(), e.getValue().getAsJsonArray().get(0).getAsDouble());
+        });
+        return out;
+    }
+
+    /** Price of a pet at its best rarity that's for sale, or 0. */
+    public static double pet(String name) {
+        String id = petByName.get(name.toLowerCase());
+        if (id != null) for (int tier = 5; tier >= 0; tier--) if (bins.getOrDefault(id + ";" + tier, 0.0) > 0) return bins.get(id + ";" + tier);
+        return 0;
     }
 
     private static synchronized void rebuild() {
@@ -93,7 +121,7 @@ public final class Market {
         names = List.copyOf(all);
     }
 
-    private static CompletableFuture<JsonElement> request(String url) {
+    public static CompletableFuture<JsonElement> request(String url) {
         return HTTP.sendAsync(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(40))
                 .header("User-Agent", "EverythingSkyblock").build(), HttpResponse.BodyHandlers.ofString()).thenApply(r -> {
             if (r.statusCode() != 200) throw new IllegalStateException("HTTP " + r.statusCode());

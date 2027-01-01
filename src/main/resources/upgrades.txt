@@ -1,67 +1,55 @@
-# Upgrade lists for /se -> Upgrades. You can edit this file and rebuild.
-# [Skill]                 starts a skill
-# ladder Title: a > b     ordered, worst to best
-# list Title: a | b       things to collect, any order
-# ench Title @toolRegex: key=max key=max
-# An entry can be "Shown name=regex" to control how it is detected. Anything can also be ticked by clicking it.
+# What the Upgrades tab looks at for each skill. You can edit this file and rebuild.
+# tools    item categories (from Hypixel's item list) that are this skill's tool
+# stats    how much each base stat counts when comparing items: STAT=weight
+# tree     heart tree to read: HOTM or HOTF
+# pets     pets worth having
+# ench X   enchants that matter on category X. Highest levels come from enchants.txt
+# books    yes if potato books, and stars, are worth it
 
 [Mining]
-ladder Pickaxes and drills: Rookie Pickaxe > Mithril Drill SX-R226 > Mithril Drill SX-R326 > Ruby Drill TX-15 > Gemstone Drill LT-522 > Topaz Drill KGR-12 > Jasper Drill X > Titanium Drill DR-X655 > Divan's Drill
-list Other tools: Gemstone Gauntlet | Chisel | Pickonimbus 2000
-ench Drill or pickaxe enchants @(Drill|Pickaxe|Gauntlet|Pickonimbus): efficiency=10 fortune=4 compact=10 experience=4 pristine=5 paleontologist=5 lapidary=5 smelting_touch=1
-ladder Drill engine: Mithril-Plated Drill Engine > Titanium-Plated Drill Engine > Ruby-Polished Drill Engine > Sapphire-Polished Drill Engine > Amber-Polished Drill Engine
-ladder Fuel tank: Mithril-Infused Fuel Tank > Titanium-Infused Fuel Tank > Gemstone Fuel Tank > Perfectly-Cut Fuel Tank
-list Drill modules: Goblin Omelette | Pesto Goblin Omelette | Sunny Side Goblin Omelette | Spicy Goblin Omelette | Blue Cheese Goblin Omelette | Tungsten Regulator | Starfall Seasoning
-ladder Armor: Prospector armor=(Prospector|Heat) (Helmet|Chestplate|Leggings|Boots) > Glacite armor=Glacite (Helmet|Chestplate|Leggings|Boots) > Yog or Sorrow armor=(Yog|Sorrow) (Helmet|Chestplate|Leggings|Boots|Armor) > Armor of Divan=of Divan
-ladder Handwear: Mithril Gauntlet > Titanium Gauntlet > Dwarven Handwarmers
-list Equipment: Pendant of Divan
-list Pets: Silverfish | Mithril Golem | Scatha | Glacite Golem | Bal
-list Consumables and boosts: Recombobulator 3000 on gear | Gemstones slotted in drill and armor | Refined Cacao Truffle | Powder Pumpkin | Filet O' Fortune | God Potion
-list Progression: HOTM perks leveled | Attribute shards for mining leveled | Accessory Bag mining talismans
+tools DRILL PICKAXE GAUNTLET
+stats MINING_SPEED=1 MINING_FORTUNE=8 PRISTINE=150 MINING_WISDOM=10 COLD_RESISTANCE=5 GEMSTONE_FORTUNE=6 DWARVEN_METAL_FORTUNE=6
+tree HOTM
+pets Silverfish,Mithril Golem,Scatha,Glacite Golem,Bal,Armadillo
+ench DRILL efficiency fortune compact experience pristine paleontologist lapidary
+ench PICKAXE efficiency fortune compact experience pristine paleontologist lapidary
+ench GAUNTLET efficiency fortune compact experience pristine paleontologist lapidary
 
 [Foraging]
-ladder Axes: Promising Axe > Spruce Axe > Treecapitator > Fig Hew > Figstone Splitter
-list Other axes: Decent Axe | Seriously Damaged Axe | Helix Chopper
-ench Axe enchants @(Axe|Hew|Treecapitator|Splitter|Chopper): efficiency=5 smelting_touch=1
-ladder Armor: Park armor=Park > Canopy armor=Canopy > Fig armor=Fig (Helmet|Chestplate|Leggings|Boots) > Helix armor=Helix (Helmet|Chestplate|Leggings|Boots)
-list Other armor: Primordial Boots
-list Equipment: David's Cloak | Mangrove Locket | Mangrove Grippers
-list Pets: Ocelot | Monkey
-list Shards: Solar Shard | Ember Shard | Pangolin Shard | Groundhog Shard | Puck Shard | Drybark Shard | Grizzly Bear Shard | Mudworm Shard | Beaconmite Shard | Bullfrog Shard
-list Consumables and boosts: Recombobulator 3000 on gear | Booster Cookie | God Potion | HOTF perks leveled | Axe toil and reforge
+tools AXE
+stats FORAGING_FORTUNE=1 SWEEP=3 FORAGING_WISDOM=5 FIG_FORTUNE=1 MANGROVE_FORTUNE=1 HELIX_FORTUNE=1
+tree HOTF
+pets Monkey,Ocelot,Lion,Elephant
+ench AXE efficiency karma petalfall absorb arcane ultimate_first_impression ultimate_missile
 
 [Fishing]
-list Rod parts: Treasure Hook | Hotspot Hook | Phantom Hook | Speedy Line | Titan Line | Shredder | Stingy Sinker | Hotspot Sinker | Junk Sinker | Prismarine Sinker | Sponge Sinker | Chum Sinker
-list Accessories: Bait Artifact | Sea Creature Artifact | Shark Tooth Necklace=(Tooth Necklace) | Sea Creature accessories=Sea Creature (Talisman|Ring|Artifact)
-list Equipment: Thunderbolt Necklace | Ichthyic (belt, cloak and gloves)=Ichthyic | Finwave (equipment)=Finwave
-list Pets: Flying Fish | Squid | Dolphin | Ammonite | Megalodon | Baby Yeti | Blue Whale | Penguin
-list Bait: Minnow Bait | Fish Bait | Light Bait | Dark Bait | Spiked Bait | Spooky Bait | Carrot Bait | Blessed Bait | Whale Bait | Ice Bait | Shark Bait | Corrupted Bait | Hot Bait
-list Consumables and boosts: Recombobulator 3000 on gear | Booster Cookie | God Potion | Fishing attribute shards leveled
+tools FISHING_ROD FISHING_WEAPON
+stats SEA_CREATURE_CHANCE=15 FISHING_SPEED=1 DOUBLE_HOOK_CHANCE=15 TREASURE_CHANCE=10 TROPHY_FISH_CHANCE=3 FISHING_WISDOM=5
+pets Flying Fish,Squid,Dolphin,Ammonite,Megalodon,Baby Yeti,Blue Whale,Penguin
+ench FISHING_ROD angler blessing caster charm expertise frail luck_of_the_sea lure magnet piscary spiked_hook looting magmarizer
+ench FISHING_WEAPON angler blessing caster charm expertise frail luck_of_the_sea lure magnet piscary spiked_hook looting magmarizer
 
 [Farming]
-ladder Hoes: Rookie Hoe > Basic Gardening Hoe=Basic (Gardening )?Hoe > Advanced Gardening Hoe=Advanced (Gardening )?Hoe > Specialized crop tool=(Dicer|Hoe|Chopper|Knife|Cactus).*(Mk\.? II|Mk\.? III) > Mk III crop tool=Mk\.? III
-list Toolkit: Farming Toolkit
-ench Crop tool enchants @(Hoe|Dicer|Chopper|Fungi Cutter|Cactus Knife): harvesting=6 cultivating=10 dedication=4 replenish=1 turbo_=5
-ladder Armor: Farmhand armor=Farmhand > Haymaker armor=Haymaker > Cropie armor=Cropie (Helmet|Chestplate|Leggings|Boots) > Squash armor=Squash (Helmet|Chestplate|Leggings|Boots) > Fermento armor=Fermento (Helmet|Chestplate|Leggings|Boots) > Helianthus armor=Helianthus (Helmet|Chestplate|Leggings|Boots)
-list Other armor: Sprout armor=Sprout | Tater armor=Tater
-list Equipment: Blossom set=Blossom | Pesthunter set=Pest ?[Hh]unter | Pest Vest | Zorro's Cape | Peony | Green Bandana | Brown Bandana
-ladder Accessories: Cropie Talisman > Squash Ring > Fermento Artifact > Helianthus Relic
-list Reforges: Bountiful | Bustling | Blooming | Rooted | Thorny | Squeaky | Mossy | Mantid
-list Pets: Rabbit | Mooshroom Cow | Elephant | Slug | Mosquito | Hedgehog | Rose Dragon
-list Shards: Firefly Shard | Lunar Moth Shard | Cricket Shard | Field Mouse Shard | Keeled Slug Shard | Earthworm Shard | Rat Shard
-list Consumables and boosts: Sprayonator | Juicy Sprayonator | Salty Sprayonator | Overclocker 3000 | Recombobulator 3000 on gear | Farming for Dummies on tool | Booster Cookie | God Potion
+tools FARMING_TOOL HOE
+stats FARMING_FORTUNE=1 FARMING_WISDOM=5 BONUS_PEST_CHANCE=1 WHEAT_FORTUNE=0.5 CARROT_FORTUNE=0.5 POTATO_FORTUNE=0.5
+pets Elephant,Mooshroom Cow,Rabbit,Slug,Hedgehog,Mosquito,Rose Dragon
+ench FARMING_TOOL harvesting cultivating dedication replenish
+ench HOE harvesting cultivating dedication replenish
+ench NECKLACE green_thumb
+ench BELT green_thumb
+ench CLOAK green_thumb
+ench BRACELET green_thumb
+ench GLOVES green_thumb
 
-[Slayers]
-ladder Zombie weapon: Undead Sword > Revenant Falchion > Reaper Falchion > Halberd of the Shredded=(Halberd of the Shredded|Axe of the Shredded)
-ladder Zombie armor: Revenant armor=Revenant (Chestplate|Leggings|Boots) > Reaper armor=Reaper (Mask|Chestplate|Leggings|Boots)
-ladder Spider weapon: Recluse Fang > Tarantula Fang > Scorpion Foil > Sting
-ladder Spider armor: Tarantula armor=Tarantula (Helmet|Chestplate|Leggings|Boots) > Primordial armor=Primordial
-ladder Wolf weapon: Edible Mace > Shaman Sword > Pooch Sword
-list Wolf armor: Mastiff armor=Mastiff
-ladder Enderman weapon: Voidwalker Katana > Voidedge Katana > Vorpal Katana > Atomsplit Katana
-list Enderman armor: Final Destination armor=Final Destination | Juju Shortbow | Terminator
-ladder Blaze daggers: Twilight or Firedust Dagger=(Twilight Dagger|Firedust Dagger) > Kindlebane or Mawdredge=(Kindlebane|Mawdredge) > Pyrochaos or Deathripper=(Pyrochaos|Deathripper)
-ladder Vampire weapon: Silver-Laced Karambit > Silver-Twist Karambit
-ench Weapon enchants @(Falchion|Katana|Sword|Fang|Halberd|Axe of|Mace|Foil|Sting|Dagger): sharpness=7 critical=7 giant_killer=7 execute=6 lethality=6 cleave=6 looting=5 luck=7
-list Pets: Hound | Tiger | Enderman | Black Cat | Golden Dragon | Griffin
-list Consumables and boosts: Recombobulator 3000 on gear | Booster Cookie | God Potion | Magical Power accessories | Combat attribute shards leveled | Damage reforges and gemstones
+[Combat]
+tools SWORD LONGSWORD BOW FISHING_WEAPON WAND
+stats DAMAGE=1 STRENGTH=1 CRITICAL_DAMAGE=1 CRITICAL_CHANCE=1 FEROCITY=3 INTELLIGENCE=0.3 HEALTH=0.15 DEFENSE=0.15 ATTACK_SPEED=1
+pets Golden Dragon,Ender Dragon,Enderman,Tiger,Hound,Black Cat,Griffin,Jellyfish
+books yes
+ench SWORD sharpness critical giant_killer execute lethality cleave looting luck vampirism first_strike ender_slayer smite cubism scavenger
+ench LONGSWORD sharpness critical giant_killer execute lethality cleave looting luck vampirism first_strike
+ench BOW power overload snipe cubism infinite_quiver dragon_hunter
+ench HELMET growth protection rejuvenate
+ench CHESTPLATE growth protection rejuvenate true_protection
+ench LEGGINGS growth protection rejuvenate smarty_pants
+ench BOOTS growth protection rejuvenate sugar_rush

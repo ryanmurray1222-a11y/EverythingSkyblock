@@ -22,9 +22,12 @@ public class ChatCopy implements Module {
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             if (!(screen instanceof ChatScreen)) return;
             ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
-                if (event.button() != 1 || ChatLines.Holder.current == null || Config.INSTANCE.disabled.contains(id())) return true;
-                String text = ChatLines.Holder.current.everythingsb$messageAt(event.x(), event.y(), s.height);
-                if (text == null || text.isBlank()) return true;
+                if (event.button() != 1 || Config.INSTANCE.disabled.contains(id())) return true;
+                String text = ChatLines.at(event.x(), event.y(), s.height);
+                if (text == null || text.isBlank()) {
+                    if (!ChatLines.problem.isEmpty() && !ChatLines.problem.startsWith("no message")) Commands.say("Couldn't copy that: " + ChatLines.problem);
+                    return true;
+                }
                 mc.keyboardHandler.setClipboard(text.replaceAll("§.", "").strip());
                 copiedAt = System.currentTimeMillis();
                 copiedX = event.x();
