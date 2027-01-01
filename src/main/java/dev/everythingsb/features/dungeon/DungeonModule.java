@@ -125,7 +125,7 @@ public class DungeonModule implements Module, Tracker {
             total = Integer.parseInt(m.group(2));
             return;
         }
-        if (text.startsWith("[BOSS] The Watcher:")) blood.opened();
+        if (text.startsWith("[BOSS] The Watcher:") || text.equals("The BLOOD DOOR has been opened!")) blood.opened();
         if (puzzle != null && room != null && c().dungeonPuzzles) guard("puzzle", () -> puzzle.chat(room, text));
     }
 

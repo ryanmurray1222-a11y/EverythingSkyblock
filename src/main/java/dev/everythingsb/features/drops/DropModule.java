@@ -42,13 +42,12 @@ public class DropModule implements Module {
 
     @Override
     public void tick(Minecraft mc) {
-        for (var it = pending.iterator(); it.hasNext(); ) {
-            Pending d = it.next();
+        for (Pending d : List.copyOf(pending)) {
             long age = System.currentTimeMillis() - d.at();
             double value = Market.sellByName(d.item()) * d.count();
             // show it under Hypixel's own message, and give prices a moment to load
             if (age < 100 || value <= 0 && age < 15_000) continue;
-            it.remove();
+            pending.remove(d);
             if (value < Config.INSTANCE.dropMinimum) continue;
             mc.player.sendSystemMessage(Component.literal("§3[SE] §d§l" + d.kind() + " §f" + (d.count() > 1 ? d.count() + "x " : "") + d.item()
                     + " §7worth §6" + (value > 0 ? Fmt.num(value) : "unknown")

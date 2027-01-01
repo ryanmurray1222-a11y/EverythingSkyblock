@@ -12,6 +12,18 @@ public final class Commands {
         return 1;
     }
 
+    private static long sentAt;
+
+    /** Sends a command that opens a menu or warps, with the current menu left open: Hypixel replaces it by itself. No slash. */
+    public static void open(String command) {
+        var player = Minecraft.getInstance().player;
+        // Hypixel ignores commands that come too fast after each other
+        if (player == null || System.currentTimeMillis() - sentAt < 250) return;
+        sentAt = System.currentTimeMillis();
+        dev.everythingsb.core.Containers.note("sent /" + command);
+        player.connection.sendCommand(command);
+    }
+
     private static String queued;
     private static int wait;
 

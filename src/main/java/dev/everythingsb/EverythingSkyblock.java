@@ -163,6 +163,8 @@ public class EverythingSkyblock implements ClientModInitializer {
         });
 
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            // this mod's own messages come through here too
+            if (!overlay && Stacks.clean(message.getString()).matches("(?s)\\[(SE|FP|BinScout)] .*")) return;
             // warps inside the same server don't change the world
             if (!overlay && Stacks.clean(message.getString()).matches("(Warping\\.\\.\\.|Warped to .*)")) warped();
             var profile = PROFILE_CHAT.matcher(Stacks.clean(message.getString()));

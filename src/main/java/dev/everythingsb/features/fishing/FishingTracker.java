@@ -237,7 +237,8 @@ public class FishingTracker implements Module, Tracker {
             if (m.find()) skillXp(m);
             return;
         }
-        if (text.matches(config.magicRegex)) {
+        // only drops while you fish, not from slayers or dungeons, and not lines like "+3 Zombie Lord Magic Find"
+        if (System.currentTimeMillis() - session.lastActivity < 60_000 && text.contains("DROP!") && text.matches(config.magicRegex)) {
             String item = text.replaceAll("^.*?DROP!", "").replaceAll("\\(\\+.*$", "").trim();
             item = item.replaceAll("^\\((.*)\\)$", "$1").replaceAll("^\\d+x ", "").trim();
             pending.add(new Drop(item, System.currentTimeMillis(), session.kills));
@@ -308,12 +309,12 @@ public class FishingTracker implements Module, Tracker {
 
     /** Resets "since RNG" once a magic find drop is confirmed to be worth enough. */
     private void checkDrops() {
-        for (var it = pending.iterator(); it.hasNext();) {
-            Drop d = it.next();
+        // a copy, because anything said in chat comes straight back to chat() and could add to the list
+        for (Drop d : List.copyOf(pending)) {
             Double set = config.rngValues.get(d.item);
             double value = set != null ? set : Prices.get(Items.idFor(d.item), Config.PriceMode.INSTA_SELL);
             if (value < 0 && System.currentTimeMillis() - d.at < 60_000) continue; // still loading
-            it.remove();
+            pending.remove(d);
             if (value >= config.rngMinimum) {
                 config.killsSinceRng = Math.max(0, session.kills - d.kills);
                 config.lastRng = d.item + " (" + fmt(value) + ")";

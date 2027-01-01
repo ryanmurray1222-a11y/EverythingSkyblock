@@ -4,13 +4,15 @@ import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
 import dev.everythingsb.util.*;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -69,75 +71,60 @@ public class ButtonsModule implements Module {
         return new int[] {left + i % 7 * (MENU_W - W) / 6, i < 7 ? top - H - 2 : top + MENU_H + 2};
     }
 
-    private static int over(Screen s, double x, double y) {
-        for (int i = 0; i < 14; i++) {
-            int[] p = at(s, i);
-            if (!Config.INSTANCE.buttons.get(i).isEmpty() && x >= p[0] && x < p[0] + W && y >= p[1] && y < p[1] + H) return i;
-        }
-        return -1;
-    }
-
     @Override
     public void init() {
         while (Config.INSTANCE.buttons.size() < 14) Config.INSTANCE.buttons.add("");
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             if (!(screen instanceof InventoryScreen)) return;
-            down = true;
-            // drawn with the menu, so item descriptions cover the buttons
-            boolean[] drawn = new boolean[1];
-            ScreenEvents.afterForeground(screen).register((s, g, mouseX, mouseY, delta) -> { drawn[0] = true; if (shown()) draw(g, s, mouseX, mouseY); });
-            ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> {
-                if (!drawn[0] && shown()) draw(g, s, mouseX, mouseY);
-                drawn[0] = false;
-            });
-            ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !click(s, event, "event"));
+            if (shown()) for (int i = 0; i < 14; i++) net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).add(new NavButton(screen, i));
         });
     }
 
-    /** Returns true if a button was clicked. Also called by ContainerScreenMixin, if the event didn't arrive. */
-    public static boolean click(Screen s, MouseButtonEvent event, String from) {
-        int i = s instanceof InventoryScreen && shown() && event.button() == 0 ? over(s, event.x(), event.y()) : -1;
-        if (i < 0) return false;
-        press(i, from);
-        return true;
+    /** A real button, so the game itself handles clicks, focus and drawing order. */
+    private final class NavButton extends AbstractWidget {
+        private final Screen screen;
+        private final int index;
+
+        NavButton(Screen screen, int index) {
+            super(at(screen, index)[0], at(screen, index)[1], ButtonsModule.W, ButtonsModule.H, Component.literal(action(Config.INSTANCE.buttons.get(index)).label()));
+            this.screen = screen;
+            this.index = index;
+            active = visible = !Config.INSTANCE.buttons.get(index).isEmpty();
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            String command = Config.INSTANCE.buttons.get(index);
+            Containers.note("inventory button " + command);
+            Commands.open(command);
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+            // the inventory moves when the recipe book opens
+            setX(at(screen, index)[0]);
+            setY(at(screen, index)[1]);
+            draw(g, index, getX(), getY(), isMouseOver(mouseX, mouseY), mouseX);
+        }
+
+        public boolean shouldTakeFocusAfterInteraction() { return false; }
+        @Override protected void updateWidgetNarration(NarrationElementOutput out) {}
     }
-
-    private static long pressedAt;
-
-    private static void press(int i, String from) {
-        if (System.currentTimeMillis() - pressedAt < 300) return;
-        pressedAt = System.currentTimeMillis();
-        Containers.note(from + " inventory button " + Config.INSTANCE.buttons.get(i));
-        Commands.leave(Config.INSTANCE.buttons.get(i));
-    }
-
-    /** Was the mouse button down last frame? Starts true, so holding it while opening the inventory does nothing. */
-    private boolean down = true;
 
     private static boolean shown() { return on() && !Config.INSTANCE.disabled.contains("buttons") && bazaarhelper.BazaarHelper.isOnSkyBlock(); }
 
-    private void draw(GuiGraphicsExtractor g, Screen s, int mouseX, int mouseY) {
+    private void draw(GuiGraphicsExtractor g, int i, int x, int y, boolean hover, int mouseX) {
+        Action a = action(Config.INSTANCE.buttons.get(i));
+        g.fill(x - 1, y - 1, x + W + 1, y + H + 1, 0xFF0A0D14);
+        g.fill(x, y, x + W, y + H, hover ? 0xFF2D3A4F : 0xFF1C2330);
+        int edge = i < 7 ? y : y + H - 1;
+        g.fill(x, edge, x + W, edge + 1, hover ? Ui.WHITE : Ui.ACCENT);
+        g.item(icons.computeIfAbsent(a.command(), k -> new ItemStack(item(a.icon()))), x + 4, y + 2);
+        if (!hover) return;
         var font = Minecraft.getInstance().font;
-        int hover = over(s, mouseX, mouseY);
-        // looks at the mouse itself too, because another mod can keep the click from ever arriving here
-        boolean now = Minecraft.getInstance().mouseHandler.isLeftPressed();
-        if (now && !down && hover >= 0) press(hover, "mouse");
-        down = now;
-        for (int i = 0; i < 14; i++) {
-            Action a = action(Config.INSTANCE.buttons.get(i));
-            if (a.command().isEmpty()) continue;
-            int[] p = at(s, i);
-            g.fill(p[0] - 1, p[1] - 1, p[0] + W + 1, p[1] + H + 1, 0xFF0A0D14);
-            g.fill(p[0], p[1], p[0] + W, p[1] + H, i == hover ? 0xFF2D3A4F : 0xFF1C2330);
-            int edge = i < 7 ? p[1] : p[1] + H - 1;
-            g.fill(p[0], edge, p[0] + W, edge + 1, i == hover ? Ui.WHITE : Ui.ACCENT);
-            g.item(icons.computeIfAbsent(a.command(), k -> new ItemStack(item(a.icon()))), p[0] + 4, p[1] + 2);
-        }
-        if (hover < 0) return;
-        String label = action(Config.INSTANCE.buttons.get(hover)).label();
-        int w = font.width(label) + 10, x = Math.clamp(mouseX - w / 2, 2, Math.max(2, g.guiWidth() - w - 2));
+        int w = font.width(a.label()) + 10, left = Math.clamp(mouseX - w / 2, 2, Math.max(2, g.guiWidth() - w - 2));
         g.nextStratum();
-        Panel.button(g, font, label, x, hover < 7 ? at(s, hover)[1] - 16 : at(s, hover)[1] + H + 3, w, 13, Ui.ACCENT, false);
+        Panel.button(g, font, a.label(), left, i < 7 ? y - 16 : y + H + 3, w, 13, Ui.ACCENT, false);
     }
 
     @Override

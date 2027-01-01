@@ -46,7 +46,8 @@ public class SlotLock implements Module {
 
     public static boolean blocksDrop() {
         var player = Minecraft.getInstance().player;
-        boolean stop = on() && player != null && Config.INSTANCE.lockedSlots.contains(player.getInventory().getSelectedSlot());
+        // in dungeons the drop key uses your class ability and never drops anything
+        boolean stop = on() && !Place.dungeon && player != null && Config.INSTANCE.lockedSlots.contains(player.getInventory().getSelectedSlot());
         if (stop) warn();
         return stop;
     }
