@@ -132,7 +132,7 @@ final class Scanner {
         // the same order however the room is turned
         List<BlockPos> middles = new ArrayList<>();
         for (int[] t : tiles) middles.add(room.local(new BlockPos(t[0], 0, t[1])));
-        middles.sort(Comparator.comparingInt(BlockPos::getX).thenComparingInt(BlockPos::getZ));
+        middles.sort(Comparator.comparingInt((BlockPos p) -> p.getX()).thenComparingInt(p -> p.getZ()));
         int[] out = new int[tiles.size() * 49];
         int i = 0;
         for (BlockPos m : middles) for (int a = -12; a <= 12; a += 4) for (int b = -12; b <= 12; b += 4) out[i++] = column(room.world(m.getX() + a, 0, m.getZ() + b));
