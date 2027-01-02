@@ -191,7 +191,7 @@ public final class Market {
 
     /** SkyBlock ID for a display name, or a guess if it isn't known. */
     public static String idFor(String name) {
-        String plain = name.replaceAll("^[^A-Za-z0-9\\[]+", "").trim();
+        String plain = name.replaceAll("^[^A-Za-z0-9\\[]+", "").replace('’', '\'').trim();
         String id = idByName.get(plain.toLowerCase());
         if (id != null) return id;
         id = BazaarData.idForName(plain);

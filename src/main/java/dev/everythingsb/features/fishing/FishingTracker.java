@@ -43,7 +43,7 @@ public class FishingTracker implements Module, Tracker {
     private Map<String, Integer> inventory;
     private Object world;
     private Vec3 bobber;
-    private long worldJoined, warpedAt, pausedAt;
+    private long worldJoined, warpedAt, pausedAt, castAt;
     private String upgrade = "";
     private int ticks;
     private Set<String> wanted = Set.of();
@@ -58,6 +58,7 @@ public class FishingTracker implements Module, Tracker {
         return List.of(new Page("Fishing", ui -> {
             ui.header("Tracker");
             ui.toggle("Show tracker", config.visible, () -> config.visible = !config.visible);
+            ui.toggle("Double hooks in drop style", config.doubleHooks, () -> config.doubleHooks = !config.doubleHooks);
             ui.toggle("Show fishing stats", config.showStats, () -> config.showStats = !config.showStats);
             ui.toggle("Show next upgrade", config.showUpgrade, () -> config.showUpgrade = !config.showUpgrade);
             ui.button("Bait", config.bait.replace("_BAIT", ""), () -> {
@@ -86,6 +87,7 @@ public class FishingTracker implements Module, Tracker {
                 && System.currentTimeMillis() - session.lastActivity < 60_000 && session.lastActivity > warpedAt;
     }
     @Override public boolean recent() { return System.currentTimeMillis() - session.lastActivity < 300_000 && session.lastActivity > warpedAt || session.paused; }
+    @Override public long workedAt() { return session.lastActivity; }
     @Override public boolean paused() { return session.paused; }
     @Override public void togglePause() { session.paused = !session.paused; pausedAt = System.currentTimeMillis(); }
     @Override public void resetTracker() { reset(); }
@@ -94,7 +96,6 @@ public class FishingTracker implements Module, Tracker {
     @Override
     public void commands(LiteralArgumentBuilder<FabricClientCommandSource> node) {
         node.executes(c -> { Menu.open("Fishing"); return 1; })
-            .then(ClientCommands.literal("gear").executes(c -> { config.upgradeSkill = "Fishing"; Menu.open("Upgrades"); return 1; }))
             .then(ClientCommands.literal("anypet").executes(c -> { pet.clearTarget(); config.save(); return 1; }))
             .then(ClientCommands.literal("reset").executes(c -> { reset(); return 1; }))
             .then(ClientCommands.literal("pause").executes(c -> { togglePause(); return 1; }));
@@ -129,7 +130,7 @@ public class FishingTracker implements Module, Tracker {
         }
         // remember where each reel happened, even if you recast straight away
         if (mc.player.fishing != null) {
-            if (bobber == null) resume();
+            if (bobber == null) { resume(); castAt = now; }
             if (bobber == null && !session.paused && !config.bait.equals("NONE")) {
                 double used = config.baitUsePercent / 100;
                 session.baitUsed.merge(config.bait, used, Double::sum);
@@ -139,7 +140,12 @@ public class FishingTracker implements Module, Tracker {
             bobber = mc.player.fishing.position();
             spot = area + (mc.player.fishing.isInLava() ? " (lava)" : " (water)");
             session.activity();
-        } else bobber = null;
+        } else {
+            if (bobber != null) reeledAt = now;
+            bobber = null;
+        }
+        // a double hook without a creature line we know
+        if (waiting && now - doubleAt > 2500) { waiting = false; count("Sea Creature", 2); announce("Sea Creature"); }
         stash.tick(session.active());
         History.spot = spot;
         if (session.active()) {
@@ -151,7 +157,7 @@ public class FishingTracker implements Module, Tracker {
         trackInventory(mc, now);
         checkDrops();
         Set<String> ids = new LinkedHashSet<>();
-        pending.forEach(d -> ids.add(Items.idFor(d.item)));
+        pending.forEach(d -> ids.add(Market.idFor(d.item)));
         if (!config.bait.equals("NONE")) ids.add(config.bait);
         ids.addAll(session.drops.keySet());
         ids.addAll(History.ids());
@@ -169,8 +175,9 @@ public class FishingTracker implements Module, Tracker {
             if (stack.isEmpty()) continue;
             var data = stack.get(DataComponents.CUSTOM_DATA);
             String id = data == null ? "" : data.copyTag().getStringOr("id", "");
-            if (id.isEmpty()) id = Items.idFor(strip(stack.getHoverName().getString()));
-            if (id.equals("SKYBLOCK_MENU") || id.endsWith("_ROD")) continue;
+            if (id.isEmpty()) id = Market.idFor(strip(stack.getHoverName().getString()));
+            // bait goes in and out of your bag and sack, it isn't a catch
+            if (id.equals("SKYBLOCK_MENU") || id.endsWith("_ROD") || id.endsWith("_BAIT")) continue;
             current.merge(id, stack.getCount(), Integer::sum);
         }
         boolean counting = inventory != null && mc.gui.screen() == null && now - worldJoined > 5000
@@ -191,7 +198,7 @@ public class FishingTracker implements Module, Tracker {
             if (xp.bar(text, session.paused)) session.activity();
             return;
         }
-        creature(text.trim());
+        creature(message, Stacks.clean(message.getString()));
         if (System.currentTimeMillis() - session.lastActivity < 60_000) Shards.read(text).forEach((id, n) -> session.add(id, n));
         // only drops while you fish, not from slayers or dungeons, and not lines like "+3 Zombie Lord Magic Find"
         if (System.currentTimeMillis() - session.lastActivity < 60_000 && text.contains("DROP!") && text.matches(config.magicRegex)) {
@@ -206,7 +213,10 @@ public class FishingTracker implements Module, Tracker {
             collectHovers(message, hovers);
             for (String hover : hovers) {
                 Matcher s = SACK.matcher(hover);
-                while (s.find()) session.add(Items.idFor(s.group(2)), (long) Pet.number(s.group(1)));
+                while (s.find()) {
+                    String id = Market.idFor(s.group(2));
+                    if (!id.endsWith("_BAIT")) session.add(id, (long) Pet.number(s.group(1)));
+                }
             }
         }
     }
@@ -232,7 +242,7 @@ public class FishingTracker implements Module, Tracker {
         pet.resetRate();
     }
 
-    /** Rod, armor and enchant suggestions, shown on the Upgrades tab. */
+    /** Rod, armor and enchant suggestions. Not shown anywhere right now. */
     public static void gearCards(Ui ui) {
         var player = Minecraft.getInstance().player;
         if (player == null) return;
@@ -266,27 +276,74 @@ public class FishingTracker implements Module, Tracker {
             in.lines().filter(l -> l.contains("|")).forEach(l -> CREATURES.put(l.substring(l.indexOf('|') + 1), l.substring(0, l.indexOf('|'))));
         } catch (Exception e) { System.err.println("[everythingsb] sea_creatures.txt: " + e); }
     }
-    private long doubleAt;
+    private static final Pattern DOUBLE = Pattern.compile("(?i)\\b(?:it's a )?double hook\\b!?(?: woot woot!)?(?! chance)");
+    private long doubleAt, creatureAt, reeledAt;
+    private boolean waiting, lastDouble, hide;
+    private String lastCreature = "";
 
-    /** Every sea creature has its own chat line when you hook it. */
-    private void creature(String text) {
+    /** Every sea creature has its own chat line when you hook it, with another line for a double hook. */
+    private void creature(Component message, String text) {
+        hide = false;
         long now = System.currentTimeMillis();
-        if (text.contains("Double Hook!")) doubleAt = now;
-        String name = CREATURES.get(text.replaceAll("^Double Hook!(?: Woot woot!)?\\s*", ""));
-        if (name == null) return;
+        boolean twice = DOUBLE.matcher(text).find() && !text.matches("^[^\\n]{0,40}\\w: .*");
+        String rest = twice ? DOUBLE.matcher(text).replaceAll("").replaceAll("^\\W+", "").trim() : text, name = CREATURES.get(rest);
+        if (name == null && !twice && unknown(message, text, now)) {
+            name = "Sea Creature";
+            Containers.note("new sea creature? " + text);
+        }
+        if (name == null) {
+            if (!twice) return;
+            hide = true;
+            // normally the double hook line comes first. If it came right behind the creature, it belongs to that one
+            if (now - creatureAt < 400 && !lastDouble) { lastDouble = true; count(lastCreature, 1); announce(lastCreature); }
+            else { waiting = true; doubleAt = now; }
+            return;
+        }
         session.activity();
         resume();
+        lastDouble = twice || waiting && now - doubleAt < 2500;
+        waiting = false;
+        creatureAt = now;
+        lastCreature = name;
+        count(name, lastDouble ? 2 : 1);
+        if (lastDouble) { hide = true; announce(name); }
+    }
+
+    private void count(String name, int n) {
         if (session.paused) return;
-        int n = now - doubleAt < 1500 ? 2 : 1;
-        doubleAt = 0;
         session.kills += n;
         config.killsSinceRng += n;
         if (config.rareCreatures.contains(name)) {
             Config.Rare r = session.rares.computeIfAbsent(name, k -> new Config.Rare());
             r.count += n;
-            r.lastAt = now;
+            r.lastAt = System.currentTimeMillis();
         }
         config.save();
+    }
+
+    private static void announce(String name) {
+        if (config.doubleHooks) Minecraft.getInstance().player.sendSystemMessage(Component.literal("§3[SE] §b§lDOUBLE HOOK! §f2x " + name));
+    }
+
+    @Override public boolean hides(Component message) { return hide && config.doubleHooks; }
+
+    /** Catch messages are one plain green sentence right after you reel in. For creatures that aren't in the list yet. */
+    private boolean unknown(Component message, String text, long now) {
+        if (bobber == null ? now - reeledAt > 1500 : now - castAt > 1000) return false;
+        if (text.length() < 12 || !text.matches("[A-Z][^:\\[\\d+]+[.!?]") || text.matches("(?i).*(available|abilit|unlock|equip|shard|coins|inventory|stash|sack|warp|profile|cooldown|mana|purchase|sold|bought|claimed|catch).*")) return false;
+        String raw = message.getString();
+        if (raw.contains("§")) return raw.matches("(?:§r)*§a[^§]+(?:§r)?");
+        List<Integer> colors = new ArrayList<>();
+        colors(message, null, colors);
+        return !colors.isEmpty() && colors.stream().allMatch(c -> c != null && c == 0x55FF55);
+    }
+
+    private static void colors(Component c, Integer above, List<Integer> out) {
+        var own = c.getStyle().getColor();
+        Integer color = own != null ? Integer.valueOf(own.getValue()) : above;
+        StringBuilder children = new StringBuilder();
+        for (Component child : c.getSiblings()) { children.append(child.getString()); colors(child, color, out); }
+        if (!c.getString().equals(children.toString())) out.add(color);
     }
 
     /** Fishing again ends a pause. */
@@ -306,7 +363,7 @@ public class FishingTracker implements Module, Tracker {
         // a copy, because anything said in chat comes straight back to chat() and could add to the list
         for (Drop d : List.copyOf(pending)) {
             Double set = config.rngValues.get(d.item);
-            double value = set != null ? set : Prices.get(Items.idFor(d.item), Config.PriceMode.INSTA_SELL);
+            double value = set != null ? set : Prices.get(Market.idFor(d.item), Config.PriceMode.INSTA_SELL);
             if (value < 0 && System.currentTimeMillis() - d.at < 60_000) continue; // still loading
             pending.remove(d);
             if (value >= config.rngMinimum) {

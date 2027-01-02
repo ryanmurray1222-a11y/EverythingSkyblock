@@ -35,6 +35,18 @@ public class SlotNumbers implements Module {
         return new Number(String.valueOf(level), lore.stream().anyMatch(l -> l.contains("Max Skill level reached") || l.contains("Overall Progress: 100%")));
     }
 
+    /** Trackers need your levels to turn a percentage into XP. */
+    @Override
+    public void menuTick(Containers.View v) {
+        if (!v.title().startsWith("Your Skills")) return;
+        for (var slot : v.slots()) {
+            if (slot.getItem().isEmpty()) continue;
+            String name = Stacks.name(slot.getItem());
+            Matcher m = LAST.matcher(name);
+            if (m.matches() && name.matches("(Farming|Mining|Combat|Foraging|Fishing) \\S+")) SkillXp.saveLevel(name.split(" ")[0], Stacks.level(m.group(1)));
+        }
+    }
+
     @Override
     public void menuUnder(GuiGraphicsExtractor g, Containers.View v, int mouseX, int mouseY) {
         if (!Config.INSTANCE.slotNumbers) return;

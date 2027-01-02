@@ -42,7 +42,7 @@ public abstract class SkillTracker implements Module, Tracker {
     private Map<String, Integer> inventory;
     private Object world;
     private boolean paused, debug, warped;
-    private long lastTool, worldJoined, lastTick = System.currentTimeMillis();
+    private long lastTool, workedAt, worldJoined, lastTick = System.currentTimeMillis();
     private int ticks;
     private long pausedAt;
     /** Items that just left your inventory, to recognise compacting. */
@@ -72,7 +72,7 @@ public abstract class SkillTracker implements Module, Tracker {
     /** Extra lines under the session totals. */
     protected void extraRows(List<Row> rows) {}
 
-    protected boolean counting() { return active() && !paused; }
+    protected boolean counting() { return active() && !paused && Focus.mine(this); }
 
     /** False where this skill isn't what you're doing, whatever you hold. */
     protected boolean here() { return true; }
@@ -139,7 +139,7 @@ public abstract class SkillTracker implements Module, Tracker {
         if (mc.gui.screen() != null) menuAt = now;
         stash.tick(counting());
         if (tool.matcher(mc.player.getMainHandItem().getHoverName().getString()).find()) lastTool = now;
-        if (active() && !paused) {
+        if (counting()) {
             data.activeMs += elapsed;
             Rates.at(id, Place.area).ms += elapsed;
         }
@@ -149,7 +149,7 @@ public abstract class SkillTracker implements Module, Tracker {
             if (stack.isEmpty()) continue;
             var custom = stack.get(DataComponents.CUSTOM_DATA);
             String item = custom == null ? "" : custom.copyTag().getStringOr("id", "");
-            if (item.isEmpty()) item = Items.idFor(stack.getHoverName().getString());
+            if (item.isEmpty()) item = Market.idFor(stack.getHoverName().getString());
             if (wanted(item)) current.merge(item, stack.getCount(), Integer::sum);
         }
         // the baseline keeps updating while paused, so what you picked up before resuming is never counted
@@ -165,8 +165,8 @@ public abstract class SkillTracker implements Module, Tracker {
                 if (loss > 0) lost.merge(item, new Loss(loss, now), (a, b) -> new Loss(a.count() + b.count(), now));
             });
             lost.forEach((item, l) -> gone.put(item, l.count()));
-            if (!gained.isEmpty()) resumeIfWorking();
-            if (!paused) gain(gained, gone);
+            if (!gained.isEmpty()) { workedAt = now; resumeIfWorking(); }
+            if (counting()) gain(gained, gone);
         }
         inventory = current;
         if (++ticks % 20 == 0) readTab(mc);
@@ -193,7 +193,7 @@ public abstract class SkillTracker implements Module, Tracker {
                 if (!value.matches("[\\d,.]+[kKmM]?")) continue;
                 double total = Pet.number(value);
                 Double before = tabTotals.put(name, total);
-                if (before != null && total > before && active() && !paused) add(name, total - before);
+                if (before != null && total > before && counting()) add(name, total - before);
             }
         }
     }
@@ -202,11 +202,12 @@ public abstract class SkillTracker implements Module, Tracker {
     public void chat(Component message, boolean overlay) {
         String text = strip(message.getString());
         if (overlay) {
-            if (xp.bar(text, paused || !here())) { warped = false; resumeIfWorking(); }
+            // XP that comes in while the clock stands still would make the hourly rate far too high
+            if (xp.bar(text, !counting()) && active()) { workedAt = System.currentTimeMillis(); warped = false; resumeIfWorking(); }
             return;
         }
         // player chat has a colon after the name, so ignore it
-        if (paused || !here() || System.currentTimeMillis() - lastTool > 30_000 || text.matches("^[^\\n]{0,40}\\w: .*")) return;
+        if (paused || !here() || !Focus.mine(this) || System.currentTimeMillis() - lastTool > 30_000 || text.matches("^[^\\n]{0,40}\\w: .*")) return;
         Set<String> parts = new LinkedHashSet<>();
         parts.add(text);
         hovers(message, parts);
@@ -215,11 +216,11 @@ public abstract class SkillTracker implements Module, Tracker {
             Map<String, Long> gained = new HashMap<>(), gone = new HashMap<>();
             for (String part : parts) {
                 for (Matcher s = SACK.matcher(part); s.find(); ) {
-                    String item = Items.idFor(s.group(2));
+                    String item = Market.idFor(s.group(2));
                     if (wanted(item)) gained.merge(item, (long) Pet.number(s.group(1)), Long::sum);
                 }
                 for (Matcher s = SACK_OUT.matcher(part); s.find(); )
-                    gone.merge(Items.idFor(s.group(2)), (long) Pet.number(s.group(1)), Long::sum);
+                    gone.merge(Market.idFor(s.group(2)), (long) Pet.number(s.group(1)), Long::sum);
             }
             gain(gained, gone);
             return;
@@ -237,7 +238,7 @@ public abstract class SkillTracker implements Module, Tracker {
 
     /** Working again ends a pause. The first seconds don't count, because the last gains arrive a little late. */
     private void resumeIfWorking() {
-        if (paused && System.currentTimeMillis() - pausedAt > 3000) paused = false;
+        if (paused && Focus.mine(this) && System.currentTimeMillis() - pausedAt > 3000) paused = false;
     }
 
     private static void hovers(Component c, Set<String> out) {
@@ -247,7 +248,7 @@ public abstract class SkillTracker implements Module, Tracker {
 
     private static String strip(String s) { return s.replaceAll("§.", ""); }
 
-    private double perHour(double v) { return data.activeMs < 30_000 ? 0 : v / (data.activeMs / 3_600_000.0); }
+    private double perHour(double v) { return data.activeMs < 60_000 ? 0 : v / (data.activeMs / 3_600_000.0); }
 
     private double price(String item) { return Math.max(0, Prices.get(item, Config.INSTANCE.priceMode)); }
 
@@ -263,6 +264,7 @@ public abstract class SkillTracker implements Module, Tracker {
     @Override public String trackerTitle() { return name(); }
     @Override public boolean showing() { return !Config.INSTANCE.disabled.contains(id) && active() && !warped; }
     @Override public void warped() { warped = true; }
+    @Override public long workedAt() { return workedAt; }
     @Override public String headerText() { return Fmt.time(data.activeMs); }
     @Override public boolean recent() { return System.currentTimeMillis() - lastTool < 300_000 && !warped || paused; }
     @Override public boolean paused() { return paused; }
@@ -280,7 +282,7 @@ public abstract class SkillTracker implements Module, Tracker {
     public void newLobby() {
         resetTracker();
         paused = false;
-        lastTool = 0;
+        lastTool = workedAt = 0;
         tabTotals.clear();
         lost.clear();
     }

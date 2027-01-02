@@ -528,6 +528,7 @@ public class SlayerModule implements Module, Tracker {
     @Override public int accent() { return Ui.PURPLE; }
     @Override public Config.HudPos hudPos() { return Config.INSTANCE.slayerHud; }
     @Override public boolean showing() { return working(); }
+    @Override public long workedAt() { return boss != null ? System.currentTimeMillis() : workedAt; }
     @Override public boolean recent() { return working() || paused; }
     @Override public boolean paused() { return paused; }
     @Override public void togglePause() { paused = !paused; }

@@ -40,7 +40,8 @@ public class ForagingTracker extends SkillTracker {
 
     private static final Pattern STAT = Pattern.compile("^((?:\\w+ )?Sweep|(?!Mining|Farming|Hunter|Ore|Block|Gemstone)\\w+ Fortune):\\s*([^\\d\\s]*)\\s*([\\d,]+(?:\\.\\d+)?)"),
             DETAILS = Pattern.compile("Sweep Details: ([\\d,.]*\\d)([^\\d\\s]*)"), TREE = Pattern.compile("^\\W*(\\w+) (?:Tree|Wood)\\b.*[Tt]oughness"),
-            REST = Pattern.compile("^\\s*(?:\\w+ (?:Tree|Wood) Toughness:|Axe throw:|Wrong Style:).*");
+            REST = Pattern.compile("\\w+ (?:Tree|Wood) Toughness:|^\\W*Axe throw: -|^\\W*Wrong Style: -"),
+            SWOOP = Pattern.compile("(?is)^\\W*(?:\\[NPC]\\W*)?Swoop: .*(?:sweep|tough|style|throw|logs?\\b|axe)");
     /** Latest value, sum and number of readings. */
     private final Map<String, double[]> stats = new LinkedHashMap<>();
     private double sweepDetails;
@@ -86,9 +87,9 @@ public class ForagingTracker extends SkillTracker {
 
     @Override
     public boolean hides(Component message) {
-        if (!Config.INSTANCE.hideSweep || island() == null) return false;
+        if (!Config.INSTANCE.hideSweep) return false;
         String text = Stacks.clean(message.getString());
-        return text.startsWith("Sweep Details:") || System.currentTimeMillis() - detailsAt < 5000 && REST.matcher(text).matches();
+        return text.contains("Sweep Details") || REST.matcher(text).find() || SWOOP.matcher(text).find();
     }
 
     @Override protected void settings(Ui ui) { ui.toggle("Hide sweep details in chat", Config.INSTANCE.hideSweep, () -> Config.INSTANCE.hideSweep = !Config.INSTANCE.hideSweep); }

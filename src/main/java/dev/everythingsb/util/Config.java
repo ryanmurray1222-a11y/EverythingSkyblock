@@ -135,6 +135,9 @@ public class Config {
     public int slayerBarDown = 0;
     /** "profile/ITEM_ID" -> how many are in your sacks, from the last time a sack menu showed it. */
     public java.util.Map<String, Integer> sacks = new java.util.HashMap<>();
+    /** "profile/Fishing" -> level. */
+    public java.util.Map<String, Integer> skillLevels = new java.util.HashMap<>();
+    public boolean doubleHooks = true, npcPrices = true;
     public java.util.Set<String> enigmaSouls = new java.util.HashSet<>();
     public int riftRoute = 0;
     public double corpseExtra = 0, targetCoins = 0;

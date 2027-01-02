@@ -27,7 +27,9 @@ public final class SkillXp {
     private boolean max;
     private double have = -1, need = -1;
     private String last = "";
-    private long countedAt;
+    private long seenAt;
+    /** What the message being read added. The reading already includes it. */
+    private double justGot;
 
     public SkillXp(String skill) {
         this.skill = skill;
@@ -35,7 +37,8 @@ public final class SkillXp {
         tab = Pattern.compile("\\b" + skill + " (\\d+):? *(?:([\\d.]+)%|MAX)");
     }
 
-    public void reset() { counted = 0; start = now; }
+    /** Until something says otherwise, you could be anywhere by now. */
+    public void reset() { counted = 0; start = now = -1; step = 0; }
 
     private static double before(int level) {
         double sum = 0;
@@ -43,15 +46,22 @@ public final class SkillXp {
         return sum;
     }
 
+    private int level() { return level >= 0 ? level : Config.INSTANCE.skillLevels.getOrDefault(Config.INSTANCE.profile + "/" + skill, -1); }
+
+    /** Also called with what the skills menu shows. */
+    public static void saveLevel(String skill, int level) { Config.INSTANCE.skillLevels.put(Config.INSTANCE.profile + "/" + skill, level); }
+
     /** Reads the action bar. Returns true if you gained something. */
     public boolean bar(String text, boolean paused) {
         Matcher m = bar.matcher(text);
         if (!m.find()) return false;
         double gain = Pet.number(m.group(1)), add = 0;
         long time = System.currentTimeMillis();
-        // the game repeats each message for a moment
-        if (!m.group().equals(last) || time - countedAt > 3000) { add = gain; countedAt = time; }
+        // the game keeps repeating each message, so the same one only counts again after it was gone
+        if (!m.group().equals(last) || time - seenAt > 2500) add = gain;
+        seenAt = time;
         last = m.group();
+        justGot = paused ? 0 : add;
         String progress = m.group(2).trim();
         if (progress.matches("[\\d,.]+[kKmM]?/[\\d,.]+[kKmM]?")) {
             String[] part = progress.split("/");
@@ -61,16 +71,27 @@ public final class SkillXp {
             have = total;
             need = goal;
             if (goal == 0) max = true;
-        } else if (progress.matches("[\\d.]+%") && level >= 0) percent(level, progress.replace("%", ""), paused);
+            // every level needs a different amount, so that says which one it is
+            else if (exact) for (int i = 0; i < NEED.length; i++) if (NEED[i] == goal) { level = i; reached(before(i) + total, 1, NEED[i], paused); }
+        } else if (progress.matches("[\\d.]+%") && level() >= 0 && level() < NEED.length) {
+            int lv = level();
+            double percent = Double.parseDouble(progress.replace("%", ""));
+            // a new level starts here before /tab shows it
+            if (now >= 0 && lv + 1 < NEED.length && (now - before(lv)) / NEED[lv] > 0.6 && percent < 40) lv++;
+            level = lv;
+            percent(lv, progress.replace("%", ""), paused);
+        }
         if (add > 0 && !paused) counted += add;
         return add > 0;
     }
 
     public void tab(List<String> lines, boolean paused) {
+        justGot = 0;
         for (String line : lines) {
             Matcher m = tab.matcher(line);
             if (!m.find()) continue;
             level = Integer.parseInt(m.group(1));
+            saveLevel(skill, level);
             max = m.group(2) == null;
             if (!max) percent(level, m.group(2), paused);
             return;
@@ -80,13 +101,20 @@ public final class SkillXp {
     private void percent(int level, String text, boolean paused) {
         if (level >= NEED.length) return;
         int decimals = text.contains(".") ? text.length() - text.indexOf('.') - 1 : 0;
-        double size = NEED[level] / 100.0, total = before(level) + Double.parseDouble(text) * size, precision = size / Math.pow(10, decimals);
+        double size = NEED[level] / 100.0;
+        reached(before(level) + Double.parseDouble(text) * size, size / Math.pow(10, decimals), NEED[level], paused);
+    }
+
+    /** total: all XP in this skill, give or take precision. */
+    private void reached(double total, double precision, double levelSize, boolean paused) {
         // the action bar already starts the next level while /tab still shows the old one, and the other way around
-        if (now >= 0 && total < now - size) return;
+        if (now >= 0 && total < now - levelSize / 100) return;
         // says the same as a more exact number did
         if (now >= 0 && precision > step && Math.abs(total - now) <= precision) return;
-        if (start < 0) start = total;
-        else if (paused) start += total - now;
+        // the first number was a rounded one: begin from the exact one instead
+        if (start < 0 || start == now && precision < step && Math.abs(total - now) <= step) start = total - justGot;
+        // a third of a level at once is a wrong level being corrected, not something you gained
+        else if (paused || levelSize >= 100_000 && total - now > levelSize * 0.3) start += total - now;
         now = total;
         step = precision;
     }
@@ -94,8 +122,8 @@ public final class SkillXp {
     public double gained() {
         if (start < 0) return counted;
         double gain = now - start;
-        // the percentage is rounded, so the action bar fills in what's smaller than one step of it
-        return Math.clamp(counted, Math.max(0, gain - step), Math.max(counted == 0 ? 0 : step, gain + step));
+        // the percentage is rounded, so within one step of it the action bar is the better number
+        return Math.abs(counted - gain) <= step ? counted : gain;
     }
 
     /** All XP you have in this skill, or -1. */
@@ -108,8 +136,8 @@ public final class SkillXp {
     public String next(long activeMs) {
         if (max) return "max level";
         double left = now >= 0 ? before(level + 1) - now : need > 0 ? need - have : -1;
-        if (left < 0) return "needs the Skills widget";
-        double rate = activeMs < 30_000 ? 0 : gained() / activeMs;
+        if (left < 0) return "open /skills once";
+        double rate = activeMs < 60_000 ? 0 : gained() / activeMs;
         String name = level >= 0 ? level + 1 + " in " : "in ";
         if (rate <= 0) return name + "...";
         long minutes = (long) Math.ceil(left / rate / 60_000);

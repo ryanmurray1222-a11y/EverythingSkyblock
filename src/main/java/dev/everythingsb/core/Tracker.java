@@ -52,6 +52,12 @@ public interface Tracker {
     void togglePause();
     void resetTracker();
     List<Row> rows();
+    /** False for things like maps, which may be on screen together with a tracker. */
+    default boolean activity() { return true; }
+    /** When you last really did what this tracks, not just held the tool for it. */
+    default long workedAt() { return showing() ? System.currentTimeMillis() : 0; }
+    /** Should it be on the screen for moving trackers? */
+    default boolean editable() { return true; }
     /** Right side of the title bar, usually the session time. */
     default String headerText() { return ""; }
     default int accent() { return Ui.ACCENT; }

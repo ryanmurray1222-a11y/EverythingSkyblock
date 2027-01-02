@@ -88,6 +88,8 @@ public class DungeonMap implements Module, Tracker {
     @Override public int accent() { return Ui.PURPLE; }
     @Override public Config.HudPos hudPos() { return Config.INSTANCE.dungeonMapHud; }
     @Override public boolean showing() { return Place.dungeon; }
+    @Override public boolean activity() { return false; }
+    @Override public boolean editable() { return !Place.area.contains("Crystal Hollows"); }
     @Override public boolean recent() { return false; }
     @Override public boolean paused() { return false; }
     @Override public void togglePause() {}

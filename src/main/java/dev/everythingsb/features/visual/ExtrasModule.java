@@ -110,6 +110,7 @@ public class ExtrasModule implements Module {
             ui.toggle("Hide explosion particles", c.hideExplosions, () -> c.hideExplosions = !c.hideExplosions);
             ui.toggle("Hide trackers after warping", c.hideOnWarp, () -> c.hideOnWarp = !c.hideOnWarp);
             ui.toggle("Backpack and ender chest preview", c.backpackPreview, () -> c.backpackPreview = !c.backpackPreview);
+            ui.toggle("NPC sell price on items", c.npcPrices, () -> c.npcPrices = !c.npcPrices);
             ui.toggle("Search in storage menus", c.storageSearch, () -> c.storageSearch = !c.storageSearch);
             ui.header("Chat");
             ui.toggle("Combine repeated messages", c.compactChat, () -> c.compactChat = !c.compactChat);

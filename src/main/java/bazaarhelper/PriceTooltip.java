@@ -34,6 +34,20 @@ public final class PriceTooltip {
       }
    }
 
+   /** What any NPC pays for it. Own switch, because it also helps for things that aren't on the bazaar. */
+   public static void addNpc(ItemStack stack, List<Component> lines) {
+      if (!dev.everythingsb.util.Config.INSTANCE.npcPrices || !BazaarHelper.isOnSkyBlock() || stack.isEmpty()) {
+         return;
+      }
+
+      BazaarProduct product = findProduct(stack);
+      String id = product != null ? product.id() : dev.everythingsb.util.Stacks.id(stack);
+      double price = id.isEmpty() ? 0.0 : dev.everythingsb.util.Market.npcPrice(id);
+      if (price > 0.0) {
+         lines.add(priceLine("NPC Sell: ", price, stack.getCount()));
+      }
+   }
+
    private static Component priceLine(String var0, double var1, int var3) {
       MutableComponent var4;
       if (var1 <= 0.0) {

@@ -46,6 +46,7 @@ public class BazaarHelper implements ClientModInitializer {
       ItemTooltipCallback.EVENT.register((ItemTooltipCallback)(var0, var1, var2, var3) -> {
          OrderOverlay.addToTooltip(var0, var3);
          PriceTooltip.add(var0, var3);
+         PriceTooltip.addNpc(var0, var3);
       });
       HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("bazaarhelper", "flips"), FlipHud::drawInGame);
       ScreenEvents.AFTER_INIT.register((AfterInit)(var0, var1, var2, var3) -> {

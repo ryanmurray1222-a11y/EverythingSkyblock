@@ -38,7 +38,6 @@ import dev.everythingsb.features.tree.TreeModule;
 import dev.everythingsb.features.visual.ExtrasModule;
 import dev.everythingsb.features.calc.CalculatorModule;
 import dev.everythingsb.features.mining.MiningTracker;
-import dev.everythingsb.features.upgrades.UpgradeModule;
 import dev.everythingsb.features.fishing.FishingTracker;
 import dev.everythingsb.features.foraging.ForagingTracker;
 import dev.everythingsb.features.minions.MinionModule;
@@ -65,7 +64,7 @@ public class EverythingSkyblock implements ClientModInitializer {
 
     /** Add new features to this list. */
     private final List<Module> modules = List.of(new FishingTracker(), new ForagingTracker(), mining,
-            new CalculatorModule(mining), new UpgradeModule(), new MinionModule(), new BazaarModule(),
+            new CalculatorModule(mining), new MinionModule(), new BazaarModule(),
             new QuickMathSolver(), new TimerHelper(),
             new SearchModule(), new AttributeModule(), new RecipeModule(), new BitsModule(), new ContainerModule(),
             new DropModule(), new ShortcutModule(), new SlayerModule(), new RiftModule(), new ExtrasModule(),
@@ -139,8 +138,8 @@ public class EverythingSkyblock implements ClientModInitializer {
         while (Keys.SEARCH.consumeClick()) Screens.open(() -> new SearchScreen(false));
         while (Keys.SEARCH_BAZAAR.consumeClick()) Screens.open(() -> new SearchScreen(true));
         while (Keys.EDIT_GUI.consumeClick()) editHud();
-        while (Keys.PAUSE.consumeClick()) enabledTrackers().stream().filter(Tracker::recent).forEach(Tracker::togglePause);
-        while (Keys.RESET.consumeClick()) enabledTrackers().stream().filter(Tracker::recent).forEach(Tracker::resetTracker);
+        while (Keys.PAUSE.consumeClick()) enabledTrackers().stream().filter(t -> t.recent() && Focus.shows(t)).forEach(Tracker::togglePause);
+        while (Keys.RESET.consumeClick()) enabledTrackers().stream().filter(t -> t.recent() && Focus.shows(t)).forEach(Tracker::resetTracker);
     }
 
     /** In the inventory, trackers get pause and reset buttons and items can be clicked away. */
@@ -151,7 +150,7 @@ public class EverythingSkyblock implements ClientModInitializer {
             ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> {
                 hits.clear();
                 for (Tracker t : enabledTrackers())
-                    if (t.recent()) Hud.draw(g, mc.font, t, true, mouseX, mouseY, hits);
+                    if (t.recent() && Focus.shows(t)) Hud.draw(g, mc.font, t, true, mouseX, mouseY, hits);
             });
             ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !Hud.click(hits, event.x(), event.y()));
         });
@@ -176,11 +175,13 @@ public class EverythingSkyblock implements ClientModInitializer {
                 Place.forget();
                 Stash.joined();
                 trackers.forEach(Tracker::newLobby);
+                Focus.clear();
                 warped();
             }
             if (++ticks % 10 == 0) { Place.read(mc); Ranks.tab(Place.tab); }
             if (ticks % 20 == 0) readProfile(mc);
             Market.tick();
+            Focus.tick(enabledTrackers());
             keys();
             for (Module m : modules) {
                 if (!enabled(m)) continue;
@@ -212,7 +213,7 @@ public class EverythingSkyblock implements ClientModInitializer {
             // hidden while any menu is open (chat stays); the inventory draws its own copy
             if (mc.player == null || !(mc.gui.screen() == null || mc.gui.screen() instanceof ChatScreen)) return;
             for (Tracker t : enabledTrackers())
-                if (t.showing()) Hud.draw(g, mc.font, t, false, 0, 0, null);
+                if (t.showing() && Focus.shows(t)) Hud.draw(g, mc.font, t, false, 0, 0, null);
             modules.stream().filter(this::enabled).forEach(m -> m.hud(g, mc));
         });
 
