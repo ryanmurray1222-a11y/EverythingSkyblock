@@ -1,0 +1,2273 @@
+[
+	{
+		"id": "mining",
+		"name": "Ore mining",
+		"tools": [
+			"DRILL",
+			"PICKAXE",
+			"GAUNTLET"
+		],
+		"breakingPower": true,
+		"factors": [
+			{
+				"base": 1000,
+				"stats": {
+					"MINING_SPEED": 1
+				}
+			},
+			{
+				"base": 400,
+				"stats": {
+					"MINING_FORTUNE": 1,
+					"ORE_FORTUNE": 1
+				}
+			},
+			{
+				"base": 300,
+				"stats": {
+					"MINING_SPREAD": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"MINING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"group": "Mining",
+		"tab": "Ores",
+		"places": [
+			"mining_island",
+			"ores"
+		]
+	},
+	{
+		"id": "gemstone",
+		"name": "Crystal Hollows gemstones",
+		"tools": [
+			"DRILL",
+			"PICKAXE",
+			"GAUNTLET"
+		],
+		"breakingPower": true,
+		"factors": [
+			{
+				"base": 1000,
+				"stats": {
+					"MINING_SPEED": 1,
+					"GEMSTONE_MINING_SPEED": 1
+				}
+			},
+			{
+				"base": 400,
+				"stats": {
+					"MINING_FORTUNE": 1,
+					"GEMSTONE_FORTUNE": 1
+				}
+			},
+			{
+				"base": 179,
+				"stats": {
+					"PRISTINE": 79
+				}
+			},
+			{
+				"base": 120,
+				"stats": {
+					"GEMSTONE_SPREAD": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"MINING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"group": "Mining",
+		"tab": "Gemstones",
+		"tips": [
+			"Pristine is the biggest earner: each point adds about 79% of your base gems"
+		],
+		"places": [
+			"mining_island",
+			"crystal_hollows",
+			"gems"
+		]
+	},
+	{
+		"id": "mineshaft",
+		"name": "Glacite Mineshaft gemstones",
+		"tools": [
+			"DRILL",
+			"PICKAXE",
+			"GAUNTLET"
+		],
+		"breakingPower": true,
+		"factors": [
+			{
+				"base": 1000,
+				"stats": {
+					"MINING_SPEED": 1,
+					"GEMSTONE_MINING_SPEED": 1
+				}
+			},
+			{
+				"base": 400,
+				"stats": {
+					"MINING_FORTUNE": 1,
+					"GEMSTONE_FORTUNE": 1
+				}
+			},
+			{
+				"base": 179,
+				"stats": {
+					"PRISTINE": 79
+				}
+			},
+			{
+				"base": 120,
+				"stats": {
+					"GEMSTONE_SPREAD": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"MINING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"group": "Mining",
+		"tab": "Mineshafts",
+		"tips": [
+			"Pristine is the biggest earner: each point adds about 79% of your base gems",
+			"Glacite Golem is scored with 2 corpses looted"
+		],
+		"places": [
+			"mining_island",
+			"glacite",
+			"mineshaft",
+			"gems"
+		]
+	},
+	{
+		"id": "magma_fields",
+		"name": "Magma Fields topaz",
+		"tools": [
+			"DRILL",
+			"PICKAXE",
+			"GAUNTLET"
+		],
+		"breakingPower": true,
+		"factors": [
+			{
+				"base": 1000,
+				"stats": {
+					"MINING_SPEED": 1,
+					"GEMSTONE_MINING_SPEED": 1
+				}
+			},
+			{
+				"base": 400,
+				"stats": {
+					"MINING_FORTUNE": 1,
+					"GEMSTONE_FORTUNE": 1
+				}
+			},
+			{
+				"base": 179,
+				"stats": {
+					"PRISTINE": 79
+				}
+			},
+			{
+				"base": 120,
+				"stats": {
+					"GEMSTONE_SPREAD": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"MINING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"group": "Mining",
+		"tab": "Magma Fields",
+		"tips": [
+			"Pristine is the biggest earner: each point adds about 79% of your base gems"
+		],
+		"places": [
+			"mining_island",
+			"crystal_hollows",
+			"magma_fields",
+			"gems"
+		]
+	},
+	{
+		"id": "combat",
+		"name": "Combat (melee)",
+		"tools": [
+			"SWORD",
+			"LONGSWORD"
+		],
+		"crit": true,
+		"factors": [
+			{
+				"base": 5,
+				"stats": {
+					"DAMAGE": 1
+				}
+			},
+			{
+				"base": 150,
+				"stats": {
+					"STRENGTH": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"MELEE_DAMAGE_PERCENT": 1,
+					"DAMAGE_PERCENT": 1,
+					"LEVEL_DAMAGE_PERCENT": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"CRIT_BONUS_PERCENT": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"SWIPE_DAMAGE_PERCENT": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"ATTACK_SPEED": 1
+				},
+				"cap": 200,
+				"pow": 0.5
+			},
+			{
+				"base": 120,
+				"stats": {
+					"FEROCITY": 1
+				},
+				"pow": 0.5
+			},
+			{
+				"base": 100,
+				"stats": {
+					"COMBAT_WISDOM": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.35
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.35
+			}
+		],
+		"group": "Combat",
+		"tab": "Melee",
+		"power": {
+			"STRENGTH": 10.8,
+			"CRITICAL_DAMAGE": 10.8,
+			"INTELLIGENCE": 2.4
+		},
+		"tips": [
+			"For outside dungeons, so dungeon boosts are ignored",
+			"Accessory Power is scored with the Bloody power",
+			"Pet perks that need a certain position count for a quarter"
+		],
+		"places": [
+			"combat",
+			"melee"
+		]
+	},
+	{
+		"id": "mage",
+		"name": "Combat (mage)",
+		"tools": [
+			"SWORD",
+			"WAND"
+		],
+		"factors": [
+			{
+				"base": 100,
+				"stats": {
+					"DAMAGE_PERCENT": 1,
+					"LEVEL_DAMAGE_PERCENT": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"COMBAT_WISDOM": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.35
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.35
+			}
+		],
+		"group": "Combat",
+		"tab": "Mage",
+		"power": {
+			"INTELLIGENCE": 36
+		},
+		"tips": [
+			"For outside dungeons, so dungeon boosts are ignored",
+			"Accessory Power is scored with the Sighted power",
+			"Pet perks that need a certain position count for a quarter"
+		],
+		"places": [
+			"combat"
+		],
+		"toolIds": [
+			"BONZO_STAFF",
+			"STARRED_BONZO_STAFF",
+			"BAT_WAND",
+			"STARRED_BAT_WAND",
+			"HYPERION",
+			"MIDAS_STAFF",
+			"STARRED_MIDAS_STAFF",
+			"YETI_SWORD",
+			"STARRED_YETI_SWORD",
+			"GLACIAL_SCYTHE",
+			"STARRED_GLACIAL_SCYTHE",
+			"FROZEN_SCYTHE",
+			"CRYPT_DREADLORD_SWORD"
+		],
+		"ability": true
+	},
+	{
+		"id": "slayer_zombie",
+		"name": "Revenant Horror",
+		"group": "Slayers",
+		"tab": "Revenant",
+		"tools": [
+			"SWORD",
+			"LONGSWORD"
+		],
+		"places": [
+			"combat",
+			"slayer",
+			"undead",
+			"melee"
+		],
+		"power": {
+			"STRENGTH": 10.8,
+			"CRITICAL_DAMAGE": 10.8,
+			"INTELLIGENCE": 2.4
+		},
+		"slayer": {
+			"overhead": 15,
+			"type": "zombie",
+			"mobs": [
+				{
+					"name": "Crypt Ghouls in the Hub Crypts",
+					"xp": 49,
+					"health": 2000,
+					"gap": 0.7
+				}
+			],
+			"tiers": [
+				{
+					"health": 500,
+					"xp": 100,
+					"coins": 2000,
+					"combat": 0,
+					"level": 0,
+					"reward": 5,
+					"limit": 180
+				},
+				{
+					"health": 20000,
+					"xp": 1000,
+					"coins": 7500,
+					"combat": 5,
+					"level": 0,
+					"reward": 25,
+					"limit": 180
+				},
+				{
+					"health": 400000,
+					"xp": 2500,
+					"coins": 20000,
+					"combat": 10,
+					"level": 0,
+					"reward": 100,
+					"miniXp": 540,
+					"miniHealth": 50000,
+					"limit": 180
+				},
+				{
+					"health": 1500000,
+					"xp": 5000,
+					"coins": 50000,
+					"combat": 15,
+					"level": 0,
+					"reward": 500,
+					"miniXp": 1080,
+					"miniHealth": 300000,
+					"limit": 180
+				},
+				{
+					"health": 10000000,
+					"xp": 10000,
+					"coins": 100000,
+					"combat": 25,
+					"level": 7,
+					"reward": 1500,
+					"miniXp": 1560,
+					"miniHealth": 1300000,
+					"pause": 3,
+					"limit": 180
+				}
+			]
+		},
+		"tips": [
+			"Melee only: arrows heal the boss",
+			"Keep moving and keep hitting, or it heals",
+			"Auto-Slayer unlocks at Zombie Slayer 6 and removes the trip to Maddox"
+		],
+		"factors": [
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.1
+			}
+		]
+	},
+	{
+		"id": "slayer_spider",
+		"name": "Tarantula Broodfather",
+		"group": "Slayers",
+		"tab": "Tarantula",
+		"tools": [
+			"SWORD",
+			"LONGSWORD"
+		],
+		"places": [
+			"combat",
+			"slayer",
+			"arthropod",
+			"melee"
+		],
+		"power": {
+			"STRENGTH": 10.8,
+			"CRITICAL_DAMAGE": 10.8,
+			"INTELLIGENCE": 2.4
+		},
+		"slayer": {
+			"overhead": 15,
+			"type": "spider",
+			"mobs": [
+				{
+					"name": "Spiders near Arachne in the Spider's Den",
+					"xp": 50,
+					"health": 3000,
+					"gap": 0.7
+				}
+			],
+			"tiers": [
+				{
+					"health": 2500,
+					"xp": 250,
+					"coins": 2000,
+					"combat": 0,
+					"level": 0,
+					"reward": 5,
+					"limit": 180
+				},
+				{
+					"health": 50000,
+					"xp": 650,
+					"coins": 7500,
+					"combat": 5,
+					"level": 0,
+					"reward": 25,
+					"limit": 180
+				},
+				{
+					"health": 1000000,
+					"xp": 1500,
+					"coins": 20000,
+					"combat": 10,
+					"level": 0,
+					"reward": 100,
+					"miniXp": 225,
+					"miniHealth": 54000,
+					"limit": 180
+				},
+				{
+					"health": 2500000,
+					"xp": 3000,
+					"coins": 50000,
+					"combat": 15,
+					"level": 0,
+					"reward": 500,
+					"miniXp": 450,
+					"miniHealth": 250000,
+					"pause": 2,
+					"limit": 180
+				},
+				{
+					"health": 30000000,
+					"xp": 10000,
+					"coins": 100000,
+					"combat": 25,
+					"level": 7,
+					"reward": 1500,
+					"miniXp": 1500,
+					"miniHealth": 1300000,
+					"pause": 8,
+					"limit": 180
+				}
+			]
+		},
+		"tips": [
+			"Carry a shortbow for egg sacs, which stop you hitting the boss",
+			"Tier 5 health counts both the boss and the Conjoined Brood",
+			"Stay close, because it heals when it stops hurting you"
+		],
+		"factors": [
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.1
+			}
+		]
+	},
+	{
+		"id": "slayer_wolf",
+		"name": "Sven Packmaster",
+		"group": "Slayers",
+		"tab": "Sven",
+		"tools": [
+			"SWORD",
+			"LONGSWORD"
+		],
+		"places": [
+			"combat",
+			"slayer",
+			"animal",
+			"melee"
+		],
+		"power": {
+			"STRENGTH": 10.8,
+			"CRITICAL_DAMAGE": 10.8,
+			"INTELLIGENCE": 2.4
+		},
+		"slayer": {
+			"overhead": 15,
+			"type": "wolf",
+			"mobs": [
+				{
+					"name": "Howling and Pack Spirits in the wolf caves",
+					"xp": 76,
+					"health": 15000,
+					"gap": 0.7
+				}
+			],
+			"tiers": [
+				{
+					"health": 10000,
+					"xp": 750,
+					"coins": 2000,
+					"combat": 0,
+					"level": 0,
+					"reward": 5,
+					"limit": 240
+				},
+				{
+					"health": 500000,
+					"xp": 2000,
+					"coins": 7500,
+					"combat": 5,
+					"level": 0,
+					"reward": 25,
+					"limit": 240
+				},
+				{
+					"health": 2500000,
+					"xp": 5000,
+					"coins": 20000,
+					"combat": 10,
+					"level": 0,
+					"reward": 100,
+					"miniXp": 931,
+					"miniHealth": 500000,
+					"pause": 3,
+					"limit": 240
+				},
+				{
+					"health": 10000000,
+					"xp": 10000,
+					"coins": 50000,
+					"combat": 15,
+					"level": 0,
+					"reward": 500,
+					"miniXp": 1750,
+					"miniHealth": 1340000,
+					"pause": 8,
+					"limit": 240
+				},
+				{
+					"health": 60000000,
+					"xp": 20000,
+					"coins": 100000,
+					"combat": 25,
+					"level": 7,
+					"reward": 1500,
+					"miniXp": 3000,
+					"miniHealth": 4000000,
+					"pause": 25,
+					"damageShare": 0.8,
+					"limit": 240
+				}
+			]
+		},
+		"tips": [
+			"The Moonglade Marsh cave on Galatea is the biggest wolf spot",
+			"Save the Wolf Repellent for the possessed Alpha Chief in tier 5",
+			"Its true damage ignores Defense, so Health matters more"
+		],
+		"factors": [
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.2
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.1
+			}
+		]
+	},
+	{
+		"id": "slayer_enderman",
+		"name": "Voidgloom Seraph",
+		"group": "Slayers",
+		"tab": "Voidgloom",
+		"tools": [
+			"SWORD",
+			"LONGSWORD"
+		],
+		"places": [
+			"combat",
+			"slayer",
+			"ender",
+			"melee"
+		],
+		"power": {
+			"STRENGTH": 10.8,
+			"CRITICAL_DAMAGE": 10.8,
+			"INTELLIGENCE": 2.4
+		},
+		"slayer": {
+			"overhead": 15,
+			"type": "enderman",
+			"ferocityDivisor": 4,
+			"mobs": [
+				{
+					"name": "Zealot Bruisers",
+					"xp": 172,
+					"health": 65000,
+					"gap": 1.0
+				},
+				{
+					"name": "Voidling Fanatics in the Void Sepulture",
+					"xp": 274,
+					"health": 3500000,
+					"gap": 1.0
+				},
+				{
+					"name": "Voidling Extremists in the Void Sepulture",
+					"xp": 457,
+					"health": 8000000,
+					"gap": 1.2
+				}
+			],
+			"tiers": [
+				{
+					"health": 300000,
+					"xp": 2750,
+					"coins": 2000,
+					"combat": 0,
+					"level": 0,
+					"reward": 5,
+					"shieldHits": 15,
+					"limit": 240
+				},
+				{
+					"health": 12000000,
+					"xp": 6600,
+					"coins": 7500,
+					"combat": 5,
+					"level": 0,
+					"reward": 25,
+					"shieldHits": 30,
+					"pause": 3,
+					"limit": 240
+				},
+				{
+					"health": 50000000,
+					"xp": 11000,
+					"coins": 20000,
+					"combat": 10,
+					"level": 0,
+					"reward": 100,
+					"shieldHits": 60,
+					"pause": 6,
+					"miniXp": 1678,
+					"miniHealth": 12000000,
+					"limit": 240
+				},
+				{
+					"health": 210000000,
+					"xp": 22000,
+					"coins": 50000,
+					"combat": 15,
+					"level": 0,
+					"reward": 500,
+					"shieldHits": 100,
+					"pause": 20,
+					"miniXp": 2765,
+					"miniHealth": 35000000,
+					"limit": 240
+				}
+			]
+		},
+		"tips": [
+			"Break the hit shield with a Terminator, or Soulcry for extra Ferocity hits",
+			"Ferocity is only a quarter as strong once the shield is down",
+			"Kill the Yang Glyph beacon first, then the Nukekubi heads"
+		],
+		"factors": [
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.1
+			}
+		]
+	},
+	{
+		"id": "slayer_blaze",
+		"name": "Inferno Demonlord",
+		"group": "Slayers",
+		"tab": "Inferno",
+		"tools": [
+			"SWORD",
+			"LONGSWORD"
+		],
+		"places": [
+			"combat",
+			"slayer",
+			"infernal",
+			"crimson_isle",
+			"melee"
+		],
+		"power": {
+			"STRENGTH": 10.8,
+			"CRITICAL_DAMAGE": 10.8,
+			"INTELLIGENCE": 2.4
+		},
+		"slayer": {
+			"overhead": 15,
+			"type": "blaze",
+			"mobs": [
+				{
+					"name": "Mutated Blazes in the Stronghold",
+					"xp": 244,
+					"health": 1500000,
+					"gap": 1.0
+				},
+				{
+					"name": "Smoldering Blazes in the Smoldering Tomb",
+					"xp": 301,
+					"health": 5500000,
+					"gap": 0.8
+				},
+				{
+					"name": "Millennia-Aged Blazes in the Smoldering Tomb",
+					"xp": 435,
+					"health": 30000000,
+					"gap": 1.5
+				}
+			],
+			"tiers": [
+				{
+					"health": 2500000,
+					"xp": 6000,
+					"coins": 10000,
+					"combat": 0,
+					"level": 0,
+					"reward": 5,
+					"pause": 8,
+					"limit": 240
+				},
+				{
+					"health": 10000000,
+					"xp": 10000,
+					"coins": 25000,
+					"combat": 5,
+					"level": 0,
+					"reward": 25,
+					"pause": 12,
+					"damageShare": 0.7,
+					"attuned": true,
+					"limit": 240
+				},
+				{
+					"health": 45000000,
+					"xp": 14000,
+					"coins": 60000,
+					"combat": 10,
+					"level": 0,
+					"reward": 100,
+					"pause": 20,
+					"damageShare": 0.7,
+					"attuned": true,
+					"miniXp": 1714,
+					"miniHealth": 8750000,
+					"limit": 240
+				},
+				{
+					"health": 150000000,
+					"xp": 28000,
+					"coins": 150000,
+					"combat": 15,
+					"level": 0,
+					"reward": 500,
+					"pause": 25,
+					"damageShare": 0.7,
+					"attuned": true,
+					"miniXp": 2815,
+					"miniHealth": 21000000,
+					"limit": 240
+				}
+			]
+		},
+		"tips": [
+			"You need both a fire dagger and a spirit dagger from tier 2, because the shield blocks 99% of other damage",
+			"Drink a Re-heated Gummy Polar Bear in the Smoldering Tomb",
+			"Attunement changes every 8 hits: Ashen, Spirit, Auric, Crystal"
+		],
+		"factors": [
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 100,
+				"stats": {
+					"TRUE_DEFENSE": 1
+				},
+				"pow": 0.1
+			}
+		]
+	},
+	{
+		"id": "slayer_vampire",
+		"name": "Riftstalker Bloodfiend",
+		"group": "Slayers",
+		"tab": "Riftstalker",
+		"tools": [
+			"SWORD",
+			"PICKAXE"
+		],
+		"places": [
+			"vampire"
+		],
+		"power": {},
+		"slayer": {
+			"overhead": 12,
+			"type": "vampire",
+			"mobs": [
+				{
+					"name": "Vampires in Stillgore Chateau",
+					"xp": 30,
+					"health": 60,
+					"gap": 1.5
+				}
+			],
+			"tiers": [
+				{
+					"health": 500.0,
+					"xp": 360,
+					"coins": 2000,
+					"combat": 0,
+					"level": 0,
+					"reward": 10,
+					"pause": 8,
+					"limit": 300
+				},
+				{
+					"health": 880.0,
+					"xp": 450,
+					"coins": 4000,
+					"combat": 0,
+					"level": 0,
+					"reward": 25,
+					"pause": 15,
+					"limit": 300
+				},
+				{
+					"health": 1440.0,
+					"xp": 600,
+					"coins": 5000,
+					"combat": 0,
+					"level": 0,
+					"reward": 60,
+					"pause": 25,
+					"limit": 300
+				},
+				{
+					"health": 1920.0,
+					"xp": 750,
+					"coins": 7000,
+					"combat": 15,
+					"level": 0,
+					"reward": 120,
+					"pause": 30,
+					"limit": 300
+				},
+				{
+					"health": 2400.0,
+					"xp": 900,
+					"coins": 10000,
+					"combat": 25,
+					"level": 0,
+					"reward": 150,
+					"pause": 45,
+					"limit": 300
+				}
+			]
+		},
+		"tips": [
+			"Use a Steak Stake to finish the boss at 20% health",
+			"Use Holy Ice right after the Twinclaws warning",
+			"Costs are in Motes, and gear is earned inside the Rift"
+		],
+		"factors": [
+			{
+				"base": 7,
+				"stats": {
+					"RIFT_HEALTH": 1
+				},
+				"pow": 0.5
+			},
+			{
+				"base": 300,
+				"stats": {
+					"RIFT_TIME": 1
+				},
+				"pow": 0.15
+			},
+			{
+				"base": 100,
+				"stats": {
+					"RIFT_INTELLIGENCE": 1
+				},
+				"pow": 0.15
+			},
+			{
+				"base": 100,
+				"stats": {
+					"RIFT_MANA_REGEN": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 100,
+				"stats": {
+					"RIFT_WALK_SPEED": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"rift": true,
+		"toolIds": [
+			"SILVER_LACED_KARAMBIT",
+			"SILVERTWIST_KARAMBIT",
+			"LEECH_SWORD",
+			"WYLD_SWORD",
+			"SELF_RECURSIVE_PICKAXE",
+			"ANTI_SENTIENT_PICKAXE",
+			"EON_PICKAXE",
+			"CHRONO_PICKAXE"
+		]
+	},
+	{
+		"id": "dungeon_berserk",
+		"name": "Berserk",
+		"tools": [
+			"SWORD",
+			"LONGSWORD"
+		],
+		"crit": true,
+		"factors": [
+			{
+				"base": 5,
+				"stats": {
+					"DAMAGE": 1
+				}
+			},
+			{
+				"base": 150,
+				"stats": {
+					"STRENGTH": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"MELEE_DAMAGE_PERCENT": 1,
+					"DAMAGE_PERCENT": 1,
+					"LEVEL_DAMAGE_PERCENT": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"CRIT_BONUS_PERCENT": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"SWIPE_DAMAGE_PERCENT": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"ATTACK_SPEED": 1
+				},
+				"cap": 200,
+				"pow": 0.5
+			},
+			{
+				"base": 120,
+				"stats": {
+					"FEROCITY": 1
+				},
+				"pow": 0.5
+			},
+			{
+				"base": 100,
+				"stats": {
+					"COMBAT_WISDOM": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.35
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.35
+			}
+		],
+		"group": "Dungeons",
+		"tab": "Berserk",
+		"power": {
+			"STRENGTH": 10.8,
+			"CRITICAL_DAMAGE": 10.8,
+			"INTELLIGENCE": 2.4
+		},
+		"tips": [
+			"Necron heads count double, as they do on Floor 7",
+			"Aim for 700 Magical Power on Floor 7 and 1,500 in Master Mode 7",
+			"Being the only Berserk in the party doubles the class bonuses"
+		],
+		"places": [
+			"combat",
+			"dungeon",
+			"berserk",
+			"melee"
+		]
+	},
+	{
+		"id": "dungeon_archer",
+		"name": "Archer",
+		"tools": [
+			"BOW"
+		],
+		"crit": true,
+		"factors": [
+			{
+				"base": 5,
+				"stats": {
+					"DAMAGE": 1
+				}
+			},
+			{
+				"base": 150,
+				"stats": {
+					"STRENGTH": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"ARROW_DAMAGE_PERCENT": 1,
+					"DAMAGE_PERCENT": 1,
+					"LEVEL_DAMAGE_PERCENT": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"ARROWS_PERCENT": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"ATTACK_SPEED": 1
+				},
+				"cap": 200,
+				"pow": 0.7
+			},
+			{
+				"base": 120,
+				"stats": {
+					"FEROCITY": 1
+				}
+			},
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.3
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.3
+			}
+		],
+		"group": "Dungeons",
+		"tab": "Archer",
+		"power": {
+			"STRENGTH": 10.8,
+			"CRITICAL_DAMAGE": 10.8,
+			"INTELLIGENCE": 2.4
+		},
+		"tips": [
+			"Only shortbows are compared",
+			"A Terminator divides Crit Chance by 4, so it needs about 400% to always crit",
+			"Necron heads count double, as they do on Floor 7"
+		],
+		"places": [
+			"combat",
+			"dungeon",
+			"archer"
+		],
+		"toolIds": [
+			"MACHINE_GUN_BOW",
+			"DRAGON_SHORTBOW",
+			"SCORPION_BOW",
+			"ITEM_SPIRIT_BOW",
+			"STARRED_ITEM_SPIRIT_BOW",
+			"MOSQUITO_BOW",
+			"STARRED_MOSQUITO_BOW",
+			"JUJU_SHORTBOW",
+			"TERMINATOR",
+			"STARRED_TERMINATOR"
+		]
+	},
+	{
+		"id": "dungeon_mage",
+		"name": "Mage",
+		"tools": [
+			"SWORD",
+			"WAND"
+		],
+		"factors": [
+			{
+				"base": 100,
+				"stats": {
+					"DAMAGE_PERCENT": 1,
+					"LEVEL_DAMAGE_PERCENT": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"COMBAT_WISDOM": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.35
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.35
+			}
+		],
+		"group": "Dungeons",
+		"tab": "Mage",
+		"power": {
+			"INTELLIGENCE": 36
+		},
+		"tips": [
+			"Scored for right-click mage. Left-click mage needs about Catacombs 40 and billions of coins",
+			"Accessory Power is scored with the Sighted power",
+			"Cast the weapon you can spam: one-second cooldowns count for a fifth"
+		],
+		"places": [
+			"combat",
+			"dungeon",
+			"mage"
+		],
+		"toolIds": [
+			"BONZO_STAFF",
+			"STARRED_BONZO_STAFF",
+			"BAT_WAND",
+			"STARRED_BAT_WAND",
+			"HYPERION",
+			"MIDAS_STAFF",
+			"STARRED_MIDAS_STAFF",
+			"YETI_SWORD",
+			"STARRED_YETI_SWORD",
+			"GLACIAL_SCYTHE",
+			"STARRED_GLACIAL_SCYTHE",
+			"FROZEN_SCYTHE",
+			"CRYPT_DREADLORD_SWORD"
+		],
+		"ability": true
+	},
+	{
+		"id": "dungeon_tank",
+		"name": "Tank",
+		"tools": [
+			"SWORD",
+			"LONGSWORD"
+		],
+		"crit": true,
+		"factors": [
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 1
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 1
+			},
+			{
+				"base": 100,
+				"stats": {
+					"TRUE_DEFENSE": 1
+				},
+				"pow": 0.5
+			},
+			{
+				"base": 100,
+				"stats": {
+					"VITALITY": 1
+				},
+				"pow": 0.15
+			},
+			{
+				"base": 5,
+				"stats": {
+					"DAMAGE": 1
+				},
+				"pow": 0.15
+			},
+			{
+				"base": 150,
+				"stats": {
+					"STRENGTH": 1
+				},
+				"pow": 0.15
+			},
+			{
+				"base": 100,
+				"stats": {
+					"MELEE_DAMAGE_PERCENT": 1,
+					"DAMAGE_PERCENT": 1,
+					"LEVEL_DAMAGE_PERCENT": 1
+				},
+				"pow": 0.15
+			},
+			{
+				"base": 100,
+				"stats": {
+					"ATTACK_SPEED": 1
+				},
+				"cap": 200,
+				"pow": 0.075
+			},
+			{
+				"base": 120,
+				"stats": {
+					"FEROCITY": 1
+				},
+				"pow": 0.15
+			},
+			{
+				"base": 100,
+				"stats": {
+					"CRIT_BONUS_PERCENT": 1
+				},
+				"pow": 0.15
+			}
+		],
+		"group": "Dungeons",
+		"tab": "Tank",
+		"power": {
+			"HEALTH": 33.6,
+			"DEFENSE": 14.4
+		},
+		"tips": [
+			"Scored mostly by how much damage you can survive",
+			"Keep damage gear in a second set for clearing rooms in Master Mode 5 and up",
+			"Stay within 30 blocks of teammates so Diversion works"
+		],
+		"places": [
+			"combat",
+			"dungeon",
+			"tank"
+		],
+		"critPow": 0.15
+	},
+	{
+		"id": "dungeon_healer",
+		"name": "Healer",
+		"tools": [
+			"SWORD",
+			"LONGSWORD"
+		],
+		"crit": true,
+		"factors": [
+			{
+				"base": 100,
+				"stats": {
+					"MENDING": 1
+				},
+				"pow": 0.8
+			},
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.5
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.4
+			},
+			{
+				"base": 100,
+				"stats": {
+					"VITALITY": 1
+				},
+				"pow": 0.2
+			},
+			{
+				"base": 5,
+				"stats": {
+					"DAMAGE": 1
+				},
+				"pow": 0.4
+			},
+			{
+				"base": 150,
+				"stats": {
+					"STRENGTH": 1
+				},
+				"pow": 0.4
+			},
+			{
+				"base": 100,
+				"stats": {
+					"MELEE_DAMAGE_PERCENT": 1,
+					"DAMAGE_PERCENT": 1,
+					"LEVEL_DAMAGE_PERCENT": 1
+				},
+				"pow": 0.4
+			},
+			{
+				"base": 100,
+				"stats": {
+					"ATTACK_SPEED": 1
+				},
+				"cap": 200,
+				"pow": 0.2
+			},
+			{
+				"base": 120,
+				"stats": {
+					"FEROCITY": 1
+				},
+				"pow": 0.4
+			},
+			{
+				"base": 100,
+				"stats": {
+					"CRIT_BONUS_PERCENT": 1
+				},
+				"pow": 0.4
+			}
+		],
+		"group": "Dungeons",
+		"tab": "Healer",
+		"power": {
+			"STRENGTH": 10.8,
+			"CRITICAL_DAMAGE": 10.8,
+			"INTELLIGENCE": 2.4
+		},
+		"tips": [
+			"Scored as healing, then survival, then damage",
+			"Most parties want a healer who also deals damage, so keep a Berserk or Archer set too",
+			"Healers are most wanted on Master Mode 6"
+		],
+		"places": [
+			"combat",
+			"dungeon",
+			"healer"
+		],
+		"critPow": 0.4
+	},
+	{
+		"id": "water",
+		"group": "Fishing",
+		"tab": "Water",
+		"name": "Water sea creatures",
+		"tools": [
+			"FISHING_ROD"
+		],
+		"toolIds": [
+			"FISHING_ROD",
+			"CHALLENGE_ROD",
+			"CHAMP_ROD",
+			"LEGEND_ROD",
+			"ROD_OF_THE_SEA"
+		],
+		"fishing": {
+			"cap": 300,
+			"base": 30
+		},
+		"factors": [
+			{
+				"base": 20,
+				"stats": {
+					"SEA_CREATURE_CHANCE": 1
+				},
+				"cap": 100
+			},
+			{
+				"base": 100,
+				"stats": {
+					"DOUBLE_HOOK_CHANCE": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"FISHING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"tips": [
+			"Bait: Whale Bait for rare creatures, or Spiked Bait for +6 Sea Creature Chance"
+		],
+		"places": []
+	},
+	{
+		"id": "bayou",
+		"group": "Fishing",
+		"tab": "Bayou",
+		"name": "Backwater Bayou fishing",
+		"tools": [
+			"FISHING_ROD"
+		],
+		"toolIds": [
+			"FISHING_ROD",
+			"CHALLENGE_ROD",
+			"CHAMP_ROD",
+			"LEGEND_ROD",
+			"ROD_OF_THE_SEA"
+		],
+		"fishing": {
+			"cap": 200,
+			"base": 30
+		},
+		"factors": [
+			{
+				"base": 20,
+				"stats": {
+					"SEA_CREATURE_CHANCE": 1
+				},
+				"cap": 100
+			},
+			{
+				"base": 100,
+				"stats": {
+					"DOUBLE_HOOK_CHANCE": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"FISHING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"tips": [
+			"Bait: Whale Bait for rare creatures, or Spiked Bait for +6 Sea Creature Chance"
+		],
+		"places": [
+			"backwater_bayou",
+			"fishing_island"
+		]
+	},
+	{
+		"id": "lava",
+		"group": "Fishing",
+		"tab": "Lava",
+		"name": "Crimson Isle lava sea creatures",
+		"tools": [
+			"FISHING_ROD"
+		],
+		"toolIds": [
+			"STARTER_LAVA_ROD",
+			"POLISHED_TOPAZ_ROD",
+			"MAGMA_ROD",
+			"INFERNO_ROD",
+			"HELLFIRE_ROD"
+		],
+		"fishing": {
+			"cap": 350,
+			"base": 30
+		},
+		"factors": [
+			{
+				"base": 20,
+				"stats": {
+					"SEA_CREATURE_CHANCE": 1
+				},
+				"cap": 100
+			},
+			{
+				"base": 100,
+				"stats": {
+					"DOUBLE_HOOK_CHANCE": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"FISHING_WISDOM": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"tips": [
+			"Thunder and Magma Lord also boost damage to lava creatures, which isn't scored"
+		],
+		"places": [
+			"crimson_isle",
+			"combat_island"
+		]
+	},
+	{
+		"id": "hotspot",
+		"group": "Fishing",
+		"tab": "Hotspots",
+		"name": "Water hotspots",
+		"tools": [
+			"FISHING_ROD"
+		],
+		"toolIds": [
+			"FISHING_ROD",
+			"CHALLENGE_ROD",
+			"CHAMP_ROD",
+			"LEGEND_ROD",
+			"ROD_OF_THE_SEA"
+		],
+		"fishing": {
+			"cap": 300,
+			"base": 45
+		},
+		"factors": [
+			{
+				"base": 25,
+				"stats": {
+					"SEA_CREATURE_CHANCE": 1
+				},
+				"cap": 100
+			},
+			{
+				"base": 100,
+				"stats": {
+					"DOUBLE_HOOK_CHANCE": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"FISHING_WISDOM": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 100,
+				"stats": {
+					"HOTSPOT_CREATURES": 1
+				}
+			}
+		],
+		"tips": [
+			"Bait: Hotspot Bait, for +20% hotspot sea creatures"
+		],
+		"places": [
+			"hotspot"
+		]
+	},
+	{
+		"id": "lava_hotspot",
+		"group": "Fishing",
+		"tab": "Lava hotspots",
+		"name": "Crimson Isle lava hotspots",
+		"tools": [
+			"FISHING_ROD"
+		],
+		"toolIds": [
+			"STARTER_LAVA_ROD",
+			"POLISHED_TOPAZ_ROD",
+			"MAGMA_ROD",
+			"INFERNO_ROD",
+			"HELLFIRE_ROD"
+		],
+		"fishing": {
+			"cap": 350,
+			"base": 45
+		},
+		"factors": [
+			{
+				"base": 25,
+				"stats": {
+					"SEA_CREATURE_CHANCE": 1
+				},
+				"cap": 100
+			},
+			{
+				"base": 100,
+				"stats": {
+					"DOUBLE_HOOK_CHANCE": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"FISHING_WISDOM": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 100,
+				"stats": {
+					"HOTSPOT_CREATURES": 1
+				}
+			},
+			{
+				"base": 500,
+				"stats": {
+					"HEALTH": 1
+				},
+				"pow": 0.1
+			},
+			{
+				"base": 200,
+				"stats": {
+					"DEFENSE": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"tips": [
+			"Bait: Hotspot Bait, for +20% hotspot sea creatures"
+		],
+		"places": [
+			"hotspot",
+			"crimson_isle",
+			"combat_island"
+		]
+	},
+	{
+		"id": "trophy_fish",
+		"group": "Fishing",
+		"tab": "Trophy fish",
+		"name": "Crimson Isle trophy fish",
+		"tools": [
+			"FISHING_ROD"
+		],
+		"toolIds": [
+			"STARTER_LAVA_ROD",
+			"POLISHED_TOPAZ_ROD",
+			"MAGMA_ROD",
+			"INFERNO_ROD",
+			"HELLFIRE_ROD"
+		],
+		"fishing": {
+			"cap": 350,
+			"base": 45
+		},
+		"factors": [
+			{
+				"base": 100,
+				"stats": {
+					"TROPHY_FISH_CHANCE": 1
+				},
+				"cap": 250
+			},
+			{
+				"base": 100,
+				"stats": {
+					"TROPHY_QUALITY": 1,
+					"GOLD_TROPHIES": 0.33,
+					"DIAMOND_TROPHIES": 0.33
+				}
+			}
+		],
+		"tips": [
+			"Bait: Hot Bait, for +15 Fishing Speed and +5 Trophy Chance",
+			"Vanille only bites on a Starter Lava Rod with no enchants, so keep a clean one"
+		],
+		"places": [
+			"crimson_isle",
+			"combat_island",
+			"trophy"
+		]
+	},
+	{
+		"id": "trophy_frogs",
+		"group": "Fishing",
+		"tab": "Trophy frogs",
+		"name": "Lotus Atoll trophy frogs",
+		"tools": [
+			"FISHING_ROD"
+		],
+		"toolIds": [
+			"FISHING_ROD",
+			"CHALLENGE_ROD",
+			"CHAMP_ROD",
+			"LEGEND_ROD",
+			"ROD_OF_THE_SEA"
+		],
+		"fishing": {
+			"cap": 250,
+			"base": 45
+		},
+		"factors": [
+			{
+				"base": 100,
+				"stats": {
+					"TROPHY_FISH_CHANCE": 1
+				},
+				"cap": 250
+			},
+			{
+				"base": 100,
+				"stats": {
+					"TROPHY_QUALITY": 1,
+					"GOLD_TROPHIES": 0.33,
+					"DIAMOND_TROPHIES": 0.33
+				}
+			}
+		],
+		"tips": [
+			"Bait: Hot Bait, for +15 Fishing Speed and +5 Trophy Chance",
+			"Wear Froggles for wormholes (Reality Hopper) and a Red Sweater for Bullfrogs"
+		],
+		"places": [
+			"lotus_atoll",
+			"fishing_island",
+			"trophy"
+		]
+	},
+	{
+		"id": "treasure",
+		"group": "Fishing",
+		"tab": "Treasure",
+		"name": "Treasure fishing",
+		"tools": [
+			"FISHING_ROD"
+		],
+		"toolIds": [
+			"FISHING_ROD",
+			"CHALLENGE_ROD",
+			"CHAMP_ROD",
+			"LEGEND_ROD",
+			"ROD_OF_THE_SEA"
+		],
+		"fishing": {
+			"cap": 300,
+			"base": 30
+		},
+		"factors": [
+			{
+				"base": 6,
+				"stats": {
+					"TREASURE_CHANCE": 1
+				},
+				"cap": 100
+			},
+			{
+				"base": 100,
+				"stats": {
+					"TREASURE_QUALITY": 1
+				},
+				"pow": 0.5
+			}
+		],
+		"tips": [
+			"Bait: Golden Bait, for +5 Treasure Chance",
+			"Diver and Abyssal set bonuses only work while you are underwater"
+		],
+		"avoidSeaCreatures": true,
+		"places": [
+			"treasure"
+		]
+	},
+	{
+		"id": "worms",
+		"group": "Fishing",
+		"tab": "Worms",
+		"name": "Crystal Hollows lava worms",
+		"tools": [
+			"FISHING_ROD"
+		],
+		"toolIds": [
+			"STARTER_LAVA_ROD",
+			"POLISHED_TOPAZ_ROD",
+			"MAGMA_ROD",
+			"INFERNO_ROD",
+			"HELLFIRE_ROD"
+		],
+		"fishing": {
+			"cap": 300,
+			"base": 90
+		},
+		"factors": [
+			{
+				"base": 20,
+				"stats": {
+					"SEA_CREATURE_CHANCE": 1
+				},
+				"cap": 100
+			},
+			{
+				"base": 100,
+				"stats": {
+					"DOUBLE_HOOK_CHANCE": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"FISHING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"tips": [
+			"Bait: Worm Bait, for +60 Fishing Speed. Only worms will bite"
+		],
+		"places": [
+			"crystal_hollows",
+			"mining_island"
+		]
+	},
+	{
+		"id": "jerry",
+		"group": "Fishing",
+		"tab": "Jerry's",
+		"name": "Jerry's Workshop fishing",
+		"tools": [
+			"FISHING_ROD"
+		],
+		"toolIds": [
+			"FISHING_ROD",
+			"CHALLENGE_ROD",
+			"CHAMP_ROD",
+			"LEGEND_ROD",
+			"ROD_OF_THE_SEA"
+		],
+		"fishing": {
+			"cap": 300,
+			"base": 80
+		},
+		"factors": [
+			{
+				"base": 28,
+				"stats": {
+					"SEA_CREATURE_CHANCE": 1
+				},
+				"cap": 100
+			},
+			{
+				"base": 100,
+				"stats": {
+					"DOUBLE_HOOK_CHANCE": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"FISHING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"tips": [
+			"Bait: Frozen Bait, for +50 Fishing Speed and +8 Sea Creature Chance"
+		],
+		"places": [
+			"jerry"
+		]
+	},
+	{
+		"id": "foraging_fig",
+		"name": "Fig trees",
+		"tools": [
+			"AXE"
+		],
+		"factors": [
+			{
+				"base": 50,
+				"stats": {
+					"SWEEP": 1,
+					"FIG_SWEEP": 1
+				}
+			},
+			{
+				"base": 150,
+				"stats": {
+					"FORAGING_FORTUNE": 1,
+					"FIG_FORTUNE": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"FORAGING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"group": "Foraging",
+		"tab": "Fig",
+		"places": [
+			"foraging_island",
+			"fig"
+		]
+	},
+	{
+		"id": "foraging_mangrove",
+		"name": "Mangrove trees",
+		"tools": [
+			"AXE"
+		],
+		"factors": [
+			{
+				"base": 50,
+				"stats": {
+					"SWEEP": 1,
+					"MANGROVE_SWEEP": 1
+				}
+			},
+			{
+				"base": 150,
+				"stats": {
+					"FORAGING_FORTUNE": 1,
+					"MANGROVE_FORTUNE": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"FORAGING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"group": "Foraging",
+		"tab": "Mangrove",
+		"places": [
+			"foraging_island",
+			"mangrove"
+		]
+	},
+	{
+		"id": "foraging_helix",
+		"name": "Helix trees",
+		"tools": [
+			"AXE"
+		],
+		"factors": [
+			{
+				"base": 50,
+				"stats": {
+					"SWEEP": 1,
+					"HELIX_SWEEP": 1
+				}
+			},
+			{
+				"base": 150,
+				"stats": {
+					"FORAGING_FORTUNE": 1,
+					"HELIX_FORTUNE": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"FORAGING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"group": "Foraging",
+		"tab": "Helix",
+		"places": [
+			"foraging_island",
+			"helix"
+		]
+	},
+	{
+		"id": "farming",
+		"name": "Farming",
+		"tools": [
+			"FARMING_TOOL",
+			"HOE"
+		],
+		"toolSwap": false,
+		"factors": [
+			{
+				"base": 200,
+				"stats": {
+					"FARMING_FORTUNE": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"FARMING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"group": "Other",
+		"tab": "Farming",
+		"places": [
+			"garden"
+		]
+	},
+	{
+		"id": "hunting",
+		"name": "Hunting",
+		"tools": [],
+		"factors": [
+			{
+				"base": 150,
+				"stats": {
+					"HUNTING_FORTUNE": 1
+				}
+			},
+			{
+				"base": 100,
+				"stats": {
+					"HUNTING_WISDOM": 1
+				},
+				"pow": 0.1
+			}
+		],
+		"group": "Other",
+		"tab": "Hunting"
+	},
+	{
+		"id": "enchanting",
+		"name": "Enchanting",
+		"tools": [],
+		"factors": [
+			{
+				"base": 100,
+				"stats": {
+					"ENCHANTING_WISDOM": 1
+				}
+			}
+		],
+		"group": "Other",
+		"tab": "Enchanting"
+	},
+	{
+		"id": "alchemy",
+		"name": "Alchemy",
+		"tools": [],
+		"factors": [
+			{
+				"base": 100,
+				"stats": {
+					"ALCHEMY_WISDOM": 1
+				}
+			}
+		],
+		"group": "Other",
+		"tab": "Alchemy"
+	},
+	{
+		"id": "taming",
+		"name": "Taming",
+		"tools": [],
+		"factors": [
+			{
+				"base": 100,
+				"stats": {
+					"TAMING_WISDOM": 1
+				}
+			}
+		],
+		"group": "Other",
+		"tab": "Taming"
+	},
+	{
+		"id": "carpentry",
+		"name": "Carpentry",
+		"tools": [],
+		"factors": [
+			{
+				"base": 100,
+				"stats": {
+					"CARPENTRY_WISDOM": 1
+				}
+			}
+		],
+		"group": "Other",
+		"tab": "Carpentry"
+	}
+]

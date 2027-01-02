@@ -6,12 +6,8 @@ import dev.everythingsb.core.*;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -106,16 +102,6 @@ public class FishingTracker implements Module, Tracker {
         History.load();
         pet.resetRate();
         pet.registerPicker(Keys.PET_FISHING);
-        ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-            if (screen instanceof AbstractContainerScreen<?> container) {
-                ScreenEvents.afterTick(screen).register(sc -> {
-                    var slots = container.getMenu().slots;
-                    // the last 36 slots are your own inventory
-                    Gear.scan(strip(sc.getTitle().getString()),
-                            slots.stream().limit(Math.max(0, slots.size() - 36)).map(slot -> slot.getItem()).toList());
-                });
-            }
-        });
     }
 
     @Override
@@ -164,7 +150,7 @@ public class FishingTracker implements Module, Tracker {
         wanted = ids;
         if (++ticks % 20 == 0) {
             readTab(mc);
-            upgrade = Upgrades.next(mc.player);
+            if (config.showUpgrade && session.active()) upgrade = dev.skyupgrade.client.UpgradeModule.next(upgradeTab());
         }
     }
 
@@ -221,6 +207,15 @@ public class FishingTracker implements Module, Tracker {
         }
     }
 
+    /** The upgrades tab for where you fish. */
+    private String upgradeTab() {
+        boolean lava = spot.endsWith("(lava)");
+        if (area.contains("Crystal Hollows")) return "worms";
+        if (area.contains("Bayou")) return "bayou";
+        if (area.contains("Jerry")) return "jerry";
+        return lava ? "lava" : "water";
+    }
+
     private static double price(String id) { return Prices.get(id, config.priceMode); }
 
     private static double profit() {
@@ -240,26 +235,6 @@ public class FishingTracker implements Module, Tracker {
         xp.reset();
         stash.reset();
         pet.resetRate();
-    }
-
-    /** Rod, armor and enchant suggestions. Not shown anywhere right now. */
-    public static void gearCards(Ui ui) {
-        var player = Minecraft.getInstance().player;
-        if (player == null) return;
-        ui.header("Your next fishing upgrades");
-        double speed = 0;
-        for (String line : lastStats) {
-            Matcher m = Pattern.compile("Fishing Speed.*?([\\d,.]+)\\s*$").matcher(line);
-            if (m.find()) speed = Pet.number(m.group(1));
-        }
-        for (String line : Gear.report(player, speed)) {
-            int colon = line.indexOf(':');
-            if (line.startsWith("  ") || colon < 0) { ui.note(line.trim()); continue; }
-            String body = line.substring(colon + 1).trim();
-            boolean upgrade = body.contains("->");
-            ui.card(line.substring(0, colon), upgrade ? "UPGRADE" : "", body.replace("->", ">>"),
-                    upgrade ? Ui.GOLD : Ui.PURPLE, -1);
-        }
     }
 
     public static List<Rates.Spot> spots() { return History.spots(); }

@@ -27,7 +27,7 @@ public class Config {
         public HudPos() {}
         public HudPos(int x, int y) { this.x = x; this.y = y; }
     }
-    public HudPos fishingHud = new HudPos(6, 40), foragingHud = new HudPos(160, 40), miningHud = new HudPos(314, 40);
+    public HudPos fishingHud = new HudPos(6, 40), foragingHud = new HudPos(160, 40), miningHud = new HudPos(314, 40), miningProfitHud = new HudPos(9999, 9999);
     /** Items clicked off a tracker, as "tracker:ITEM_ID". */
     public java.util.Set<String> hidden = new java.util.HashSet<>();
     public java.util.Set<String> owned = new java.util.HashSet<>(), ticked = new java.util.HashSet<>();

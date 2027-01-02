@@ -34,6 +34,7 @@ public final class Keys {
     }
     public static final KeyMapping SEARCH = key("search", NONE);
     public static final KeyMapping SEARCH_BAZAAR = key("search_bazaar", NONE);
+    public static final KeyMapping UPGRADES = key("upgrades", InputConstants.KEY_U);
     public static final KeyMapping ROUTE_NEXT = key("route_next", NONE);
     public static final KeyMapping ROUTE_BACK = key("route_back", NONE);
     public static final KeyMapping FIND_ON_AH = key("find_on_ah", NONE);

@@ -86,6 +86,43 @@ public final class Ui {
         sliders.add(hit);
     }
 
+    /** True while the settings search looks through every page. */
+    public boolean searching() { return find != null; }
+
+    /** A value with - and + buttons. Holding Shift steps ten times as far. */
+    public void stepper(String label, String value, java.util.function.IntConsumer step) {
+        if (skip(label)) return;
+        int size = net.minecraft.client.Minecraft.getInstance().hasShiftDown() ? 10 : 1, right = x + w - 8;
+        g.fill(x, y, x + w, y + 20, Panel.fade(CARD, Panel.menuOpacity()));
+        g.text(font, label, x + 8, y + 6, WHITE, true);
+        small("-", right - 92, () -> step.accept(-size));
+        small("+", right - 14, () -> step.accept(size));
+        g.text(font, value, right - 46 - font.width(value) / 2, y + 6, ACCENT, true);
+        y += 23;
+    }
+
+    private void small(String text, int left, Runnable action) {
+        Panel.button(g, font, text, left, y + 3, 14, 14, ACCENT, mouseX >= left && mouseX < left + 14 && mouseY >= y + 3 && mouseY < y + 17);
+        hits.add(new Hit(left, y + 3, 14, 14, action));
+    }
+
+    /** One of a row of small buttons. */
+    public record Chip(String label, boolean on, Runnable action) {}
+
+    /** Small buttons next to each other, over as many rows as they need. */
+    public void chips(List<Chip> chips) {
+        if (find != null) return;
+        int left = x;
+        for (Chip c : chips) {
+            int width = font.width(c.label()) + 12;
+            if (left > x && left + width > x + w) { left = x; y += 18; }
+            Panel.button(g, font, c.label(), left, y, width, 15, c.on() ? ACCENT : LABEL, mouseX >= left && mouseX < left + width && mouseY >= y && mouseY < y + 15);
+            hits.add(new Hit(left, y, width, 15, c.action()));
+            left += width + 4;
+        }
+        y += 20;
+    }
+
     /** Plain label and value. */
     public void line(String label, String value, int color) {
         if (skip(label)) return;

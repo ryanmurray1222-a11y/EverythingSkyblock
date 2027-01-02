@@ -3,8 +3,12 @@
 `/se` or `/everythingskyblock` opens the menu. Pets: hover in the Pets menu, P = fishing, O = foraging, I = mining.
 
 `/se gui` moves and resizes trackers (drag, then scroll to resize). Keys are under Options > Controls > Key Binds.
-Open your inventory to pause, reset, or click an item off a tracker. Upgrade lists are in
-`src/main/resources/upgrades.txt`, corpse loot tables in `corpses.txt`.
+Open your inventory to pause, reset, or click an item off a tracker. Corpse loot tables are in
+`src/main/resources/corpses.txt`.
+
+Mining is in `io/github/miningcomms` (`/comms`, `/nav`) and upgrades in `dev/skyupgrade` (U or `/se upgrades`). Skills and
+routes for upgrades are in `src/main/resources/assets/skyupgrade`. Keep `THIRD_PARTY.md`, `LICENSE.txt` and
+`THIRD_PARTY_LICENSES.txt` in the resources: the data in them has to be credited.
 
 Enchant max levels for the rainbow colour are in `enchants.txt`, Enigma Soul spots (from the Hypixel SkyBlock Wiki) in
 `enigma_souls.txt`, and short warp commands at the top of `features/commands/ShortcutModule.java`.

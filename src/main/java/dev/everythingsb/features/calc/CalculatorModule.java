@@ -2,7 +2,6 @@ package dev.everythingsb.features.calc;
 
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
-import dev.everythingsb.features.mining.MiningTracker;
 import dev.everythingsb.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -34,11 +33,12 @@ public class CalculatorModule implements Module {
     private static final double[] TARGETS = {0, 5e6, 10e6, 15e6, 20e6, 30e6, 50e6, 75e6};
 
     private final Map<String, List<Loot>> tables = new HashMap<>();
-    private final MiningTracker mining;
+    /** What mining has earned an hour this session. */
+    private final java.util.function.DoubleSupplier mining;
     private int ticks;
     private boolean detected;
 
-    public CalculatorModule(MiningTracker mining) { this.mining = mining; }
+    public CalculatorModule(java.util.function.DoubleSupplier mining) { this.mining = mining; }
 
     @Override public String id() { return "calc"; }
     @Override public String name() { return "Calculators"; }
@@ -176,7 +176,7 @@ public class CalculatorModule implements Module {
         ui.button("Compare with", c.targetCoins == 0 ? "my mining tracker" : Fmt.num(c.targetCoins) + "/h",
                 () -> c.targetCoins = next(Arrays.stream(TARGETS).boxed().toList(), c.targetCoins));
 
-        double target = c.targetCoins == 0 ? mining.coinsPerHour() : c.targetCoins;
+        double target = c.targetCoins == 0 ? mining.getAsDouble() : c.targetCoins;
         double seconds = c.entrySeconds + looted * c.secondsPerCorpse;
         double rate = looted == 0 ? 0 : total / seconds * 3600;
         String verdict, why;

@@ -1,0 +1,4019 @@
+{
+	"enchants": [
+		{
+			"id": "fortune",
+			"name": "Fortune",
+			"types": [
+				"PICKAXE",
+				"DRILL",
+				"GAUNTLET"
+			],
+			"levels": [
+				{
+					"MINING_FORTUNE": 10
+				},
+				{
+					"MINING_FORTUNE": 20
+				},
+				{
+					"MINING_FORTUNE": 30
+				},
+				{
+					"MINING_FORTUNE": 45
+				}
+			]
+		},
+		{
+			"id": "pristine",
+			"name": "Prismatic",
+			"types": [
+				"PICKAXE",
+				"DRILL",
+				"GAUNTLET"
+			],
+			"levels": [
+				{
+					"PRISTINE": 0.5
+				},
+				{
+					"PRISTINE": 1
+				},
+				{
+					"PRISTINE": 1.5
+				},
+				{
+					"PRISTINE": 2
+				},
+				{
+					"PRISTINE": 2.5
+				}
+			]
+		},
+		{
+			"id": "lapidary",
+			"name": "Lapidary",
+			"types": [
+				"PICKAXE",
+				"DRILL",
+				"GAUNTLET"
+			],
+			"levels": [
+				{
+					"GEMSTONE_FORTUNE": 10,
+					"GEMSTONE_MINING_SPEED": 20
+				},
+				{
+					"GEMSTONE_FORTUNE": 20,
+					"GEMSTONE_MINING_SPEED": 40
+				},
+				{
+					"GEMSTONE_FORTUNE": 30,
+					"GEMSTONE_MINING_SPEED": 60
+				},
+				{
+					"GEMSTONE_FORTUNE": 40,
+					"GEMSTONE_MINING_SPEED": 80
+				},
+				{
+					"GEMSTONE_FORTUNE": 50,
+					"GEMSTONE_MINING_SPEED": 100
+				}
+			]
+		},
+		{
+			"id": "harvesting",
+			"name": "Harvesting",
+			"types": [
+				"FARMING_TOOL",
+				"HOE"
+			],
+			"levels": [
+				{
+					"FARMING_FORTUNE": 12.5
+				},
+				{
+					"FARMING_FORTUNE": 25.0
+				},
+				{
+					"FARMING_FORTUNE": 37.5
+				},
+				{
+					"FARMING_FORTUNE": 50.0
+				},
+				{
+					"FARMING_FORTUNE": 62.5
+				},
+				{
+					"FARMING_FORTUNE": 75.0
+				}
+			]
+		},
+		{
+			"id": "cultivating",
+			"name": "Cultivating",
+			"types": [
+				"FARMING_TOOL",
+				"HOE"
+			],
+			"levels": [
+				{
+					"FARMING_FORTUNE": 2,
+					"FARMING_WISDOM": 1
+				}
+			]
+		},
+		{
+			"id": "pesterminator",
+			"name": "Pesterminator",
+			"types": [
+				"HELMET",
+				"CHESTPLATE",
+				"LEGGINGS",
+				"BOOTS"
+			],
+			"levels": [
+				{
+					"FARMING_FORTUNE": 2,
+					"BONUS_PEST_CHANCE": 1
+				},
+				{
+					"FARMING_FORTUNE": 4,
+					"BONUS_PEST_CHANCE": 2
+				},
+				{
+					"FARMING_FORTUNE": 6,
+					"BONUS_PEST_CHANCE": 3
+				},
+				{
+					"FARMING_FORTUNE": 8,
+					"BONUS_PEST_CHANCE": 4
+				},
+				{
+					"FARMING_FORTUNE": 10,
+					"BONUS_PEST_CHANCE": 5
+				},
+				{
+					"FARMING_FORTUNE": 12,
+					"BONUS_PEST_CHANCE": 6
+				}
+			]
+		},
+		{
+			"id": "absorb",
+			"name": "Absorb",
+			"types": [
+				"AXE"
+			],
+			"levels": [
+				{
+					"FORAGING_FORTUNE": 2,
+					"FORAGING_WISDOM": 1
+				}
+			]
+		},
+		{
+			"id": "angler",
+			"name": "Angler",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"levels": [
+				{
+					"SEA_CREATURE_CHANCE": 1
+				},
+				{
+					"SEA_CREATURE_CHANCE": 2
+				},
+				{
+					"SEA_CREATURE_CHANCE": 3
+				},
+				{
+					"SEA_CREATURE_CHANCE": 4
+				},
+				{
+					"SEA_CREATURE_CHANCE": 5
+				},
+				{
+					"SEA_CREATURE_CHANCE": 6
+				}
+			]
+		},
+		{
+			"id": "piscary",
+			"name": "Piscary",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"levels": [
+				{
+					"FISHING_SPEED": 1
+				},
+				{
+					"FISHING_SPEED": 2
+				},
+				{
+					"FISHING_SPEED": 3
+				},
+				{
+					"FISHING_SPEED": 4
+				},
+				{
+					"FISHING_SPEED": 5
+				},
+				{
+					"FISHING_SPEED": 6
+				},
+				{
+					"FISHING_SPEED": 7
+				}
+			]
+		},
+		{
+			"id": "growth",
+			"name": "Growth",
+			"types": [
+				"HELMET",
+				"CHESTPLATE",
+				"LEGGINGS",
+				"BOOTS"
+			],
+			"levels": [
+				{
+					"HEALTH": 15
+				},
+				{
+					"HEALTH": 30
+				},
+				{
+					"HEALTH": 45
+				},
+				{
+					"HEALTH": 60
+				},
+				{
+					"HEALTH": 75
+				},
+				{
+					"HEALTH": 90
+				},
+				{
+					"HEALTH": 105
+				}
+			]
+		},
+		{
+			"id": "protection",
+			"name": "Protection",
+			"types": [
+				"HELMET",
+				"CHESTPLATE",
+				"LEGGINGS",
+				"BOOTS"
+			],
+			"levels": [
+				{
+					"DEFENSE": 4
+				},
+				{
+					"DEFENSE": 8
+				},
+				{
+					"DEFENSE": 12
+				},
+				{
+					"DEFENSE": 16
+				},
+				{
+					"DEFENSE": 20
+				},
+				{
+					"DEFENSE": 25
+				},
+				{
+					"DEFENSE": 30
+				}
+			]
+		},
+		{
+			"id": "big_brain",
+			"name": "Big Brain",
+			"types": [
+				"HELMET"
+			],
+			"levels": [
+				{
+					"INTELLIGENCE": 5
+				},
+				{
+					"INTELLIGENCE": 10
+				},
+				{
+					"INTELLIGENCE": 15
+				},
+				{
+					"INTELLIGENCE": 20
+				},
+				{
+					"INTELLIGENCE": 25
+				}
+			]
+		},
+		{
+			"id": "critical",
+			"name": "Critical",
+			"types": [
+				"SWORD",
+				"LONGSWORD",
+				"GAUNTLET"
+			],
+			"levels": [
+				{
+					"CRITICAL_DAMAGE": 10
+				},
+				{
+					"CRITICAL_DAMAGE": 20
+				},
+				{
+					"CRITICAL_DAMAGE": 30
+				},
+				{
+					"CRITICAL_DAMAGE": 40
+				},
+				{
+					"CRITICAL_DAMAGE": 50
+				},
+				{
+					"CRITICAL_DAMAGE": 70
+				},
+				{
+					"CRITICAL_DAMAGE": 100
+				}
+			]
+		},
+		{
+			"id": "sharpness",
+			"name": "Sharpness",
+			"types": [
+				"SWORD",
+				"LONGSWORD",
+				"GAUNTLET"
+			],
+			"levels": [
+				{
+					"MELEE_DAMAGE_PERCENT": 5
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 10
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 15
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 20
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 30
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 45
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 65
+				}
+			]
+		},
+		{
+			"id": "vicious",
+			"name": "Vicious",
+			"types": [
+				"SWORD",
+				"LONGSWORD",
+				"GAUNTLET",
+				"BOW"
+			],
+			"levels": [
+				{
+					"FEROCITY": 1
+				},
+				{
+					"FEROCITY": 2
+				},
+				{
+					"FEROCITY": 3
+				},
+				{
+					"FEROCITY": 4
+				},
+				{
+					"FEROCITY": 5
+				}
+			]
+		},
+		{
+			"id": "lure",
+			"name": "Lure",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"levels": [
+				{
+					"LURE": 5
+				},
+				{
+					"LURE": 10
+				},
+				{
+					"LURE": 15
+				},
+				{
+					"LURE": 20
+				},
+				{
+					"LURE": 25
+				},
+				{
+					"LURE": 30
+				}
+			]
+		},
+		{
+			"id": "quick_bite",
+			"name": "Quick Bite",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"levels": [
+				{
+					"QUICK_BITE": 5
+				},
+				{
+					"QUICK_BITE": 10
+				},
+				{
+					"QUICK_BITE": 15
+				},
+				{
+					"QUICK_BITE": 20
+				},
+				{
+					"QUICK_BITE": 25
+				}
+			]
+		},
+		{
+			"id": "ultimate_flash",
+			"name": "Flash",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"levels": [
+				{
+					"INSTANT_BITE": 1
+				},
+				{
+					"INSTANT_BITE": 2
+				},
+				{
+					"INSTANT_BITE": 3
+				},
+				{
+					"INSTANT_BITE": 4
+				},
+				{
+					"INSTANT_BITE": 5
+				}
+			]
+		},
+		{
+			"id": "luck_of_the_sea",
+			"name": "Luck of the Sea",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"levels": [
+				{
+					"TREASURE_CHANCE": 0.5
+				},
+				{
+					"TREASURE_CHANCE": 1.0
+				},
+				{
+					"TREASURE_CHANCE": 1.5
+				},
+				{
+					"TREASURE_CHANCE": 2.0
+				},
+				{
+					"TREASURE_CHANCE": 2.5
+				},
+				{
+					"TREASURE_CHANCE": 3.0
+				},
+				{
+					"TREASURE_CHANCE": 3.5
+				}
+			]
+		},
+		{
+			"id": "blessing",
+			"name": "Blessing",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"levels": [
+				{
+					"TREASURE_QUALITY": 2
+				},
+				{
+					"TREASURE_QUALITY": 4
+				},
+				{
+					"TREASURE_QUALITY": 6
+				},
+				{
+					"TREASURE_QUALITY": 8
+				},
+				{
+					"TREASURE_QUALITY": 10
+				},
+				{
+					"TREASURE_QUALITY": 12
+				}
+			]
+		},
+		{
+			"id": "charm",
+			"name": "Charm",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"levels": [
+				{
+					"TROPHY_QUALITY": 2
+				},
+				{
+					"TROPHY_QUALITY": 4
+				},
+				{
+					"TROPHY_QUALITY": 6
+				},
+				{
+					"TROPHY_QUALITY": 8
+				},
+				{
+					"TROPHY_QUALITY": 10
+				},
+				{
+					"TROPHY_QUALITY": 12
+				}
+			]
+		},
+		{
+			"id": "smite",
+			"name": "Smite",
+			"types": [
+				"SWORD",
+				"LONGSWORD",
+				"GAUNTLET"
+			],
+			"where": [
+				"undead",
+				"dungeon"
+			],
+			"levels": [
+				{
+					"MELEE_DAMAGE_PERCENT": 5
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 10
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 15
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 20
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 30
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 40
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 50
+				}
+			]
+		},
+		{
+			"id": "bane_of_arthropods",
+			"name": "Bane of Arthropods",
+			"types": [
+				"SWORD",
+				"LONGSWORD",
+				"GAUNTLET"
+			],
+			"where": [
+				"arthropod"
+			],
+			"levels": [
+				{
+					"MELEE_DAMAGE_PERCENT": 5
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 10
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 15
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 20
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 30
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 40
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 50
+				}
+			]
+		},
+		{
+			"id": "ender_slayer",
+			"name": "Ender Slayer",
+			"types": [
+				"SWORD",
+				"LONGSWORD",
+				"GAUNTLET"
+			],
+			"where": [
+				"ender"
+			],
+			"levels": [
+				{
+					"MELEE_DAMAGE_PERCENT": 5
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 10
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 15
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 20
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 30
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 40
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 50
+				}
+			]
+		},
+		{
+			"id": "smoldering",
+			"name": "Smoldering",
+			"types": [
+				"SWORD",
+				"LONGSWORD",
+				"GAUNTLET"
+			],
+			"where": [
+				"infernal"
+			],
+			"levels": [
+				{
+					"MELEE_DAMAGE_PERCENT": 5
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 10
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 15
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 20
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 30
+				}
+			]
+		},
+		{
+			"id": "giant_killer",
+			"name": "Giant Killer",
+			"types": [
+				"SWORD",
+				"LONGSWORD",
+				"GAUNTLET"
+			],
+			"where": [
+				"slayer",
+				"dungeon"
+			],
+			"levels": [
+				{
+					"MELEE_DAMAGE_PERCENT": 5
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 10
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 15
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 20
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 30
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 45
+				},
+				{
+					"MELEE_DAMAGE_PERCENT": 65
+				}
+			]
+		},
+		{
+			"id": "power",
+			"name": "Power",
+			"types": [
+				"BOW"
+			],
+			"where": [
+				"archer"
+			],
+			"levels": [
+				{
+					"ARROW_DAMAGE_PERCENT": 5
+				},
+				{
+					"ARROW_DAMAGE_PERCENT": 10
+				},
+				{
+					"ARROW_DAMAGE_PERCENT": 15
+				},
+				{
+					"ARROW_DAMAGE_PERCENT": 20
+				},
+				{
+					"ARROW_DAMAGE_PERCENT": 30
+				},
+				{
+					"ARROW_DAMAGE_PERCENT": 50
+				},
+				{
+					"ARROW_DAMAGE_PERCENT": 65
+				}
+			]
+		}
+	],
+	"parts": [
+		{
+			"id": "MITHRIL_DRILL_ENGINE",
+			"name": "Mithril-Plated Drill Engine",
+			"slot": "engine",
+			"types": [
+				"DRILL"
+			],
+			"stats": {
+				"MINING_SPEED": 75,
+				"MINING_FORTUNE": 5
+			},
+			"requires": {
+				"HOTM": 3
+			}
+		},
+		{
+			"id": "TITANIUM_DRILL_ENGINE",
+			"name": "Titanium-Plated Drill Engine",
+			"slot": "engine",
+			"types": [
+				"DRILL"
+			],
+			"stats": {
+				"MINING_SPEED": 150,
+				"MINING_FORTUNE": 15
+			},
+			"requires": {
+				"HOTM": 5
+			}
+		},
+		{
+			"id": "RUBY_POLISHED_DRILL_ENGINE",
+			"name": "Ruby-Polished Drill Engine",
+			"slot": "engine",
+			"types": [
+				"DRILL"
+			],
+			"stats": {
+				"MINING_SPEED": 250,
+				"MINING_FORTUNE": 30
+			},
+			"requires": {
+				"HOTM": 7
+			}
+		},
+		{
+			"id": "SAPPHIRE_POLISHED_DRILL_ENGINE",
+			"name": "Sapphire-Polished Drill Engine",
+			"slot": "engine",
+			"types": [
+				"DRILL"
+			],
+			"stats": {
+				"MINING_SPEED": 400,
+				"MINING_FORTUNE": 50
+			},
+			"requires": {
+				"HOTM": 8
+			}
+		},
+		{
+			"id": "AMBER_POLISHED_DRILL_ENGINE",
+			"name": "Amber-Polished Drill Engine",
+			"slot": "engine",
+			"types": [
+				"DRILL"
+			],
+			"stats": {
+				"MINING_SPEED": 600,
+				"MINING_FORTUNE": 100
+			},
+			"requires": {
+				"HOTM": 9
+			}
+		},
+		{
+			"id": "SPEEDY_LINE",
+			"name": "Speedy Line",
+			"slot": "line",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"FISHING_SPEED": 10
+			},
+			"requires": {
+				"FISHING": 5
+			}
+		},
+		{
+			"id": "TITAN_LINE",
+			"name": "Titan Line",
+			"slot": "line",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"DOUBLE_HOOK_CHANCE": 2
+			},
+			"requires": {
+				"FISHING": 30
+			}
+		},
+		{
+			"id": "TROPHY_LINE",
+			"name": "Trophy Line",
+			"slot": "line",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"TROPHY_FISH_CHANCE": 5
+			},
+			"requires": {
+				"FISHING": 20
+			}
+		},
+		{
+			"id": "SHREDDED_LINE",
+			"name": "Shredded Line",
+			"slot": "line",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"DAMAGE": 250,
+				"FEROCITY": 50
+			},
+			"requires": {
+				"FISHING": 20
+			}
+		},
+		{
+			"id": "TREASURE_HOOK",
+			"name": "Treasure Hook",
+			"slot": "hook",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"NO_SEA_CREATURES": 1
+			},
+			"requires": {
+				"FISHING": 25
+			}
+		},
+		{
+			"id": "HOTSPOT_HOOK",
+			"name": "Hotspot Hook",
+			"slot": "hook",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"HOTSPOT_CREATURES": 20
+			},
+			"requires": {
+				"FISHING": 20
+			}
+		},
+		{
+			"id": "HOTSPOT_SINKER",
+			"name": "Hotspot Sinker",
+			"slot": "sinker",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"HOTSPOT_BONUS": 1
+			},
+			"requires": {
+				"FISHING": 20
+			}
+		},
+		{
+			"id": "COMMON_HOOK",
+			"name": "Common Hook",
+			"slot": "hook",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"COMMON_SEA_CREATURES": 25
+			},
+			"requires": {}
+		},
+		{
+			"id": "UNCOMMON_HOOK",
+			"name": "Uncommon Hook",
+			"slot": "hook",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"UNCOMMON_SEA_CREATURES": 25
+			},
+			"requires": {}
+		},
+		{
+			"id": "RARE_HOOK",
+			"name": "Rare Hook",
+			"slot": "hook",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"RARE_SEA_CREATURES": 25
+			},
+			"requires": {}
+		},
+		{
+			"id": "EPIC_HOOK",
+			"name": "Epic Hook",
+			"slot": "hook",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"EPIC_SEA_CREATURES": 25
+			},
+			"requires": {}
+		},
+		{
+			"id": "PHANTOM_HOOK",
+			"name": "Spooky Hook",
+			"slot": "hook",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"SPOOKY_SEA_CREATURES": 20
+			},
+			"requires": {
+				"FISHING": 21
+			}
+		},
+		{
+			"id": "STINGY_SINKER",
+			"name": "Stingy Sinker",
+			"slot": "sinker",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"BAIT_SAVING": 10
+			},
+			"requires": {
+				"FISHING": 5
+			}
+		},
+		{
+			"id": "COD_SINKER",
+			"name": "Cod Sinker",
+			"slot": "sinker",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"FREE_MATERIALS": 1
+			},
+			"requires": {
+				"FISHING": 5
+			}
+		},
+		{
+			"id": "ICY_SINKER",
+			"name": "Icy Sinker",
+			"slot": "sinker",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"FREE_MATERIALS": 1
+			},
+			"requires": {
+				"FISHING": 5
+			}
+		},
+		{
+			"id": "PRISMARINE_SINKER",
+			"name": "Prismarine Sinker",
+			"slot": "sinker",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"FREE_MATERIALS": 1
+			},
+			"requires": {
+				"FISHING": 5
+			}
+		},
+		{
+			"id": "CHUM_SINKER",
+			"name": "Chum Sinker",
+			"slot": "sinker",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"FREE_MATERIALS": 1
+			},
+			"requires": {
+				"FISHING": 5
+			}
+		},
+		{
+			"id": "SPONGE_SINKER",
+			"name": "Sponge Sinker",
+			"slot": "sinker",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"FREE_MATERIALS": 1
+			},
+			"requires": {
+				"FISHING": 5
+			}
+		},
+		{
+			"id": "LOTUS_SINKER",
+			"name": "Lotus Sinker",
+			"slot": "sinker",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"FREE_MATERIALS": 1
+			},
+			"requires": {
+				"FISHING": 5
+			}
+		},
+		{
+			"id": "FESTIVE_SINKER",
+			"name": "Festive Sinker",
+			"slot": "sinker",
+			"types": [
+				"FISHING_ROD",
+				"FISHING_WEAPON"
+			],
+			"stats": {
+				"FREE_MATERIALS": 1
+			},
+			"requires": {
+				"FISHING": 5
+			}
+		}
+	],
+	"bonuses": [
+		{
+			"ids": [
+				"TIKI_MASK"
+			],
+			"skills": [
+				"hotspot",
+				"lava_hotspot"
+			],
+			"stats": {
+				"FISHING_SPEED": 10,
+				"SEA_CREATURE_CHANCE": 4,
+				"DOUBLE_HOOK_CHANCE": 2,
+				"TREASURE_CHANCE": 2
+			}
+		},
+		{
+			"ids": [
+				"NUTCRACKER_HELMET",
+				"NUTCRACKER_CHESTPLATE",
+				"NUTCRACKER_LEGGINGS",
+				"NUTCRACKER_BOOTS"
+			],
+			"skills": [
+				"jerry"
+			],
+			"stats": {
+				"SEA_CREATURE_CHANCE": 1.5
+			}
+		},
+		{
+			"ids": [
+				"RED_SWEATER"
+			],
+			"skills": [
+				"treasure"
+			],
+			"stats": {
+				"NO_SEA_CREATURES": 1
+			}
+		},
+		{
+			"ids": [
+				"HOTSPOT_TALISMAN"
+			],
+			"where": [
+				"hotspot"
+			],
+			"stats": {
+				"FISHING_SPEED": 2.5
+			}
+		},
+		{
+			"ids": [
+				"HOTSPOT_RING"
+			],
+			"where": [
+				"hotspot"
+			],
+			"stats": {
+				"FISHING_SPEED": 5,
+				"SEA_CREATURE_CHANCE": 0.5
+			}
+		},
+		{
+			"ids": [
+				"HOTSPOT_ARTIFACT"
+			],
+			"where": [
+				"hotspot"
+			],
+			"stats": {
+				"FISHING_SPEED": 10,
+				"SEA_CREATURE_CHANCE": 1,
+				"TREASURE_CHANCE": 0.5
+			}
+		},
+		{
+			"ids": [
+				"JUNK_TALISMAN"
+			],
+			"where": [
+				"backwater_bayou"
+			],
+			"stats": {
+				"TREASURE_CHANCE": 2.5
+			}
+		},
+		{
+			"ids": [
+				"JUNK_RING"
+			],
+			"where": [
+				"backwater_bayou"
+			],
+			"stats": {
+				"TREASURE_CHANCE": 5
+			}
+		},
+		{
+			"ids": [
+				"JUNK_ARTIFACT"
+			],
+			"where": [
+				"backwater_bayou"
+			],
+			"stats": {
+				"TREASURE_CHANCE": 7.5
+			}
+		},
+		{
+			"ids": [
+				"BURNING_KUUDRA_CORE"
+			],
+			"where": [],
+			"stats": {
+				"HUNTING_FORTUNE": 1
+			}
+		},
+		{
+			"ids": [
+				"FIERY_KUUDRA_CORE"
+			],
+			"where": [],
+			"stats": {
+				"HUNTING_FORTUNE": 2
+			}
+		},
+		{
+			"ids": [
+				"INFERNAL_KUUDRA_CORE"
+			],
+			"where": [],
+			"stats": {
+				"HUNTING_FORTUNE": 3
+			}
+		},
+		{
+			"ids": [
+				"EMPEROR_TALISMAN"
+			],
+			"where": [],
+			"stats": {
+				"SEA_CREATURE_CHANCE": 0.5
+			}
+		},
+		{
+			"ids": [
+				"EMPEROR_RING"
+			],
+			"where": [],
+			"stats": {
+				"SEA_CREATURE_CHANCE": 1
+			}
+		},
+		{
+			"ids": [
+				"EMPEROR_ARTIFACT"
+			],
+			"where": [],
+			"stats": {
+				"SEA_CREATURE_CHANCE": 1.5
+			}
+		},
+		{
+			"ids": [
+				"ATMOSPHERIC_FILTER"
+			],
+			"where": [
+				"garden"
+			],
+			"stats": {
+				"FARMING_FORTUNE": 6.25,
+				"FARMING_WISDOM": 5
+			}
+		},
+		{
+			"ids": [
+				"MAGIC_8_BALL"
+			],
+			"where": [],
+			"stats": {
+				"FARMING_FORTUNE": 5,
+				"FORAGING_FORTUNE": 5,
+				"MINING_FORTUNE": 5,
+				"FISHING_SPEED": 5,
+				"STRENGTH": 5
+			}
+		},
+		{
+			"ids": [
+				"CROPIE_TALISMAN"
+			],
+			"where": [
+				"garden"
+			],
+			"stats": {
+				"FARMING_FORTUNE": 2
+			}
+		},
+		{
+			"ids": [
+				"SQUASH_RING"
+			],
+			"where": [
+				"garden"
+			],
+			"stats": {
+				"FARMING_FORTUNE": 9
+			}
+		},
+		{
+			"ids": [
+				"FERMENTO_ARTIFACT"
+			],
+			"where": [
+				"garden"
+			],
+			"stats": {
+				"FARMING_FORTUNE": 23
+			}
+		},
+		{
+			"ids": [
+				"WARDEN_HELMET"
+			],
+			"where": [
+				"melee"
+			],
+			"stats": {
+				"DAMAGE_PERCENT": 60
+			},
+			"skills": []
+		},
+		{
+			"ids": [
+				"TARANTULA_HELMET"
+			],
+			"where": [
+				"combat"
+			],
+			"stats": {
+				"CRITICAL_DAMAGE": 50
+			}
+		},
+		{
+			"ids": [
+				"PRIMORDIAL_HELMET"
+			],
+			"where": [
+				"combat"
+			],
+			"stats": {
+				"CRITICAL_DAMAGE": 75
+			}
+		},
+		{
+			"ids": [
+				"UNDEAD_SWORD"
+			],
+			"where": [
+				"undead"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 100
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"REVENANT_SWORD"
+			],
+			"where": [
+				"undead"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 150
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"REAPER_SWORD"
+			],
+			"where": [
+				"undead"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 200,
+				"COMBAT_WISDOM": 45
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"AXE_OF_THE_SHREDDED",
+				"STARRED_AXE_OF_THE_SHREDDED"
+			],
+			"where": [
+				"undead"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 250,
+				"COMBAT_WISDOM": 45
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"SPIDER_SWORD"
+			],
+			"where": [
+				"arthropod"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 100
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"RECLUSE_FANG"
+			],
+			"where": [
+				"arthropod"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 150
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"SCORPION_FOIL"
+			],
+			"where": [
+				"arthropod"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 250,
+				"COMBAT_WISDOM": 30
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"STING",
+				"STARRED_STING"
+			],
+			"where": [
+				"arthropod"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 300,
+				"COMBAT_WISDOM": 45,
+				"CRITICAL_CHANCE": 100
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"SHAMAN_SWORD"
+			],
+			"where": [
+				"animal"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 100,
+				"COMBAT_WISDOM": 30
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"POOCH_SWORD",
+				"STARRED_POOCH_SWORD"
+			],
+			"where": [
+				"animal"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 150,
+				"COMBAT_WISDOM": 45
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"VOIDWALKER_KATANA"
+			],
+			"where": [
+				"ender"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 150
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"VOIDEDGE_KATANA"
+			],
+			"where": [
+				"ender"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 200,
+				"COMBAT_WISDOM": 15,
+				"FEROCITY": 200
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"VORPAL_KATANA"
+			],
+			"where": [
+				"ender"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 250,
+				"COMBAT_WISDOM": 30,
+				"FEROCITY": 300
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ATOMSPLIT_KATANA",
+				"STARRED_ATOMSPLIT_KATANA"
+			],
+			"where": [
+				"ender"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 300,
+				"COMBAT_WISDOM": 45,
+				"FEROCITY": 400
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"FIREDUST_DAGGER"
+			],
+			"where": [
+				"infernal"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 20,
+				"ATTUNED": 1,
+				"COMBAT_WISDOM": 15
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"BURSTFIRE_DAGGER"
+			],
+			"where": [
+				"infernal"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 50,
+				"ATTUNED": 1,
+				"COMBAT_WISDOM": 30
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"HEARTFIRE_DAGGER",
+				"STARRED_HEARTFIRE_DAGGER"
+			],
+			"where": [
+				"infernal"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 100,
+				"ATTUNED": 1,
+				"COMBAT_WISDOM": 45
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"MAWDUST_DAGGER"
+			],
+			"where": [
+				"infernal"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 50,
+				"ATTUNED": 1,
+				"COMBAT_WISDOM": 15
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"BURSTMAW_DAGGER"
+			],
+			"where": [
+				"infernal"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 150,
+				"ATTUNED": 1,
+				"COMBAT_WISDOM": 30
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"HEARTMAW_DAGGER",
+				"STARRED_HEARTMAW_DAGGER"
+			],
+			"where": [
+				"infernal"
+			],
+			"stats": {
+				"WEAPON_DAMAGE_PERCENT": 250,
+				"ATTUNED": 1,
+				"COMBAT_WISDOM": 45
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"SILVER_LACED_KARAMBIT"
+			],
+			"where": [
+				"vampire"
+			],
+			"stats": {
+				"RIFT_DAMAGE": 3
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"SILVERTWIST_KARAMBIT"
+			],
+			"where": [
+				"vampire"
+			],
+			"stats": {
+				"RIFT_DAMAGE": 5
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"DESTRUCTION_CLOAK"
+			],
+			"where": [
+				"slayer"
+			],
+			"stats": {
+				"BOSS_DAMAGE_PERCENT": 2.5
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ANNIHILATION_CLOAK",
+				"STARRED_ANNIHILATION_CLOAK"
+			],
+			"where": [
+				"slayer"
+			],
+			"stats": {
+				"BOSS_DAMAGE_PERCENT": 5
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"DEMONLORD_GAUNTLET"
+			],
+			"where": [
+				"infernal"
+			],
+			"stats": {
+				"DAMAGE_PERCENT": 15
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"SPEED_WITHER_HELMET",
+				"SPEED_WITHER_CHESTPLATE",
+				"SPEED_WITHER_LEGGINGS",
+				"SPEED_WITHER_BOOTS",
+				"SKELETON_MASTER_HELMET",
+				"SKELETON_MASTER_CHESTPLATE",
+				"SKELETON_MASTER_LEGGINGS",
+				"SKELETON_MASTER_BOOTS"
+			],
+			"where": [
+				"archer"
+			],
+			"stats": {
+				"ARROW_DAMAGE_PERCENT": 5
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"TERMINATOR",
+				"STARRED_TERMINATOR"
+			],
+			"where": [
+				"archer"
+			],
+			"stats": {
+				"ARROWS_PERCENT": 200,
+				"CRIT_CHANCE_DIVISOR": 3
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ITEM_SPIRIT_BOW",
+				"STARRED_ITEM_SPIRIT_BOW"
+			],
+			"where": [
+				"archer"
+			],
+			"stats": {
+				"ARROWS_PERCENT": -33
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"MENDER_HELMET"
+			],
+			"where": [
+				"dungeon"
+			],
+			"stats": {
+				"MENDING": 50
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"MENDER_FEDORA"
+			],
+			"where": [
+				"dungeon"
+			],
+			"stats": {
+				"MENDING": 65,
+				"VITALITY": 65
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"MENDER_CROWN"
+			],
+			"where": [
+				"dungeon"
+			],
+			"stats": {
+				"MENDING": 80,
+				"VITALITY": 80
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ADAPTIVE_BELT",
+				"STARRED_ADAPTIVE_BELT"
+			],
+			"where": [
+				"berserk"
+			],
+			"stats": {
+				"STRENGTH": 10
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ADAPTIVE_BELT",
+				"STARRED_ADAPTIVE_BELT"
+			],
+			"where": [
+				"archer"
+			],
+			"stats": {
+				"CRITICAL_CHANCE": 2,
+				"CRITICAL_DAMAGE": 5
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ADAPTIVE_BELT",
+				"STARRED_ADAPTIVE_BELT"
+			],
+			"where": [
+				"mage"
+			],
+			"stats": {
+				"INTELLIGENCE": 25
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ADAPTIVE_BELT",
+				"STARRED_ADAPTIVE_BELT"
+			],
+			"where": [
+				"tank"
+			],
+			"stats": {
+				"HEALTH": 5,
+				"DEFENSE": 10
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ADAPTIVE_BELT",
+				"STARRED_ADAPTIVE_BELT"
+			],
+			"where": [
+				"healer"
+			],
+			"stats": {
+				"HEALTH": 10,
+				"MENDING": 5
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"BONE_NECKLACE",
+				"STARRED_BONE_NECKLACE"
+			],
+			"where": [
+				"tank"
+			],
+			"stats": {
+				"DEFENSE": 45
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"BONE_NECKLACE",
+				"STARRED_BONE_NECKLACE"
+			],
+			"where": [
+				"dungeon"
+			],
+			"stats": {
+				"DEFENSE": 15
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"BONZO_STAFF",
+				"STARRED_BONZO_STAFF"
+			],
+			"where": [
+				"combat"
+			],
+			"stats": {
+				"ABILITY_BASE": 1000,
+				"ABILITY_SCALING": 0.2
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"BAT_WAND",
+				"STARRED_BAT_WAND"
+			],
+			"where": [
+				"combat"
+			],
+			"stats": {
+				"ABILITY_BASE": 2000,
+				"ABILITY_SCALING": 0.2
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"HYPERION"
+			],
+			"where": [
+				"combat"
+			],
+			"stats": {
+				"ABILITY_BASE": 10000,
+				"ABILITY_SCALING": 0.3
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"MIDAS_STAFF",
+				"STARRED_MIDAS_STAFF"
+			],
+			"where": [
+				"combat"
+			],
+			"stats": {
+				"ABILITY_BASE": 6400,
+				"ABILITY_SCALING": 0.3
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"YETI_SWORD",
+				"STARRED_YETI_SWORD"
+			],
+			"where": [
+				"combat"
+			],
+			"stats": {
+				"ABILITY_BASE": 3000,
+				"ABILITY_SCALING": 0.3
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"GLACIAL_SCYTHE",
+				"STARRED_GLACIAL_SCYTHE"
+			],
+			"where": [
+				"combat"
+			],
+			"stats": {
+				"ABILITY_BASE": 1500,
+				"ABILITY_SCALING": 0.3
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"FROZEN_SCYTHE"
+			],
+			"where": [
+				"combat"
+			],
+			"stats": {
+				"ABILITY_BASE": 1000,
+				"ABILITY_SCALING": 0.3
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"CRYPT_DREADLORD_SWORD"
+			],
+			"where": [
+				"combat"
+			],
+			"stats": {
+				"ABILITY_BASE": 500,
+				"ABILITY_SCALING": 0.3
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ADAPTIVE_HELMET",
+				"ADAPTIVE_CHESTPLATE",
+				"ADAPTIVE_LEGGINGS",
+				"ADAPTIVE_BOOTS"
+			],
+			"where": [
+				"berserk"
+			],
+			"stats": {
+				"STRENGTH": 20
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ADAPTIVE_HELMET",
+				"ADAPTIVE_CHESTPLATE",
+				"ADAPTIVE_LEGGINGS",
+				"ADAPTIVE_BOOTS"
+			],
+			"where": [
+				"archer"
+			],
+			"stats": {
+				"CRITICAL_DAMAGE": 15
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ADAPTIVE_HELMET",
+				"ADAPTIVE_CHESTPLATE",
+				"ADAPTIVE_LEGGINGS",
+				"ADAPTIVE_BOOTS"
+			],
+			"where": [
+				"healer"
+			],
+			"stats": {
+				"MENDING": 5,
+				"HEALTH": 40
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ADAPTIVE_HELMET",
+				"ADAPTIVE_CHESTPLATE",
+				"ADAPTIVE_LEGGINGS",
+				"ADAPTIVE_BOOTS"
+			],
+			"where": [
+				"mage"
+			],
+			"stats": {
+				"INTELLIGENCE": 50
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ADAPTIVE_HELMET",
+				"ADAPTIVE_CHESTPLATE",
+				"ADAPTIVE_LEGGINGS",
+				"ADAPTIVE_BOOTS"
+			],
+			"where": [
+				"tank"
+			],
+			"stats": {
+				"DEFENSE": 30
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"GOLD_NECRON_HEAD"
+			],
+			"where": [
+				"dungeon"
+			],
+			"own": true,
+			"stats": {
+				"DEFENSE": 40,
+				"HEALTH": 80,
+				"STRENGTH": 15
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"DIAMOND_NECRON_HEAD"
+			],
+			"where": [
+				"dungeon"
+			],
+			"own": true,
+			"stats": {
+				"DEFENSE": 80,
+				"HEALTH": 220,
+				"STRENGTH": 40
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"HYPERION"
+			],
+			"where": [
+				"combat"
+			],
+			"own": true,
+			"stats": {},
+			"perCatacombsLevel": {
+				"DAMAGE": 1,
+				"INTELLIGENCE": 2
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"VALKYRIE"
+			],
+			"where": [
+				"combat"
+			],
+			"own": true,
+			"stats": {},
+			"perCatacombsLevel": {
+				"DAMAGE": 1,
+				"STRENGTH": 1
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"ASTRAEA"
+			],
+			"where": [
+				"combat"
+			],
+			"own": true,
+			"stats": {},
+			"perCatacombsLevel": {
+				"DAMAGE": 1,
+				"DEFENSE": 2
+			},
+			"auto": true
+		},
+		{
+			"ids": [
+				"SCYLLA"
+			],
+			"where": [
+				"combat"
+			],
+			"own": true,
+			"stats": {},
+			"perCatacombsLevel": {
+				"DAMAGE": 1,
+				"CRITICAL_DAMAGE": 1
+			},
+			"auto": true
+		}
+	],
+	"reforgeBonuses": [
+		{
+			"reforge": "salty",
+			"skills": [
+				"jerry"
+			],
+			"multiplier": 2
+		},
+		{
+			"reforge": "ancient",
+			"perCatacombsLevel": {
+				"CRITICAL_DAMAGE": 1
+			}
+		},
+		{
+			"reforge": "withered",
+			"perCatacombsLevel": {
+				"STRENGTH": 1
+			}
+		},
+		{
+			"reforge": "renowned",
+			"stats": {
+				"COMBAT_STATS_PERCENT": 1
+			}
+		},
+		{
+			"reforge": "loving",
+			"stats": {
+				"ABILITY_DAMAGE_PERCENT": 5
+			}
+		},
+		{
+			"reforge": "fabled",
+			"stats": {
+				"CRIT_BONUS_PERCENT": 7.5
+			}
+		},
+		{
+			"reforge": "fanged",
+			"stats": {
+				"MELEE_DAMAGE_PERCENT": 14
+			}
+		}
+	],
+	"sets": [
+		{
+			"name": "Bronze Hunter",
+			"ids": [
+				"BRONZE_HUNTER_HELMET",
+				"BRONZE_HUNTER_CHESTPLATE",
+				"BRONZE_HUNTER_LEGGINGS",
+				"BRONZE_HUNTER_BOOTS"
+			],
+			"skills": [],
+			"pieces": {
+				"2": {
+					"NO_SEA_CREATURES": 1
+				},
+				"3": {
+					"NO_SEA_CREATURES": 1
+				},
+				"4": {
+					"NO_SEA_CREATURES": 1,
+					"TROPHY_FISH_CHANCE": 5
+				}
+			}
+		},
+		{
+			"name": "Silver Hunter",
+			"ids": [
+				"SILVER_HUNTER_HELMET",
+				"SILVER_HUNTER_CHESTPLATE",
+				"SILVER_HUNTER_LEGGINGS",
+				"SILVER_HUNTER_BOOTS"
+			],
+			"skills": [],
+			"pieces": {
+				"2": {
+					"NO_SEA_CREATURES": 1
+				},
+				"3": {
+					"NO_SEA_CREATURES": 1
+				},
+				"4": {
+					"NO_SEA_CREATURES": 1,
+					"TROPHY_FISH_CHANCE": 10
+				}
+			}
+		},
+		{
+			"name": "Gold Hunter",
+			"ids": [
+				"GOLD_HUNTER_HELMET",
+				"GOLD_HUNTER_CHESTPLATE",
+				"GOLD_HUNTER_LEGGINGS",
+				"GOLD_HUNTER_BOOTS"
+			],
+			"skills": [],
+			"pieces": {
+				"2": {
+					"NO_SEA_CREATURES": 1
+				},
+				"3": {
+					"NO_SEA_CREATURES": 1
+				},
+				"4": {
+					"NO_SEA_CREATURES": 1,
+					"TROPHY_FISH_CHANCE": 20
+				}
+			}
+		},
+		{
+			"name": "Diamond Hunter",
+			"ids": [
+				"DIAMOND_HUNTER_HELMET",
+				"DIAMOND_HUNTER_CHESTPLATE",
+				"DIAMOND_HUNTER_LEGGINGS",
+				"DIAMOND_HUNTER_BOOTS"
+			],
+			"skills": [],
+			"pieces": {
+				"2": {
+					"NO_SEA_CREATURES": 1,
+					"TROPHY_FISH_CHANCE": 20
+				},
+				"3": {
+					"NO_SEA_CREATURES": 1,
+					"TROPHY_FISH_CHANCE": 25
+				},
+				"4": {
+					"NO_SEA_CREATURES": 1,
+					"TROPHY_FISH_CHANCE": 30
+				}
+			}
+		},
+		{
+			"name": "Diver",
+			"ids": [
+				"DIVER_HELMET",
+				"DIVER_CHESTPLATE",
+				"DIVER_LEGGINGS",
+				"DIVER_BOOTS"
+			],
+			"skills": [
+				"treasure"
+			],
+			"pieces": {
+				"4": {
+					"TREASURE_CHANCE": 1.5
+				}
+			}
+		},
+		{
+			"name": "Abyssal",
+			"ids": [
+				"ABYSSAL_HELMET",
+				"ABYSSAL_CHESTPLATE",
+				"ABYSSAL_LEGGINGS",
+				"ABYSSAL_BOOTS"
+			],
+			"skills": [
+				"treasure"
+			],
+			"pieces": {
+				"4": {
+					"TREASURE_CHANCE": 2.5
+				}
+			}
+		},
+		{
+			"name": "Crimson",
+			"ids": [
+				"CRIMSON_HELMET",
+				"CRIMSON_CHESTPLATE",
+				"CRIMSON_LEGGINGS",
+				"CRIMSON_BOOTS"
+			],
+			"skills": [
+				"combat",
+				"slayer_zombie",
+				"slayer_spider",
+				"slayer_wolf",
+				"slayer_enderman",
+				"slayer_blaze",
+				"dungeon_berserk"
+			],
+			"pieces": {
+				"2": {
+					"SWIPE_DAMAGE_PERCENT": 3.3
+				},
+				"3": {
+					"SWIPE_DAMAGE_PERCENT": 6.7
+				},
+				"4": {
+					"SWIPE_DAMAGE_PERCENT": 10.0
+				}
+			}
+		},
+		{
+			"name": "Hot Crimson",
+			"ids": [
+				"HOT_CRIMSON_HELMET",
+				"HOT_CRIMSON_CHESTPLATE",
+				"HOT_CRIMSON_LEGGINGS",
+				"HOT_CRIMSON_BOOTS"
+			],
+			"skills": [
+				"combat",
+				"slayer_zombie",
+				"slayer_spider",
+				"slayer_wolf",
+				"slayer_enderman",
+				"slayer_blaze",
+				"dungeon_berserk"
+			],
+			"pieces": {
+				"2": {
+					"SWIPE_DAMAGE_PERCENT": 4.2
+				},
+				"3": {
+					"SWIPE_DAMAGE_PERCENT": 8.3
+				},
+				"4": {
+					"SWIPE_DAMAGE_PERCENT": 12.5
+				}
+			}
+		},
+		{
+			"name": "Burning Crimson",
+			"ids": [
+				"BURNING_CRIMSON_HELMET",
+				"BURNING_CRIMSON_CHESTPLATE",
+				"BURNING_CRIMSON_LEGGINGS",
+				"BURNING_CRIMSON_BOOTS"
+			],
+			"skills": [
+				"combat",
+				"slayer_zombie",
+				"slayer_spider",
+				"slayer_wolf",
+				"slayer_enderman",
+				"slayer_blaze",
+				"dungeon_berserk"
+			],
+			"pieces": {
+				"2": {
+					"SWIPE_DAMAGE_PERCENT": 5.0,
+					"FEROCITY": 10
+				},
+				"3": {
+					"SWIPE_DAMAGE_PERCENT": 10.0,
+					"FEROCITY": 10
+				},
+				"4": {
+					"SWIPE_DAMAGE_PERCENT": 15.0,
+					"FEROCITY": 10
+				}
+			}
+		},
+		{
+			"name": "Fiery Crimson",
+			"ids": [
+				"FIERY_CRIMSON_HELMET",
+				"FIERY_CRIMSON_CHESTPLATE",
+				"FIERY_CRIMSON_LEGGINGS",
+				"FIERY_CRIMSON_BOOTS"
+			],
+			"skills": [
+				"combat",
+				"slayer_zombie",
+				"slayer_spider",
+				"slayer_wolf",
+				"slayer_enderman",
+				"slayer_blaze",
+				"dungeon_berserk"
+			],
+			"pieces": {
+				"2": {
+					"SWIPE_DAMAGE_PERCENT": 5.8,
+					"FEROCITY": 20
+				},
+				"3": {
+					"SWIPE_DAMAGE_PERCENT": 11.7,
+					"FEROCITY": 20
+				},
+				"4": {
+					"SWIPE_DAMAGE_PERCENT": 17.5,
+					"FEROCITY": 20
+				}
+			}
+		},
+		{
+			"name": "Infernal Crimson",
+			"ids": [
+				"INFERNAL_CRIMSON_HELMET",
+				"INFERNAL_CRIMSON_CHESTPLATE",
+				"INFERNAL_CRIMSON_LEGGINGS",
+				"INFERNAL_CRIMSON_BOOTS"
+			],
+			"skills": [
+				"combat",
+				"slayer_zombie",
+				"slayer_spider",
+				"slayer_wolf",
+				"slayer_enderman",
+				"slayer_blaze",
+				"dungeon_berserk"
+			],
+			"pieces": {
+				"2": {
+					"SWIPE_DAMAGE_PERCENT": 6.7,
+					"FEROCITY": 20,
+					"DAMAGE_PERCENT": 100
+				},
+				"3": {
+					"SWIPE_DAMAGE_PERCENT": 13.3,
+					"FEROCITY": 20,
+					"DAMAGE_PERCENT": 100
+				},
+				"4": {
+					"SWIPE_DAMAGE_PERCENT": 20.0,
+					"FEROCITY": 20,
+					"DAMAGE_PERCENT": 100
+				}
+			}
+		},
+		{
+			"name": "Superior Dragon",
+			"ids": [
+				"SUPERIOR_DRAGON_HELMET",
+				"SUPERIOR_DRAGON_CHESTPLATE",
+				"SUPERIOR_DRAGON_LEGGINGS",
+				"SUPERIOR_DRAGON_BOOTS"
+			],
+			"skills": [],
+			"pieces": {
+				"4": {
+					"COMBAT_STATS_PERCENT": 5
+				}
+			}
+		},
+		{
+			"name": "Tarantula",
+			"ids": [
+				"TARANTULA_HELMET",
+				"TARANTULA_CHESTPLATE",
+				"TARANTULA_LEGGINGS",
+				"TARANTULA_BOOTS"
+			],
+			"skills": [
+				"combat",
+				"slayer_zombie",
+				"slayer_spider",
+				"slayer_wolf",
+				"slayer_enderman",
+				"slayer_blaze",
+				"dungeon_berserk"
+			],
+			"pieces": {
+				"4": {
+					"MELEE_DAMAGE_PERCENT": 25
+				}
+			}
+		},
+		{
+			"name": "Primordial",
+			"ids": [
+				"PRIMORDIAL_HELMET",
+				"PRIMORDIAL_CHESTPLATE",
+				"PRIMORDIAL_LEGGINGS",
+				"PRIMORDIAL_BOOTS"
+			],
+			"skills": [
+				"combat",
+				"slayer_zombie",
+				"slayer_spider",
+				"slayer_wolf",
+				"slayer_enderman",
+				"slayer_blaze",
+				"dungeon_berserk"
+			],
+			"pieces": {
+				"4": {
+					"MELEE_DAMAGE_PERCENT": 16.7
+				}
+			}
+		},
+		{
+			"name": "Final Destination",
+			"ids": [
+				"FINAL_DESTINATION_HELMET",
+				"FINAL_DESTINATION_CHESTPLATE",
+				"FINAL_DESTINATION_LEGGINGS",
+				"FINAL_DESTINATION_BOOTS"
+			],
+			"skills": [
+				"slayer_enderman"
+			],
+			"pieces": {
+				"4": {
+					"STRENGTH": 30,
+					"ATTACK_SPEED": 20,
+					"FEROCITY": 200,
+					"DAMAGE_PERCENT": 100
+				}
+			}
+		},
+		{
+			"name": "Mastiff",
+			"ids": [
+				"MASTIFF_HELMET",
+				"MASTIFF_CHESTPLATE",
+				"MASTIFF_LEGGINGS",
+				"MASTIFF_BOOTS"
+			],
+			"skills": [
+				"combat",
+				"slayer_zombie",
+				"slayer_spider",
+				"slayer_wolf",
+				"slayer_enderman",
+				"slayer_blaze",
+				"dungeon_berserk"
+			],
+			"pieces": {
+				"4": {
+					"CRITICAL_DAMAGE": 150,
+					"HEALTH_PERCENT": 25
+				}
+			}
+		},
+		{
+			"name": "Wolfhound",
+			"ids": [
+				"WOLFHOUND_HELMET",
+				"WOLFHOUND_CHESTPLATE",
+				"WOLFHOUND_LEGGINGS",
+				"WOLFHOUND_BOOTS"
+			],
+			"skills": [
+				"combat",
+				"slayer_zombie",
+				"slayer_spider",
+				"slayer_wolf",
+				"slayer_enderman",
+				"slayer_blaze",
+				"dungeon_berserk"
+			],
+			"pieces": {
+				"4": {
+					"CRITICAL_DAMAGE": 200,
+					"HEALTH_PERCENT": 35
+				}
+			}
+		},
+		{
+			"name": "Reaper",
+			"ids": [
+				"REAPER_CHESTPLATE",
+				"REAPER_LEGGINGS",
+				"REAPER_BOOTS"
+			],
+			"skills": [
+				"slayer_zombie"
+			],
+			"pieces": {
+				"3": {
+					"DAMAGE_PERCENT": 100,
+					"DEFENSE": 100
+				}
+			}
+		},
+		{
+			"name": "Skeleton Master",
+			"ids": [
+				"SKELETON_MASTER_HELMET",
+				"SKELETON_MASTER_CHESTPLATE",
+				"SKELETON_MASTER_LEGGINGS",
+				"SKELETON_MASTER_BOOTS"
+			],
+			"skills": [
+				"dungeon_archer"
+			],
+			"pieces": {
+				"4": {
+					"ARROW_DAMAGE_PERCENT": 25
+				}
+			}
+		}
+	],
+	"pets": {
+		"AMMONITE": [
+			{
+				"stat": "SEA_CREATURE_CHANCE",
+				"index": 0,
+				"value": 0,
+				"scale": "HOTM",
+				"times": 1
+			},
+			{
+				"stat": "DOUBLE_HOOK_CHANCE",
+				"index": 1,
+				"value": 0,
+				"scale": "HOTM",
+				"times": 1,
+				"where": [
+					"crystal_hollows"
+				]
+			},
+			{
+				"stat": "FISHING_SPEED",
+				"index": 2,
+				"value": 0,
+				"scale": "MINING+FISHING",
+				"times": 1
+			}
+		],
+		"BABY_YETI": [
+			{
+				"stat": "FISHING_STATS_PERCENT",
+				"index": 2,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"jerry"
+				]
+			}
+		],
+		"BAL": [
+			{
+				"stat": "PRISTINE",
+				"index": 0,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"magma_fields"
+				]
+			}
+		],
+		"BEE": [
+			{
+				"stat": "FARMING_FORTUNE",
+				"index": 3,
+				"value": 0,
+				"times": 1
+			},
+			{
+				"stat": "FORAGING_FORTUNE",
+				"index": 3,
+				"value": 0,
+				"times": 1
+			},
+			{
+				"stat": "MINING_FORTUNE",
+				"index": 3,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"DOLPHIN": [
+			{
+				"stat": "SEA_CREATURE_CHANCE",
+				"index": 1,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"ELEPHANT": [
+			{
+				"stat": "FARMING_FORTUNE",
+				"index": 2,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"FLYING_FISH": [
+			{
+				"stat": "FISHING_SPEED",
+				"index": 0,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"FROG": [
+			{
+				"stat": "FORAGING_FORTUNE",
+				"index": 0,
+				"value": 0,
+				"times": 1
+			},
+			{
+				"stat": "GOLD_TROPHIES",
+				"index": 4,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"lotus_atoll"
+				]
+			},
+			{
+				"stat": "DIAMOND_TROPHIES",
+				"index": 4,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"lotus_atoll"
+				]
+			}
+		],
+		"GLACITE_GOLEM": [
+			{
+				"stat": "MINING_FORTUNE",
+				"index": 1,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"mineshaft"
+				]
+			},
+			{
+				"stat": "PRISTINE",
+				"index": 2,
+				"value": 0,
+				"times": 2,
+				"where": [
+					"mineshaft"
+				]
+			}
+		],
+		"GOBLIN": [
+			{
+				"stat": "MINING_SPEED",
+				"index": 0,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"ores"
+				]
+			}
+		],
+		"MITHRIL_GOLEM": [
+			{
+				"stat": "MINING_SPEED",
+				"index": 0,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"ores"
+				]
+			}
+		],
+		"GOLDEN_DRAGON": [
+			{
+				"stat": "STRENGTH",
+				"index": -1,
+				"value": 120
+			},
+			{
+				"stat": "STRENGTH_PERCENT",
+				"index": 2
+			},
+			{
+				"stat": "DAMAGE_PERCENT",
+				"index": -1,
+				"value": 0.25,
+				"scale": "BANK",
+				"max": 250
+			}
+		],
+		"ROSE_DRAGON": [
+			{
+				"stat": "FARMING_FORTUNE",
+				"index": 0,
+				"value": 0,
+				"scale": "FARMING",
+				"times": 1
+			}
+		],
+		"GUARDIAN": [
+			{
+				"stat": "ENCHANTING_WISDOM",
+				"index": 1,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"HERMIT_CRAB": [
+			{
+				"stat": "FISHING_SPEED",
+				"index": 0,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"treasure"
+				]
+			},
+			{
+				"stat": "TREASURE_QUALITY",
+				"index": 1,
+				"value": 0,
+				"times": 1
+			},
+			{
+				"stat": "TREASURE_CHANCE",
+				"index": 2,
+				"value": 0,
+				"times": 1
+			},
+			{
+				"stat": "HOTSPOT_CREATURES",
+				"index": 3,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"hotspot"
+				]
+			}
+		],
+		"KUUDRA": [
+			{
+				"stat": "TROPHY_FISH_CHANCE",
+				"index": 1,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"crimson_isle"
+				]
+			}
+		],
+		"LION": [
+			{
+				"stat": "DAMAGE",
+				"index": 0,
+				"value": 0,
+				"times": 1
+			},
+			{
+				"stat": "STRENGTH",
+				"index": 1,
+				"value": 0,
+				"times": 1
+			},
+			{
+				"stat": "DAMAGE_PERCENT",
+				"index": 3,
+				"times": 0.25
+			}
+		],
+		"JADE_DRAGON": [
+			{
+				"stat": "FORAGING_FORTUNE",
+				"index": -1,
+				"value": 90,
+				"times": 1
+			},
+			{
+				"stat": "SWEEP",
+				"index": -1,
+				"value": 24,
+				"times": 1
+			}
+		],
+		"MONKEY": [
+			{
+				"stat": "FORAGING_FORTUNE",
+				"index": 0,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"MOOSHROOM_COW": [
+			{
+				"stat": "FARMING_FORTUNE",
+				"index": -1,
+				"value": 10,
+				"times": 1
+			}
+		],
+		"OCELOT": [
+			{
+				"stat": "FORAGING_WISDOM",
+				"index": 0,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"ORCHID_MANTIS": [
+			{
+				"stat": "FARMING_FORTUNE",
+				"index": 1,
+				"value": 0,
+				"times": 50
+			}
+		],
+		"OWL": [
+			{
+				"stat": "TAMING_WISDOM",
+				"index": 1,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"RABBIT": [
+			{
+				"stat": "FARMING_WISDOM",
+				"index": 1,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"REINDEER": [
+			{
+				"stat": "FISHING_SPEED",
+				"index": 0,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"jerry"
+				]
+			},
+			{
+				"stat": "TREASURE_CHANCE",
+				"index": -1,
+				"value": 5,
+				"times": 1,
+				"where": [
+					"jerry"
+				]
+			}
+		],
+		"SCATHA": [
+			{
+				"stat": "GEMSTONE_FORTUNE",
+				"index": 1,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"gems"
+				]
+			}
+		],
+		"SILVERFISH": [
+			{
+				"stat": "MINING_WISDOM",
+				"index": 1,
+				"value": 0,
+				"times": 1
+			},
+			{
+				"stat": "MINING_SPEED",
+				"index": 2,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"SLOTH": [
+			{
+				"stat": "SWEEP",
+				"index": 2,
+				"value": 0,
+				"times": 1
+			},
+			{
+				"stat": "FORAGING_FORTUNE",
+				"index": 3,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"SPINOSAURUS": [
+			{
+				"stat": "GOLD_TROPHIES",
+				"index": 1,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"crimson_isle"
+				]
+			},
+			{
+				"stat": "DIAMOND_TROPHIES",
+				"index": 1,
+				"value": 0,
+				"times": 1,
+				"where": [
+					"crimson_isle"
+				]
+			}
+		],
+		"SQUID": [
+			{
+				"stat": "FISHING_WISDOM",
+				"index": 3,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"WOLF": [
+			{
+				"stat": "COMBAT_WISDOM",
+				"index": 2,
+				"value": 0,
+				"times": 1
+			}
+		],
+		"FLYING_PIG": [],
+		"ENDER_DRAGON": [
+			{
+				"stat": "COMBAT_STATS_PERCENT",
+				"index": 3
+			},
+			{
+				"stat": "DAMAGE_PERCENT",
+				"index": 0,
+				"where": [
+					"ender"
+				],
+				"auto": true
+			}
+		],
+		"GRIFFIN": [
+			{
+				"stat": "STRENGTH_PERCENT",
+				"index": 0
+			}
+		],
+		"TIGER": [
+			{
+				"stat": "FEROCITY_PERCENT",
+				"index": 0
+			},
+			{
+				"stat": "DAMAGE_PERCENT",
+				"index": 2,
+				"times": 0.1
+			}
+		],
+		"TYRANNOSAURUS": [
+			{
+				"stat": "DAMAGE_PERCENT",
+				"index": 0,
+				"times": 0.25
+			}
+		],
+		"ANKYLOSAURUS": [
+			{
+				"stat": "DEFENSE_TO_STRENGTH",
+				"index": 0
+			}
+		],
+		"PIGMAN": [
+			{
+				"stat": "DAMAGE_PERCENT",
+				"index": -1,
+				"value": 50
+			}
+		],
+		"SPIDER": [
+			{
+				"stat": "STRENGTH",
+				"index": 3,
+				"times": 5
+			},
+			{
+				"stat": "DAMAGE_PERCENT",
+				"index": 0,
+				"where": [
+					"arthropod"
+				],
+				"auto": true
+			}
+		],
+		"TARANTULA": [
+			{
+				"stat": "STRENGTH",
+				"index": 3,
+				"times": 5
+			},
+			{
+				"stat": "COMBAT_WISDOM",
+				"index": 0,
+				"where": [
+					"arthropod"
+				],
+				"auto": true
+			}
+		],
+		"PARROT": [
+			{
+				"stat": "STRENGTH",
+				"index": 2
+			}
+		],
+		"BLUE_WHALE": [
+			{
+				"stat": "HEALTH_PERCENT",
+				"index": 2
+			}
+		],
+		"GHOUL": [
+			{
+				"stat": "COMBAT_WISDOM",
+				"index": 0,
+				"where": [
+					"undead"
+				],
+				"auto": true
+			}
+		],
+		"HOUND": [
+			{
+				"stat": "COMBAT_WISDOM",
+				"index": 2,
+				"where": [
+					"animal"
+				],
+				"auto": true
+			}
+		],
+		"ENDERMAN": [
+			{
+				"stat": "COMBAT_WISDOM",
+				"index": 3,
+				"where": [
+					"ender"
+				],
+				"auto": true
+			}
+		],
+		"DROPLET_WISP": [
+			{
+				"stat": "COMBAT_WISDOM",
+				"index": 0,
+				"where": [
+					"infernal"
+				],
+				"auto": true
+			}
+		],
+		"FROST_WISP": [
+			{
+				"stat": "COMBAT_WISDOM",
+				"index": 0,
+				"where": [
+					"infernal"
+				],
+				"auto": true
+			}
+		],
+		"GLACIAL_WISP": [
+			{
+				"stat": "COMBAT_WISDOM",
+				"index": 0,
+				"where": [
+					"infernal"
+				],
+				"auto": true
+			}
+		],
+		"SUBZERO_WISP": [
+			{
+				"stat": "COMBAT_WISDOM",
+				"index": 0,
+				"where": [
+					"infernal"
+				],
+				"auto": true
+			}
+		],
+		"ZOMBIE": [
+			{
+				"stat": "DAMAGE_PERCENT",
+				"index": 1,
+				"where": [
+					"undead"
+				],
+				"auto": true
+			}
+		],
+		"BLAZE": [
+			{
+				"stat": "COMBAT_STATS_PERCENT",
+				"index": 0,
+				"where": [
+					"crimson_isle"
+				],
+				"auto": true
+			}
+		],
+		"SKELETON": [
+			{
+				"stat": "ARROW_DAMAGE_PERCENT",
+				"index": 0,
+				"times": 2,
+				"where": [
+					"archer"
+				],
+				"auto": true
+			},
+			{
+				"stat": "STRENGTH",
+				"index": -1,
+				"value": 60,
+				"where": [
+					"archer"
+				],
+				"auto": true
+			}
+		],
+		"TURTLE": [
+			{
+				"stat": "DEFENSE_PERCENT",
+				"index": 0,
+				"auto": true
+			}
+		]
+	},
+	"petItems": [
+		{
+			"id": "PET_ITEM_QUICK_CLAW",
+			"name": "Quick Claw",
+			"flat": {},
+			"percent": {},
+			"perLevel": {
+				"MINING_SPEED": 0.5,
+				"MINING_FORTUNE": 0.5
+			},
+			"only": ""
+		},
+		{
+			"id": "MINOS_RELIC",
+			"name": "Minos Relic",
+			"flat": {},
+			"percent": {
+				"*": 33.3
+			},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "HEPHAESTUS_RELIC",
+			"name": "Hephaestus Relic",
+			"flat": {},
+			"percent": {
+				"*": 50
+			},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "EDIBLE_SEAWEED",
+			"name": "Edible Seaweed",
+			"flat": {
+				"FISHING_SPEED": 10
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "WASHED_UP_SOUVENIR",
+			"name": "Washed-up Souvenir",
+			"flat": {
+				"SEA_CREATURE_CHANCE": 5
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "HEPHAESTUS_SOUVENIR",
+			"name": "Hephaestus Souvenir",
+			"flat": {
+				"SEA_CREATURE_CHANCE": 10
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "BURNT_TEXTS",
+			"name": "Burnt Texts",
+			"flat": {
+				"DOUBLE_HOOK_CHANCE": 5,
+				"FISHING_SPEED": -50
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "SNAKE_EYES",
+			"name": "Snake Eyes",
+			"flat": {
+				"TREASURE_CHANCE": 1.1
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "BARREL_OF_RICHES",
+			"name": "Barrel of Riches",
+			"flat": {
+				"GOLD_TROPHIES": 10
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "LOTUS_CROWN",
+			"name": "Lotus Crown",
+			"flat": {
+				"DIAMOND_TROPHIES": 10
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "WINDING_IVY",
+			"name": "Winding Ivy",
+			"flat": {
+				"SWEEP": 10
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "ORE_LASER",
+			"name": "Ore Laser",
+			"flat": {
+				"ORE_FORTUNE": 25
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "ANTIQUE_REMEDIES",
+			"name": "Antique Remedies",
+			"flat": {},
+			"percent": {
+				"STRENGTH": 80
+			},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "HEPHAESTUS_REMEDIES",
+			"name": "Hephaestus Remedies",
+			"flat": {},
+			"percent": {
+				"STRENGTH": 100
+			},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "PET_ITEM_TEXTBOOK",
+			"name": "Textbook",
+			"flat": {},
+			"percent": {
+				"INTELLIGENCE": 100
+			},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "BIGGER_TEETH",
+			"name": "Bigger Teeth",
+			"flat": {
+				"CRITICAL_CHANCE": 10
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "PET_ITEM_SHARPENED_CLAWS_UNCOMMON",
+			"name": "Sharpened Claws",
+			"flat": {
+				"CRITICAL_DAMAGE": 15
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "SERRATED_CLAWS",
+			"name": "Serrated Claws",
+			"flat": {
+				"CRITICAL_DAMAGE": 25
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "CROCHET_TIGER_PLUSHIE",
+			"name": "Crochet Tiger Plushie",
+			"flat": {
+				"ATTACK_SPEED": 35
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "HEPHAESTUS_PLUSHIE",
+			"name": "Hephaestus Plushie",
+			"flat": {
+				"ATTACK_SPEED": 50
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "GOLD_CLAWS",
+			"name": "Gold Claws",
+			"flat": {},
+			"percent": {
+				"CRITICAL_DAMAGE": 50,
+				"CRITICAL_CHANCE": 50
+			},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "PET_ITEM_SPOOKY_CUPCAKE",
+			"name": "Spooky Cupcake",
+			"flat": {
+				"STRENGTH": 30
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": ""
+		},
+		{
+			"id": "CONTRABAND",
+			"name": "Contraband",
+			"flat": {
+				"SEA_CREATURE_CHANCE": 7.5
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": "PRECURSOR_DRONE"
+		},
+		{
+			"id": "GRUNGLE",
+			"name": "Grungle",
+			"flat": {
+				"FORAGING_FORTUNE": 50
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": "PRECURSOR_DRONE"
+		},
+		{
+			"id": "MINING_OFF_CAMERA",
+			"name": "Mining Off Camera",
+			"flat": {
+				"MINING_FORTUNE": 75
+			},
+			"percent": {},
+			"perLevel": {},
+			"only": "PRECURSOR_DRONE"
+		}
+	],
+	"attributes": [
+		{
+			"name": "Fortunate Miner",
+			"where": [],
+			"stats": {
+				"MINING_FORTUNE": 2.5
+			}
+		},
+		{
+			"name": "Rotten Pickaxe",
+			"where": [],
+			"stats": {
+				"MINING_SPEED": 3
+			}
+		},
+		{
+			"name": "Gold Box",
+			"where": [],
+			"stats": {
+				"ORE_FORTUNE": 5
+			}
+		},
+		{
+			"name": "Ultimate DNA",
+			"where": [],
+			"stats": {
+				"MINING_FORTUNE": 1,
+				"FARMING_FORTUNE": 1,
+				"FORAGING_FORTUNE": 1
+			}
+		},
+		{
+			"name": "Deep Technique",
+			"where": [],
+			"stats": {
+				"PRISTINE": 0.01
+			}
+		},
+		{
+			"name": "Cavern Wisdom",
+			"where": [],
+			"stats": {
+				"MINING_WISDOM": 0.5
+			}
+		},
+		{
+			"name": "Sleepy Spread",
+			"where": [],
+			"stats": {
+				"MINING_SPREAD": 1
+			}
+		},
+		{
+			"name": "Devouring Spread",
+			"where": [],
+			"stats": {
+				"GEMSTONE_SPREAD": 0.25
+			}
+		},
+		{
+			"name": "Creature Fisher",
+			"where": [],
+			"stats": {
+				"SEA_CREATURE_CHANCE": 0.5
+			}
+		},
+		{
+			"name": "Fishing Speed",
+			"where": [],
+			"stats": {
+				"FISHING_SPEED": 3
+			}
+		},
+		{
+			"name": "Lake Fishing",
+			"where": [
+				"fishing_island"
+			],
+			"stats": {
+				"FISHING_SPEED": 3
+			}
+		},
+		{
+			"name": "Cave Fishing",
+			"where": [
+				"mining_island"
+			],
+			"stats": {
+				"FISHING_SPEED": 3
+			}
+		},
+		{
+			"name": "Trophy Hunter",
+			"where": [],
+			"stats": {
+				"TROPHY_FISH_CHANCE": 2
+			}
+		},
+		{
+			"name": "Lotus Trophy",
+			"where": [
+				"lotus_atoll"
+			],
+			"stats": {
+				"TROPHY_FISH_CHANCE": 1
+			}
+		},
+		{
+			"name": "Golden Frog",
+			"where": [
+				"lotus_atoll"
+			],
+			"stats": {
+				"GOLD_TROPHIES": 0.5
+			}
+		},
+		{
+			"name": "Diamond Frog",
+			"where": [
+				"lotus_atoll"
+			],
+			"stats": {
+				"DIAMOND_TROPHIES": 0.5
+			}
+		},
+		{
+			"name": "Crimson Hook",
+			"where": [
+				"combat_island"
+			],
+			"stats": {
+				"DOUBLE_HOOK_CHANCE": 0.5
+			}
+		},
+		{
+			"name": "Bayou Hook",
+			"where": [
+				"fishing_island"
+			],
+			"stats": {
+				"DOUBLE_HOOK_CHANCE": 0.5
+			}
+		},
+		{
+			"name": "Treasure Fisher",
+			"where": [],
+			"stats": {
+				"TREASURE_CHANCE": 0.1
+			}
+		},
+		{
+			"name": "Bayou Treasure",
+			"where": [
+				"backwater_bayou"
+			],
+			"stats": {
+				"TREASURE_CHANCE": 0.1
+			}
+		},
+		{
+			"name": "Great Treasure",
+			"where": [],
+			"stats": {
+				"TREASURE_QUALITY": 1
+			}
+		},
+		{
+			"name": "Outstanding Fisher",
+			"where": [],
+			"stats": {
+				"TREASURE_QUALITY": 1
+			}
+		},
+		{
+			"name": "Sea Wisdom",
+			"where": [],
+			"stats": {
+				"FISHING_WISDOM": 0.5
+			}
+		},
+		{
+			"name": "Fortunate Farmer",
+			"where": [],
+			"stats": {
+				"FARMING_FORTUNE": 2.5
+			}
+		},
+		{
+			"name": "Solar Power",
+			"where": [],
+			"stats": {
+				"FARMING_FORTUNE": 2.5
+			}
+		},
+		{
+			"name": "Lunar Power",
+			"where": [],
+			"stats": {
+				"FARMING_FORTUNE": 2.5
+			}
+		},
+		{
+			"name": "Garden Wisdom",
+			"where": [],
+			"stats": {
+				"FARMING_WISDOM": 0.5
+			}
+		},
+		{
+			"name": "Animal Expertise",
+			"where": [],
+			"stats": {
+				"FORAGING_FORTUNE": 10
+			}
+		},
+		{
+			"name": "Moonglade Mastery",
+			"where": [],
+			"stats": {
+				"FIG_FORTUNE": 10,
+				"MANGROVE_FORTUNE": 10
+			}
+		},
+		{
+			"name": "Torrhus Mastery",
+			"where": [],
+			"stats": {
+				"HELIX_FORTUNE": 10
+			}
+		},
+		{
+			"name": "Fig Sharpening",
+			"where": [],
+			"stats": {
+				"FIG_SWEEP": 5
+			}
+		},
+		{
+			"name": "Mangrove Sharpening",
+			"where": [],
+			"stats": {
+				"MANGROVE_SWEEP": 10
+			}
+		},
+		{
+			"name": "Helix Sharpening",
+			"where": [],
+			"stats": {
+				"HELIX_SWEEP": 15
+			}
+		},
+		{
+			"name": "Strong Arms",
+			"where": [],
+			"stats": {
+				"SWEEP": 3
+			}
+		},
+		{
+			"name": "Nocturnal Animal",
+			"where": [],
+			"stats": {
+				"SWEEP": 0.5
+			}
+		},
+		{
+			"name": "Diurnal Animal",
+			"where": [],
+			"stats": {
+				"SWEEP": 0.5
+			}
+		},
+		{
+			"name": "Foraging Wisdom",
+			"where": [],
+			"stats": {
+				"FORAGING_WISDOM": 0.5
+			}
+		},
+		{
+			"name": "Light Elemental",
+			"where": [],
+			"stats": {
+				"STRENGTH": 1
+			}
+		},
+		{
+			"name": "Wind Elemental",
+			"where": [],
+			"stats": {
+				"STRENGTH": 1
+			}
+		},
+		{
+			"name": "Storm Elemental",
+			"where": [],
+			"stats": {
+				"STRENGTH": 1
+			}
+		},
+		{
+			"name": "Lightning Elemental",
+			"where": [],
+			"stats": {
+				"STRENGTH": 1
+			}
+		},
+		{
+			"name": "Stone Elemental",
+			"where": [],
+			"stats": {
+				"STRENGTH": 1
+			}
+		},
+		{
+			"name": "Nature Elemental",
+			"where": [],
+			"stats": {
+				"HEALTH": 2
+			}
+		},
+		{
+			"name": "Earth Elemental",
+			"where": [],
+			"stats": {
+				"HEALTH": 2
+			}
+		},
+		{
+			"name": "Shadow Elemental",
+			"where": [],
+			"stats": {
+				"HEALTH": 2
+			}
+		},
+		{
+			"name": "Forest Elemental",
+			"where": [],
+			"stats": {
+				"HEALTH": 2
+			}
+		},
+		{
+			"name": "Wood Elemental",
+			"where": [],
+			"stats": {
+				"HEALTH": 2
+			}
+		},
+		{
+			"name": "Fog Elemental",
+			"where": [],
+			"stats": {
+				"INTELLIGENCE": 1
+			}
+		},
+		{
+			"name": "Frost Elemental",
+			"where": [],
+			"stats": {
+				"INTELLIGENCE": 1
+			}
+		},
+		{
+			"name": "Snow Elemental",
+			"where": [],
+			"stats": {
+				"INTELLIGENCE": 1
+			}
+		},
+		{
+			"name": "Torrent Elemental",
+			"where": [],
+			"stats": {
+				"INTELLIGENCE": 1
+			}
+		},
+		{
+			"name": "Water Elemental",
+			"where": [],
+			"stats": {
+				"INTELLIGENCE": 1
+			}
+		},
+		{
+			"name": "Warrior",
+			"where": [],
+			"stats": {
+				"MELEE_DAMAGE_PERCENT": 2.5
+			}
+		},
+		{
+			"name": "Dominance",
+			"where": [],
+			"stats": {
+				"MELEE_DAMAGE_PERCENT": 1.5
+			}
+		},
+		{
+			"name": "Attack Speed",
+			"where": [],
+			"stats": {
+				"ATTACK_SPEED": 1
+			}
+		},
+		{
+			"name": "Veteran",
+			"where": [],
+			"stats": {
+				"COMBAT_WISDOM": 1
+			}
+		},
+		{
+			"name": "Hunter's Karma",
+			"where": [],
+			"stats": {
+				"HUNTING_FORTUNE": 1
+			}
+		},
+		{
+			"name": "Hunt Wisdom",
+			"where": [],
+			"stats": {
+				"HUNTING_WISDOM": 0.5
+			}
+		},
+		{
+			"name": "Book Wisdom",
+			"where": [],
+			"stats": {
+				"ENCHANTING_WISDOM": 0.5
+			}
+		},
+		{
+			"name": "Pet Wisdom",
+			"where": [],
+			"stats": {
+				"TAMING_WISDOM": 0.5
+			}
+		}
+	],
+	"families": [
+		[
+			"FISH_AFFINITY_TALISMAN",
+			"FISH_AFFINITY_RING",
+			"FISH_AFFINITY_ARTIFACT",
+			"FISH_AFFINITY_RELIC",
+			"FISH_AFFINITY_HEIRLOOM"
+		]
+	]
+}

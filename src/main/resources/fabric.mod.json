@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "everythingskyblock",
-  "version": "6.3.0",
+  "version": "7.0.0",
   "name": "Everything Skyblock",
   "description": "SkyBlock trackers, solvers and helpers. No Hypixel API.",
   "environment": "client",
   "entrypoints": { "client": ["dev.everythingsb.EverythingSkyblock", "skysuite.SkySuite"] },
   "mixins": ["everythingskyblock.mixins.json"],
-  "breaks": { "skyblock-suite": "*", "bazaarhelper": "*", "binscout": "*", "skyblock-bundle": "*" },
+  "breaks": { "miningcomms": "*", "skyupgrade": "*", "skyblock-suite": "*", "bazaarhelper": "*", "binscout": "*", "skyblock-bundle": "*" },
   "depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
 }

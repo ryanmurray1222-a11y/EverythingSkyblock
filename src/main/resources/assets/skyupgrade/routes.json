@@ -1,0 +1,2149 @@
+[
+	{
+		"skill": "slayer_zombie",
+		"stages": [
+			{
+				"name": "Tiers 1 and 2",
+				"need": "Combat 5",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"UNDEAD_SWORD"
+						],
+						"note": "Double damage to undead"
+					},
+					{
+						"slot": "spawnpet",
+						"ids": [
+							"PET:GHOUL;3"
+						],
+						"note": "Spawn with it: +50 Combat Wisdom against zombies"
+					},
+					{
+						"slot": "wand",
+						"ids": [
+							"WAND_OF_HEALING"
+						]
+					}
+				]
+			},
+			{
+				"name": "Tiers 3 and 4",
+				"need": "Combat 15",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"REVENANT_SWORD"
+						]
+					},
+					{
+						"slot": "weapon",
+						"ids": [
+							"REAPER_SWORD"
+						],
+						"note": "The main weapon for tier 4"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"STRONG_DRAGON_HELMET",
+							"STRONG_DRAGON_CHESTPLATE",
+							"STRONG_DRAGON_LEGGINGS",
+							"STRONG_DRAGON_BOOTS"
+						],
+						"all": true,
+						"note": "Reforge to Fierce",
+						"name": "Strong Dragon armor"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"SHADOW_ASSASSIN_HELMET",
+							"SHADOW_ASSASSIN_CHESTPLATE",
+							"SHADOW_ASSASSIN_LEGGINGS",
+							"SHADOW_ASSASSIN_BOOTS"
+						],
+						"all": true,
+						"note": "Reforge to Ancient",
+						"name": "Shadow Assassin armor"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"CRYSTALLIZED_HEART"
+						]
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"REVIVED_HEART"
+						]
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:LION;4"
+						],
+						"note": "Top pet for tier 4"
+					},
+					{
+						"slot": "wand",
+						"ids": [
+							"WAND_OF_RESTORATION"
+						]
+					}
+				]
+			},
+			{
+				"name": "Tier 5",
+				"need": "Combat 25 and Zombie Slayer 7",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"AXE_OF_THE_SHREDDED"
+						],
+						"note": "+250% damage to undead, and the best Combat Wisdom"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"REAPER_MASK"
+						]
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"WARDEN_HELMET"
+						],
+						"note": "Turns Speed into damage, so aim for 400 Speed"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"POWER_WITHER_CHESTPLATE",
+							"POWER_WITHER_LEGGINGS",
+							"POWER_WITHER_BOOTS"
+						],
+						"all": true,
+						"name": "Necron's armor (3 pieces)"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"BURNING_CRIMSON_CHESTPLATE",
+							"BURNING_CRIMSON_LEGGINGS",
+							"BURNING_CRIMSON_BOOTS"
+						],
+						"all": true,
+						"name": "Burning Crimson (3 pieces)"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:ANKYLOSAURUS;4"
+						],
+						"note": "Best value boss pet"
+					},
+					{
+						"slot": "wand",
+						"ids": [
+							"WAND_OF_ATONEMENT"
+						]
+					},
+					{
+						"slot": "orb",
+						"ids": [
+							"OVERFLUX_POWER_ORB"
+						]
+					}
+				]
+			},
+			{
+				"name": "Fastest bosses",
+				"need": "Combat 42",
+				"steps": [
+					{
+						"slot": "armor",
+						"ids": [
+							"FIERY_CRIMSON_CHESTPLATE",
+							"FIERY_CRIMSON_LEGGINGS",
+							"FIERY_CRIMSON_BOOTS"
+						],
+						"all": true,
+						"name": "Fiery Crimson (3 pieces)"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"INFERNAL_CRIMSON_CHESTPLATE",
+							"INFERNAL_CRIMSON_LEGGINGS",
+							"INFERNAL_CRIMSON_BOOTS"
+						],
+						"all": true,
+						"name": "Infernal Crimson (3 pieces)"
+					},
+					{
+						"slot": "cloak",
+						"ids": [
+							"ANNIHILATION_CLOAK"
+						],
+						"note": "5% more damage to slayer bosses"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:GOLDEN_DRAGON;4"
+						],
+						"note": "Best boss pet with a big bank"
+					},
+					{
+						"slot": "orb",
+						"ids": [
+							"PLASMAFLUX_POWER_ORB"
+						]
+					}
+				]
+			}
+		],
+		"tips": [
+			"Crypt Ghouls in the Hub Crypts give the quickest zombie XP",
+			"Kill the minibosses. From tier 3 they fill a big part of the bar",
+			"Turn on Auto-Slayer at Zombie Slayer 6 so the next quest starts by itself",
+			"Zombie XP needed for tier 5 is 10,000, so Combat Wisdom is worth as much as damage here"
+		]
+	},
+	{
+		"skill": "slayer_spider",
+		"stages": [
+			{
+				"name": "Tiers 1 and 2",
+				"need": "Tier 2 Revenant",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"SPIDER_SWORD"
+						],
+						"note": "Double damage to spiders"
+					},
+					{
+						"slot": "spawnpet",
+						"ids": [
+							"PET:TARANTULA;3"
+						],
+						"note": "Spawn with it: Combat Wisdom against spiders"
+					},
+					{
+						"slot": "wand",
+						"ids": [
+							"WAND_OF_HEALING"
+						]
+					}
+				]
+			},
+			{
+				"name": "Tiers 3 and 4",
+				"need": "Combat 15",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"RECLUSE_FANG"
+						],
+						"note": "Also cuts the webs"
+					},
+					{
+						"slot": "weapon",
+						"ids": [
+							"SCORPION_FOIL"
+						]
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"TARANTULA_HELMET",
+							"TARANTULA_CHESTPLATE",
+							"TARANTULA_LEGGINGS",
+							"TARANTULA_BOOTS"
+						],
+						"all": true,
+						"name": "Tarantula armor"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"SHADOW_ASSASSIN_HELMET",
+							"SHADOW_ASSASSIN_CHESTPLATE",
+							"SHADOW_ASSASSIN_LEGGINGS",
+							"SHADOW_ASSASSIN_BOOTS"
+						],
+						"all": true,
+						"name": "Shadow Assassin armor"
+					},
+					{
+						"slot": "bow",
+						"ids": [
+							"SCORPION_BOW"
+						],
+						"note": "For breaking egg sacs"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:SPIDER;4"
+						],
+						"note": "+150% damage to spiders"
+					},
+					{
+						"slot": "wand",
+						"ids": [
+							"WAND_OF_RESTORATION"
+						]
+					},
+					{
+						"slot": "orb",
+						"ids": [
+							"MANA_FLUX_POWER_ORB"
+						]
+					}
+				]
+			},
+			{
+				"name": "Tier 5",
+				"need": "Combat 25 and Spider Slayer 7",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"STING"
+						],
+						"note": "+300% damage and always crits"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"PRIMORDIAL_HELMET",
+							"PRIMORDIAL_CHESTPLATE",
+							"PRIMORDIAL_LEGGINGS",
+							"PRIMORDIAL_BOOTS"
+						],
+						"all": true,
+						"name": "Primordial armor"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"BURNING_CRIMSON_CHESTPLATE",
+							"BURNING_CRIMSON_LEGGINGS",
+							"BURNING_CRIMSON_BOOTS"
+						],
+						"all": true,
+						"name": "Burning Crimson (3 pieces)"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"WARDEN_HELMET"
+						]
+					},
+					{
+						"slot": "bow",
+						"ids": [
+							"MOSQUITO_BOW"
+						],
+						"note": "Triple damage to egg sacs"
+					},
+					{
+						"slot": "wand",
+						"ids": [
+							"WAND_OF_ATONEMENT"
+						]
+					},
+					{
+						"slot": "orb",
+						"ids": [
+							"OVERFLUX_POWER_ORB"
+						]
+					}
+				]
+			},
+			{
+				"name": "Fastest bosses",
+				"need": "Combat 42",
+				"steps": [
+					{
+						"slot": "armor",
+						"ids": [
+							"INFERNAL_CRIMSON_CHESTPLATE",
+							"INFERNAL_CRIMSON_LEGGINGS",
+							"INFERNAL_CRIMSON_BOOTS"
+						],
+						"all": true,
+						"name": "Infernal Crimson (3 pieces)"
+					},
+					{
+						"slot": "cloak",
+						"ids": [
+							"ANNIHILATION_CLOAK"
+						]
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:GOLDEN_DRAGON;4"
+						],
+						"note": "Best boss pet with a big bank"
+					},
+					{
+						"slot": "spawnpet",
+						"ids": [
+							"PET:TARANTULA;5"
+						],
+						"note": "Best spawning pet"
+					}
+				]
+			}
+		],
+		"tips": [
+			"Fill the bar in Arachne's area, where spiders are packed together",
+			"Fight in a corner so its leaps stay short",
+			"Break egg sacs at once. They block you from finishing the boss",
+			"Tier 5 is two fights in a row: 10 million health, then 20 million"
+		]
+	},
+	{
+		"skill": "slayer_wolf",
+		"stages": [
+			{
+				"name": "Tiers 1 and 2",
+				"need": "Tier 2 Tarantula",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"ASPECT_OF_THE_DRAGON"
+						],
+						"note": "Any decent sword works"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"SUPERIOR_DRAGON_HELMET",
+							"SUPERIOR_DRAGON_CHESTPLATE",
+							"SUPERIOR_DRAGON_LEGGINGS",
+							"SUPERIOR_DRAGON_BOOTS"
+						],
+						"all": true,
+						"note": "Health matters more than Defense",
+						"name": "Superior Dragon armor"
+					},
+					{
+						"slot": "spawnpet",
+						"ids": [
+							"PET:HOUND;4"
+						],
+						"note": "Spawn with it: +50 Combat Wisdom against wolves"
+					}
+				]
+			},
+			{
+				"name": "Tiers 3 and 4",
+				"need": "Combat 15",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"SHAMAN_SWORD"
+						]
+					},
+					{
+						"slot": "weapon",
+						"ids": [
+							"POOCH_SWORD"
+						],
+						"note": "+150% damage to wolves and interrupts Howl"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"MASTIFF_HELMET",
+							"MASTIFF_CHESTPLATE",
+							"MASTIFF_LEGGINGS",
+							"MASTIFF_BOOTS"
+						],
+						"all": true,
+						"note": "Turns Defense into Crit Damage, and Crit Damage into Health",
+						"name": "Mastiff armor"
+					},
+					{
+						"slot": "orb",
+						"ids": [
+							"MANA_FLUX_POWER_ORB"
+						]
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:WOLF;4"
+						],
+						"note": "Takes less damage from wolves"
+					},
+					{
+						"slot": "wand",
+						"ids": [
+							"WAND_OF_RESTORATION"
+						]
+					}
+				]
+			},
+			{
+				"name": "Tier 5: Packmaster Soul",
+				"need": "Combat 25 and Wolf Slayer 7",
+				"steps": [
+					{
+						"slot": "armor",
+						"ids": [
+							"WOLFHOUND_HELMET",
+							"WOLFHOUND_CHESTPLATE",
+							"WOLFHOUND_LEGGINGS",
+							"WOLFHOUND_BOOTS"
+						],
+						"all": true,
+						"note": "Takes 15% less damage from animals",
+						"name": "Wolfhound armor"
+					},
+					{
+						"slot": "repellent",
+						"ids": [
+							"WOLF_REPELLENT"
+						],
+						"note": "Stuns the possessed Alpha Chief so you can hit the boss"
+					},
+					{
+						"slot": "orb",
+						"ids": [
+							"OVERFLUX_POWER_ORB"
+						]
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:ENDER_DRAGON;4"
+						],
+						"note": "Boss pet once you can survive"
+					},
+					{
+						"slot": "wand",
+						"ids": [
+							"WAND_OF_ATONEMENT"
+						]
+					}
+				]
+			},
+			{
+				"name": "Fastest bosses",
+				"need": "Wolf Slayer 8",
+				"steps": [
+					{
+						"slot": "orb",
+						"ids": [
+							"PLASMAFLUX_POWER_ORB"
+						]
+					},
+					{
+						"slot": "cloak",
+						"ids": [
+							"ANNIHILATION_CLOAK"
+						]
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:GOLDEN_DRAGON;4"
+						],
+						"note": "Best boss pet with a big bank"
+					}
+				]
+			}
+		],
+		"tips": [
+			"The November 2026 update made every tier much tougher, so old guides are out of date",
+			"Spawn in the big wolf cave in Moonglade Marsh, or the Howling Cave in the Park",
+			"Kill a pup at half health. The tier 4 boss is almost immune until you do",
+			"Wait for the possessed Alpha Chief in tier 5 before using the Wolf Repellent"
+		]
+	},
+	{
+		"skill": "slayer_enderman",
+		"stages": [
+			{
+				"name": "Tier 1",
+				"need": "Tier 4 Sven",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"VOIDWALKER_KATANA"
+						],
+						"note": "+150% damage to endermen"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"SHADOW_ASSASSIN_HELMET",
+							"SHADOW_ASSASSIN_CHESTPLATE",
+							"SHADOW_ASSASSIN_LEGGINGS",
+							"SHADOW_ASSASSIN_BOOTS"
+						],
+						"all": true,
+						"name": "Shadow Assassin armor"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:ENDERMAN;3"
+						]
+					}
+				]
+			},
+			{
+				"name": "Tier 2",
+				"need": "Combat 5",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"VOIDEDGE_KATANA"
+						],
+						"note": "Soulcry adds 200 Ferocity"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"FINAL_DESTINATION_HELMET",
+							"FINAL_DESTINATION_CHESTPLATE",
+							"FINAL_DESTINATION_LEGGINGS",
+							"FINAL_DESTINATION_BOOTS"
+						],
+						"all": true,
+						"note": "Farm 1,200 or more kills on each piece",
+						"name": "Final Destination armor"
+					}
+				]
+			},
+			{
+				"name": "Tier 3",
+				"need": "Combat 10",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"VORPAL_KATANA"
+						]
+					},
+					{
+						"slot": "grimoire",
+						"ids": [
+							"GLOOMLOCK_GRIMOIRE"
+						]
+					},
+					{
+						"slot": "shield",
+						"ids": [
+							"REAPER_SCYTHE"
+						],
+						"note": "Tank zombies soak up the hit shield phase"
+					},
+					{
+						"slot": "shield",
+						"ids": [
+							"JUJU_SHORTBOW"
+						],
+						"note": "Can hit endermen"
+					},
+					{
+						"slot": "spawnpet",
+						"ids": [
+							"PET:ENDERMAN;5"
+						],
+						"note": "Spawn with it: +50 Combat Wisdom against endermen"
+					}
+				]
+			},
+			{
+				"name": "Tier 4",
+				"need": "Combat 15",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"ATOMSPLIT_KATANA"
+						],
+						"note": "+300% damage and 400 Ferocity"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"BURNING_CRIMSON_CHESTPLATE",
+							"BURNING_CRIMSON_LEGGINGS",
+							"BURNING_CRIMSON_BOOTS"
+						],
+						"all": true,
+						"note": "10 stars. Until then, Final Destination with 25,000 kills",
+						"name": "Burning Crimson (3 pieces)"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"WARDEN_HELMET"
+						]
+					},
+					{
+						"slot": "shield",
+						"ids": [
+							"TERMINATOR"
+						],
+						"note": "Breaks the hit shield in a second or two"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:ENDER_DRAGON;4"
+						],
+						"note": "+200% damage to endermen"
+					}
+				]
+			},
+			{
+				"name": "Fastest bosses",
+				"need": "Combat 42",
+				"steps": [
+					{
+						"slot": "armor",
+						"ids": [
+							"INFERNAL_CRIMSON_CHESTPLATE",
+							"INFERNAL_CRIMSON_LEGGINGS",
+							"INFERNAL_CRIMSON_BOOTS"
+						],
+						"all": true,
+						"name": "Infernal Crimson (3 pieces)"
+					},
+					{
+						"slot": "cloak",
+						"ids": [
+							"ANNIHILATION_CLOAK"
+						]
+					},
+					{
+						"slot": "orb",
+						"ids": [
+							"PLASMAFLUX_POWER_ORB"
+						]
+					}
+				]
+			}
+		],
+		"tips": [
+			"Fight in the Void Sepulture and keep killing Voidlings while you wait for the boss",
+			"Break the shield at full health, two thirds and one third",
+			"The tier 4 laser lasts about 8 seconds, three times a fight. Nothing you do shortens it, so save Soulcry",
+			"Put Ender Slayer 6 or 7 on the katana"
+		]
+	},
+	{
+		"skill": "slayer_blaze",
+		"stages": [
+			{
+				"name": "Tier 1",
+				"need": "Tier 3 Voidgloom",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"LIVID_DAGGER"
+						],
+						"note": "No shield yet, so any sword works"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"SHADOW_ASSASSIN_HELMET",
+							"SHADOW_ASSASSIN_CHESTPLATE",
+							"SHADOW_ASSASSIN_LEGGINGS",
+							"SHADOW_ASSASSIN_BOOTS"
+						],
+						"all": true,
+						"name": "Shadow Assassin armor"
+					},
+					{
+						"slot": "spawnpet",
+						"ids": [
+							"PET:FROST_WISP;2"
+						],
+						"note": "Protects against the fire"
+					}
+				]
+			},
+			{
+				"name": "Tier 2",
+				"need": "Blaze Slayer 2",
+				"steps": [
+					{
+						"slot": "fire",
+						"ids": [
+							"FIREDUST_DAGGER"
+						]
+					},
+					{
+						"slot": "spirit",
+						"ids": [
+							"MAWDUST_DAGGER"
+						],
+						"note": "You need one of each dagger to get through the shield"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"HOT_CRIMSON_HELMET",
+							"HOT_CRIMSON_CHESTPLATE",
+							"HOT_CRIMSON_LEGGINGS",
+							"HOT_CRIMSON_BOOTS"
+						],
+						"all": true,
+						"name": "Hot Crimson armor"
+					}
+				]
+			},
+			{
+				"name": "Tier 3",
+				"need": "Combat 32",
+				"steps": [
+					{
+						"slot": "fire",
+						"ids": [
+							"BURSTFIRE_DAGGER"
+						]
+					},
+					{
+						"slot": "spirit",
+						"ids": [
+							"BURSTMAW_DAGGER"
+						]
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"BURNING_CRIMSON_CHESTPLATE",
+							"BURNING_CRIMSON_LEGGINGS",
+							"BURNING_CRIMSON_BOOTS"
+						],
+						"all": true,
+						"name": "Burning Crimson (3 pieces)"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"WARDEN_HELMET"
+						],
+						"note": "Aim for 400 Speed"
+					},
+					{
+						"slot": "gloves",
+						"ids": [
+							"DEMONLORD_GAUNTLET"
+						],
+						"note": "1.15x damage to blazes"
+					}
+				]
+			},
+			{
+				"name": "Tier 4",
+				"need": "Combat 37",
+				"steps": [
+					{
+						"slot": "fire",
+						"ids": [
+							"HEARTFIRE_DAGGER"
+						]
+					},
+					{
+						"slot": "spirit",
+						"ids": [
+							"HEARTMAW_DAGGER"
+						],
+						"note": "3.5x damage to blazes"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"FIERY_CRIMSON_CHESTPLATE",
+							"FIERY_CRIMSON_LEGGINGS",
+							"FIERY_CRIMSON_BOOTS"
+						],
+						"all": true,
+						"name": "Fiery Crimson (3 pieces)"
+					},
+					{
+						"slot": "spawnpet",
+						"ids": [
+							"PET:SUBZERO_WISP;4"
+						],
+						"note": "Wear it while filling the quest"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:ENDER_DRAGON;4"
+						],
+						"note": "Swap to it when the boss spawns"
+					}
+				]
+			},
+			{
+				"name": "Fastest bosses",
+				"need": "Combat 42",
+				"steps": [
+					{
+						"slot": "armor",
+						"ids": [
+							"INFERNAL_CRIMSON_CHESTPLATE",
+							"INFERNAL_CRIMSON_LEGGINGS",
+							"INFERNAL_CRIMSON_BOOTS"
+						],
+						"all": true,
+						"name": "Infernal Crimson (3 pieces)"
+					},
+					{
+						"slot": "cloak",
+						"ids": [
+							"ANNIHILATION_CLOAK"
+						]
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:GOLDEN_DRAGON;4"
+						],
+						"note": "With Antique or Hephaestus Remedies"
+					}
+				]
+			}
+		],
+		"tips": [
+			"Buy damage before survivability. Faster kills also mean fewer fire pillars",
+			"Put Smoldering 5 on both daggers",
+			"Use a Re-heated Gummy Polar Bear and a Weirder Tuba before the boss",
+			"Ferocity does not work through the shield, so raw damage matters most"
+		]
+	},
+	{
+		"skill": "slayer_vampire",
+		"stages": [
+			{
+				"name": "Tier 1",
+				"need": "Tier 3 Sven and the Rift",
+				"steps": [
+					{
+						"slot": "melon",
+						"ids": [
+							"HEALING_MELON"
+						],
+						"note": "Use it only when it can heal every heart"
+					}
+				]
+			},
+			{
+				"name": "Tier 2",
+				"need": "Vampire Slayer 1",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"SILVER_LACED_KARAMBIT"
+						],
+						"note": "Heals and restores Mana on hit"
+					},
+					{
+						"slot": "ice",
+						"ids": [
+							"HOLY_ICE"
+						],
+						"note": "Use it right after the Twinclaws warning"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"ANTI_BITE_SCARF"
+						]
+					}
+				]
+			},
+			{
+				"name": "Tier 3",
+				"need": "Vampire Slayer 2",
+				"steps": [
+					{
+						"slot": "stake",
+						"ids": [
+							"STEAK_STAKE"
+						],
+						"note": "Kills the boss at 20% health"
+					},
+					{
+						"slot": "stake",
+						"ids": [
+							"SHARP_STEAK_STAKE"
+						],
+						"note": "Your next kill also gives 1.5x Combat XP"
+					},
+					{
+						"slot": "melon",
+						"ids": [
+							"JUICY_HEALING_MELON"
+						]
+					},
+					{
+						"slot": "legs",
+						"ids": [
+							"LEGGINGS_OF_THE_COVEN"
+						]
+					}
+				]
+			},
+			{
+				"name": "Tier 4, the best one to farm",
+				"need": "Vampire Slayer 4",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"SILVERTWIST_KARAMBIT"
+						]
+					},
+					{
+						"slot": "melon",
+						"ids": [
+							"LUSCIOUS_HEALING_MELON"
+						]
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"ANTI_BITE_SCARF_2"
+						],
+						"name": "Mythic Anti-Bite Scarf"
+					}
+				]
+			},
+			{
+				"name": "Tier 5",
+				"need": "Combat 25 and Vampire Slayer 5",
+				"steps": [
+					{
+						"slot": "chest",
+						"ids": [
+							"LIVELY_SEPULTURE_CHESTPLATE"
+						]
+					},
+					{
+						"slot": "tuba",
+						"ids": [
+							"WEIRDER_TUBA"
+						],
+						"note": "Speed helps you dodge Twinclaws"
+					}
+				]
+			}
+		],
+		"tips": [
+			"Gear is only read while you are in the Rift, so open this after visiting",
+			"Stay in the ring during Mania and move side to side with the boss",
+			"Use right click for the Impel prompts, because left click may not count",
+			"Tier 5 is easier in the basement. Destroy Blood Ichor within 25 seconds"
+		]
+	},
+	{
+		"skill": "dungeon_berserk",
+		"stages": [
+			{
+				"name": "Floors 1 to 3",
+				"need": "Catacombs 1 to 5",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"ASPECT_OF_THE_DRAGON"
+						]
+					},
+					{
+						"slot": "weapon",
+						"ids": [
+							"HYPER_CLEAVER"
+						],
+						"note": "From Floor 3"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"STRONG_DRAGON_HELMET",
+							"STRONG_DRAGON_CHESTPLATE",
+							"STRONG_DRAGON_LEGGINGS",
+							"STRONG_DRAGON_BOOTS"
+						],
+						"all": true,
+						"note": "Dungeonize it. Reforge to Fierce",
+						"name": "Strong Dragon armor"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"SUPERIOR_DRAGON_HELMET",
+							"SUPERIOR_DRAGON_CHESTPLATE",
+							"SUPERIOR_DRAGON_LEGGINGS",
+							"SUPERIOR_DRAGON_BOOTS"
+						],
+						"all": true,
+						"name": "Superior Dragon armor"
+					},
+					{
+						"slot": "belt",
+						"ids": [
+							"ADAPTIVE_BELT"
+						],
+						"note": "Gets a bonus for your class. Still used in Master Mode 7"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:LION;4"
+						]
+					}
+				]
+			},
+			{
+				"name": "Floors 4 and 5",
+				"need": "Catacombs 9 to 14",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"LIVID_DAGGER",
+							"SHADOW_FURY"
+						]
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"SHADOW_ASSASSIN_HELMET",
+							"SHADOW_ASSASSIN_CHESTPLATE",
+							"SHADOW_ASSASSIN_LEGGINGS",
+							"SHADOW_ASSASSIN_BOOTS"
+						],
+						"all": true,
+						"note": "Floor 5. Reforge to Ancient",
+						"name": "Shadow Assassin armor"
+					},
+					{
+						"slot": "necklace",
+						"ids": [
+							"BONE_NECKLACE"
+						]
+					},
+					{
+						"slot": "cloak",
+						"ids": [
+							"SHADOW_ASSASSIN_CLOAK"
+						]
+					}
+				]
+			},
+			{
+				"name": "Floors 6 and 7",
+				"need": "Catacombs 19 to 24",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"GIANTS_SWORD"
+						],
+						"note": "Use the Withered reforge"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"POWER_WITHER_CHESTPLATE",
+							"POWER_WITHER_LEGGINGS"
+						],
+						"all": true,
+						"name": "Necron's Chestplate and Leggings"
+					},
+					{
+						"slot": "boots",
+						"ids": [
+							"SPEED_WITHER_BOOTS"
+						],
+						"note": "Most players use these for Speed"
+					},
+					{
+						"slot": "gloves",
+						"ids": [
+							"SOULWEAVER_GLOVES"
+						]
+					},
+					{
+						"slot": "bow",
+						"ids": [
+							"JUJU_SHORTBOW"
+						],
+						"note": "For targets you cannot reach"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"GOLD_NECRON_HEAD"
+						],
+						"note": "Double stats on Floor 7"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:ENDER_DRAGON;4"
+						]
+					}
+				]
+			},
+			{
+				"name": "Master Mode 1 to 4",
+				"need": "Catacombs 24 to 30",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"VALKYRIE"
+						],
+						"note": "Grows with your Catacombs level"
+					},
+					{
+						"slot": "bow",
+						"ids": [
+							"TERMINATOR"
+						],
+						"note": "Close to required after Master Mode 3"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"DIAMOND_NECRON_HEAD"
+						]
+					}
+				]
+			},
+			{
+				"name": "Master Mode 5 to 7",
+				"need": "Catacombs 32 to 36",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"DARK_CLAYMORE"
+						]
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:GOLDEN_DRAGON;4"
+						],
+						"note": "Best damage pet with a big bank"
+					}
+				]
+			}
+		],
+		"tips": [
+			"Magical Power: 300 for Floors 1 to 3, 550 for Floors 5 and 6, 700 for Floor 7, 1,500 for Master Mode 7",
+			"Bring the golden or diamond head of the boss you are fighting",
+			"Get 5 stars on your armor before Floor 7, and 9 before Master Mode 7",
+			"Simplest class to learn for Master Mode"
+		]
+	},
+	{
+		"skill": "dungeon_archer",
+		"stages": [
+			{
+				"name": "Floors 1 to 3",
+				"need": "Catacombs 1 to 5",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"MACHINE_GUN_BOW"
+						]
+					},
+					{
+						"slot": "weapon",
+						"ids": [
+							"DRAGON_SHORTBOW"
+						],
+						"note": "Reforge to Rapid or Unreal"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"UNSTABLE_DRAGON_HELMET",
+							"UNSTABLE_DRAGON_CHESTPLATE",
+							"UNSTABLE_DRAGON_LEGGINGS",
+							"UNSTABLE_DRAGON_BOOTS"
+						],
+						"all": true,
+						"note": "Dungeonize it",
+						"name": "Unstable Dragon armor"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"SKELETON_SOLDIER_HELMET",
+							"SKELETON_SOLDIER_CHESTPLATE",
+							"SKELETON_SOLDIER_LEGGINGS",
+							"SKELETON_SOLDIER_BOOTS"
+						],
+						"all": true,
+						"note": "+5% arrow damage a piece",
+						"name": "Skeleton Soldier armor"
+					},
+					{
+						"slot": "belt",
+						"ids": [
+							"ADAPTIVE_BELT"
+						],
+						"note": "Gets a bonus for your class. Still used in Master Mode 7"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:SKELETON;4"
+						],
+						"note": "Its arrow bonus doubles in dungeons"
+					}
+				]
+			},
+			{
+				"name": "Floors 4 and 5",
+				"need": "Catacombs 9 to 14",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"ITEM_SPIRIT_BOW"
+						]
+					},
+					{
+						"slot": "weapon",
+						"ids": [
+							"MOSQUITO_BOW"
+						]
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"SHADOW_ASSASSIN_HELMET",
+							"SHADOW_ASSASSIN_CHESTPLATE",
+							"SHADOW_ASSASSIN_LEGGINGS",
+							"SHADOW_ASSASSIN_BOOTS"
+						],
+						"all": true,
+						"note": "Floor 5",
+						"name": "Shadow Assassin armor"
+					},
+					{
+						"slot": "necklace",
+						"ids": [
+							"BONE_NECKLACE"
+						]
+					},
+					{
+						"slot": "cloak",
+						"ids": [
+							"SHADOW_ASSASSIN_CLOAK"
+						]
+					}
+				]
+			},
+			{
+				"name": "Floors 6 and 7",
+				"need": "Catacombs 19 to 24",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"JUJU_SHORTBOW"
+						],
+						"note": "Wants about 450 Magical Power"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"POWER_WITHER_CHESTPLATE",
+							"POWER_WITHER_LEGGINGS"
+						],
+						"all": true,
+						"name": "Necron's Chestplate and Leggings"
+					},
+					{
+						"slot": "boots",
+						"ids": [
+							"SPEED_WITHER_BOOTS"
+						],
+						"note": "+5% arrow damage"
+					},
+					{
+						"slot": "gloves",
+						"ids": [
+							"SOULWEAVER_GLOVES"
+						]
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"GOLD_NECRON_HEAD"
+						],
+						"note": "Double stats on Floor 7"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:ENDER_DRAGON;4"
+						]
+					}
+				]
+			},
+			{
+				"name": "Master Mode 1 to 4",
+				"need": "Catacombs 27 to 30",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"TERMINATOR"
+						],
+						"note": "Three arrows a shot. Needs about 800 Magical Power"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"DIAMOND_NECRON_HEAD"
+						]
+					}
+				]
+			},
+			{
+				"name": "Master Mode 5 to 7",
+				"need": "Catacombs 36",
+				"steps": [
+					{
+						"slot": "chest",
+						"ids": [
+							"SKELETON_MASTER_CHESTPLATE"
+						],
+						"note": "A high-quality one from Floor 7 or Master Mode"
+					},
+					{
+						"slot": "deathbow",
+						"ids": [
+							"DEATH_BOW"
+						],
+						"note": "For Master Mode 7"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:GOLDEN_DRAGON;4"
+						],
+						"note": "Swap to it for the boss. Clear rooms with the Ender Dragon"
+					}
+				]
+			}
+		],
+		"tips": [
+			"Keep adding Crit Chance until the Terminator always crits, which takes about 400%",
+			"Use Hasty on your bow until you have enough Crit Chance, then Precise or Spiritual",
+			"Take Spiritual off your bow for Master Mode 4",
+			"Highest damage class, but fragile. Learn knockback before Master Mode 5"
+		]
+	},
+	{
+		"skill": "dungeon_mage",
+		"stages": [
+			{
+				"name": "Floors 1 to 3",
+				"need": "Catacombs 1 to 5",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"CRYPT_DREADLORD_SWORD"
+						]
+					},
+					{
+						"slot": "weapon",
+						"ids": [
+							"BONZO_STAFF"
+						],
+						"note": "Floor 1. Reforge to Heroic"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"WISE_DRAGON_HELMET",
+							"WISE_DRAGON_CHESTPLATE",
+							"WISE_DRAGON_LEGGINGS",
+							"WISE_DRAGON_BOOTS"
+						],
+						"all": true,
+						"note": "Dungeonize it. Reforge to Wise",
+						"name": "Wise Dragon armor"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"DARK_GOGGLES"
+						]
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"SHADOW_GOGGLES"
+						],
+						"note": "Floor 3"
+					},
+					{
+						"slot": "necklace",
+						"ids": [
+							"BALLOON_SNAKE"
+						]
+					},
+					{
+						"slot": "belt",
+						"ids": [
+							"IMPLOSION_BELT"
+						],
+						"note": "+25% explosion damage"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:SHEEP;4"
+						],
+						"note": "Give it a Textbook"
+					}
+				]
+			},
+			{
+				"name": "Floors 4 to 6",
+				"need": "Catacombs 9 to 19",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"BAT_WAND"
+						],
+						"note": "Floor 4. Needed for this stage"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"NECROMANCER_LORD_HELMET",
+							"NECROMANCER_LORD_CHESTPLATE",
+							"NECROMANCER_LORD_LEGGINGS",
+							"NECROMANCER_LORD_BOOTS"
+						],
+						"all": true,
+						"note": "Trades damage for survival",
+						"name": "Necromancer Lord armor"
+					},
+					{
+						"slot": "cloak",
+						"ids": [
+							"SHADOW_ASSASSIN_CLOAK"
+						]
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:CROW;4"
+						]
+					},
+					{
+						"slot": "gloves",
+						"ids": [
+							"SOULWEAVER_GLOVES"
+						]
+					}
+				]
+			},
+			{
+				"name": "Floor 7",
+				"need": "Catacombs 24",
+				"steps": [
+					{
+						"slot": "helmet",
+						"ids": [
+							"WITHER_GOGGLES"
+						],
+						"note": "Floor 6. +45% ability damage"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"WISE_WITHER_CHESTPLATE",
+							"WISE_WITHER_LEGGINGS",
+							"WISE_WITHER_BOOTS"
+						],
+						"all": true,
+						"note": "Necrotic, with Loving on the chestplate",
+						"name": "Storm's armor (3 pieces)"
+					},
+					{
+						"slot": "mask",
+						"ids": [
+							"SPIRIT_MASK"
+						]
+					},
+					{
+						"slot": "gloves",
+						"ids": [
+							"GAUNTLET_OF_CONTAGION"
+						]
+					}
+				]
+			},
+			{
+				"name": "Master Mode",
+				"need": "Catacombs 40 and up",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"HYPERION"
+						],
+						"note": "Needs all three Wither scrolls"
+					},
+					{
+						"slot": "tank",
+						"ids": [
+							"ASTRAEA"
+						],
+						"note": "The tougher choice for clearing"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:ENDER_DRAGON;4"
+						]
+					}
+				]
+			},
+			{
+				"name": "Left-click mage",
+				"need": "Catacombs 45 and billions of coins",
+				"steps": [
+					{
+						"slot": "beam",
+						"ids": [
+							"GIANTS_SWORD"
+						],
+						"note": "Budget beam weapon"
+					},
+					{
+						"slot": "beam",
+						"ids": [
+							"DARK_CLAYMORE"
+						],
+						"note": "Withered, with Chimera 5"
+					},
+					{
+						"slot": "stormhelmet",
+						"ids": [
+							"WISE_WITHER_HELMET"
+						],
+						"note": "Ancient. Do not swap to goggles for the boss"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:GOLDEN_DRAGON;4"
+						],
+						"note": "With Hephaestus Remedies"
+					}
+				]
+			}
+		],
+		"tips": [
+			"Right-click mage clears rooms with abilities. Left-click mage beams the boss with a melee weapon",
+			"Most players should not start Master Mode as mage",
+			"Magical Power: 300 for Floors 1 to 3, 550 for Floors 5 and 6, 700 for Floor 7",
+			"Master Mode mage really works from about Catacombs 45 to 50"
+		]
+	},
+	{
+		"skill": "dungeon_tank",
+		"stages": [
+			{
+				"name": "Floors 1 to 3",
+				"need": "Catacombs 1 to 5",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"SUPER_CLEAVER"
+						]
+					},
+					{
+						"slot": "weapon",
+						"ids": [
+							"HYPER_CLEAVER"
+						]
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"OLD_DRAGON_HELMET",
+							"OLD_DRAGON_CHESTPLATE",
+							"OLD_DRAGON_LEGGINGS",
+							"OLD_DRAGON_BOOTS"
+						],
+						"all": true,
+						"note": "Dungeonize it. Reforge to Heavy or Titanic",
+						"name": "Old Dragon armor"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"HOLY_DRAGON_HELMET",
+							"HOLY_DRAGON_CHESTPLATE",
+							"HOLY_DRAGON_LEGGINGS",
+							"HOLY_DRAGON_BOOTS"
+						],
+						"all": true,
+						"name": "Holy Dragon armor"
+					},
+					{
+						"slot": "belt",
+						"ids": [
+							"ADAPTIVE_BELT"
+						],
+						"note": "Gets a bonus for your class. Still used in Master Mode 7"
+					},
+					{
+						"slot": "mask",
+						"ids": [
+							"BONZO_MASK"
+						],
+						"note": "Saves you from one death"
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:BLUE_WHALE;3"
+						]
+					}
+				]
+			},
+			{
+				"name": "Floors 4 to 6",
+				"need": "Catacombs 9 to 19",
+				"steps": [
+					{
+						"slot": "armor",
+						"ids": [
+							"NECROMANCER_LORD_HELMET",
+							"NECROMANCER_LORD_CHESTPLATE",
+							"NECROMANCER_LORD_LEGGINGS",
+							"NECROMANCER_LORD_BOOTS"
+						],
+						"all": true,
+						"note": "Floor 6",
+						"name": "Necromancer Lord armor"
+					},
+					{
+						"slot": "necklace",
+						"ids": [
+							"BONE_NECKLACE"
+						],
+						"note": "Twice the Defense as Tank, and a wider Diversion"
+					},
+					{
+						"slot": "cloak",
+						"ids": [
+							"SHADOW_ASSASSIN_CLOAK"
+						]
+					},
+					{
+						"slot": "gloves",
+						"ids": [
+							"SOULWEAVER_GLOVES"
+						]
+					},
+					{
+						"slot": "mask",
+						"ids": [
+							"SPIRIT_MASK"
+						]
+					},
+					{
+						"slot": "wand",
+						"ids": [
+							"WAND_OF_MENDING"
+						]
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"REVIVED_HEART"
+						]
+					},
+					{
+						"slot": "grimoire",
+						"ids": [
+							"GLOOMLOCK_GRIMOIRE"
+						]
+					}
+				]
+			},
+			{
+				"name": "Floor 7",
+				"need": "Catacombs 24",
+				"steps": [
+					{
+						"slot": "armor",
+						"ids": [
+							"TANK_WITHER_CHESTPLATE",
+							"TANK_WITHER_LEGGINGS",
+							"TANK_WITHER_BOOTS"
+						],
+						"all": true,
+						"note": "Reforge to Giant",
+						"name": "Goldor's armor (3 pieces)"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"REAPER_MASK"
+						]
+					},
+					{
+						"slot": "orb",
+						"ids": [
+							"OVERFLUX_POWER_ORB"
+						]
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:BLUE_WHALE;4"
+						]
+					}
+				]
+			},
+			{
+				"name": "Master Mode 1 to 4",
+				"need": "Catacombs 24 to 30",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"ASTRAEA"
+						],
+						"note": "Add the Wither Shield scroll"
+					},
+					{
+						"slot": "bow",
+						"ids": [
+							"JUJU_SHORTBOW"
+						]
+					},
+					{
+						"slot": "wand",
+						"ids": [
+							"WAND_OF_ATONEMENT"
+						]
+					}
+				]
+			},
+			{
+				"name": "Master Mode 5 to 7",
+				"need": "Catacombs 32 to 36",
+				"steps": [
+					{
+						"slot": "belt2",
+						"ids": [
+							"DOJO_BLACK_BELT"
+						],
+						"note": "6% less damage taken"
+					},
+					{
+						"slot": "cloak",
+						"ids": [
+							"VANQUISHED_GHAST_CLOAK"
+						]
+					},
+					{
+						"slot": "bow",
+						"ids": [
+							"TERMINATOR"
+						],
+						"note": "For your clearing set"
+					},
+					{
+						"slot": "orb",
+						"ids": [
+							"PLASMAFLUX_POWER_ORB"
+						]
+					}
+				]
+			}
+		],
+		"tips": [
+			"Cheapest class for Master Mode 1 to 4, and a good first one",
+			"80% of the damage teammates take within 30 blocks goes to you, so stand near them",
+			"Use Castle of Stone before big hits. It cuts damage by 70% for 20 seconds",
+			"From Master Mode 5, keep a second set with damage gear for clearing"
+		]
+	},
+	{
+		"skill": "dungeon_healer",
+		"stages": [
+			{
+				"name": "Floors 1 to 3",
+				"need": "Catacombs 1 to 5",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"SUPER_CLEAVER"
+						]
+					},
+					{
+						"slot": "weapon",
+						"ids": [
+							"HYPER_CLEAVER"
+						]
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"STRONG_DRAGON_HELMET",
+							"STRONG_DRAGON_CHESTPLATE",
+							"STRONG_DRAGON_LEGGINGS",
+							"STRONG_DRAGON_BOOTS"
+						],
+						"all": true,
+						"note": "For damage. Superior Dragon is tougher",
+						"name": "Strong Dragon armor"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"SUPERIOR_DRAGON_HELMET",
+							"SUPERIOR_DRAGON_CHESTPLATE",
+							"SUPERIOR_DRAGON_LEGGINGS",
+							"SUPERIOR_DRAGON_BOOTS"
+						],
+						"all": true,
+						"name": "Superior Dragon armor"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"MENDER_HELMET"
+						]
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"MENDER_FEDORA"
+						],
+						"note": "Floor 3. +65 Mending"
+					},
+					{
+						"slot": "belt",
+						"ids": [
+							"ADAPTIVE_BELT"
+						],
+						"note": "Gets a bonus for your class. Still used in Master Mode 7"
+					},
+					{
+						"slot": "wand",
+						"ids": [
+							"WAND_OF_MENDING"
+						]
+					}
+				]
+			},
+			{
+				"name": "Floors 4 and 5",
+				"need": "Catacombs 9 to 14",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"SHADOW_FURY"
+						]
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"SHADOW_ASSASSIN_HELMET",
+							"SHADOW_ASSASSIN_CHESTPLATE",
+							"SHADOW_ASSASSIN_LEGGINGS",
+							"SHADOW_ASSASSIN_BOOTS"
+						],
+						"all": true,
+						"note": "For damage",
+						"name": "Shadow Assassin armor"
+					},
+					{
+						"slot": "necklace",
+						"ids": [
+							"BONE_NECKLACE"
+						]
+					},
+					{
+						"slot": "cloak",
+						"ids": [
+							"SHADOW_ASSASSIN_CLOAK"
+						]
+					},
+					{
+						"slot": "heal",
+						"ids": [
+							"FLORID_ZOMBIE_SWORD"
+						]
+					},
+					{
+						"slot": "mask",
+						"ids": [
+							"SPIRIT_MASK"
+						]
+					}
+				]
+			},
+			{
+				"name": "Floors 6 and 7",
+				"need": "Catacombs 19 to 24",
+				"steps": [
+					{
+						"slot": "weapon",
+						"ids": [
+							"GIANTS_SWORD"
+						]
+					},
+					{
+						"slot": "bow",
+						"ids": [
+							"JUJU_SHORTBOW"
+						]
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"MENDER_CROWN"
+						],
+						"note": "+80 Mending"
+					},
+					{
+						"slot": "helmet",
+						"ids": [
+							"REAPER_MASK"
+						],
+						"note": "Doubles Mending"
+					},
+					{
+						"slot": "tankarmor",
+						"ids": [
+							"NECROMANCER_LORD_HELMET",
+							"NECROMANCER_LORD_CHESTPLATE",
+							"NECROMANCER_LORD_LEGGINGS",
+							"NECROMANCER_LORD_BOOTS"
+						],
+						"all": true,
+						"note": "The tough choice",
+						"name": "Necromancer Lord armor"
+					},
+					{
+						"slot": "armor",
+						"ids": [
+							"POWER_WITHER_CHESTPLATE",
+							"POWER_WITHER_LEGGINGS"
+						],
+						"all": true,
+						"name": "Necron's Chestplate and Leggings"
+					},
+					{
+						"slot": "gloves",
+						"ids": [
+							"SOULWEAVER_GLOVES"
+						]
+					},
+					{
+						"slot": "orb",
+						"ids": [
+							"OVERFLUX_POWER_ORB"
+						]
+					},
+					{
+						"slot": "pet",
+						"ids": [
+							"PET:JELLYFISH;4"
+						],
+						"note": "For healing"
+					}
+				]
+			},
+			{
+				"name": "Master Mode",
+				"need": "Catacombs 24 to 36",
+				"steps": [
+					{
+						"slot": "bow",
+						"ids": [
+							"TERMINATOR"
+						]
+					},
+					{
+						"slot": "spear",
+						"ids": [
+							"TRIBAL_SPEAR"
+						],
+						"note": "Stuns Thorn in Master Mode 4"
+					},
+					{
+						"slot": "damagepet",
+						"ids": [
+							"PET:ENDER_DRAGON;4"
+						]
+					},
+					{
+						"slot": "damagepet",
+						"ids": [
+							"PET:GOLDEN_DRAGON;4"
+						]
+					},
+					{
+						"slot": "orb",
+						"ids": [
+							"PLASMAFLUX_POWER_ORB"
+						]
+					}
+				]
+			}
+		],
+		"tips": [
+			"Healer is wanted most on Master Mode 4, 6 and 7, and least on 3 and 5",
+			"Get as many secrets as you can before the boss",
+			"Keep a damage set. Most parties expect you to clear rooms too",
+			"Save Wish for the boss. It heals everyone to full"
+		]
+	}
+]

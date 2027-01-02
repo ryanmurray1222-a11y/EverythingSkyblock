@@ -16,8 +16,16 @@ public final class Hud {
         var p = t.hudPos();
         var spec = spec(t);
         int[] at = onScreen(g, font, t, spec, inventory);
-        return draw(g, font, spec, at[0], at[1], p.scale, mouseX, mouseY, hits, inventory ? t : null,
-                Config.INSTANCE.trackerOpacity / 100f);
+        float scale = fit(g, font, spec, p.scale, inventory);
+        Box box = draw(g, font, spec, at[0], at[1], scale, mouseX, mouseY, hits, inventory ? t : null, Config.INSTANCE.trackerOpacity / 100f);
+        // in units of the chosen size, which is what positions are worked out with
+        return new Box((int) (box.width() * scale / p.scale), (int) (box.height() * scale / p.scale));
+    }
+
+    /** Smaller than chosen if it wouldn't fit on the screen. */
+    private static float fit(GuiGraphicsExtractor g, Font font, Panel.Spec spec, float scale, boolean buttons) {
+        int h = Panel.height(font, spec, Panel.width(font, spec, buttons), buttons);
+        return Math.min(scale, (g.guiHeight() - 4f) / h);
     }
 
     private static Panel.Spec spec(Tracker t) {
@@ -28,8 +36,9 @@ public final class Hud {
     private static int[] onScreen(GuiGraphicsExtractor g, Font font, Tracker t, Panel.Spec spec, boolean buttons) {
         var p = t.hudPos();
         int w = Panel.width(font, spec, buttons), h = Panel.height(font, spec, w, buttons);
-        return new int[] {Math.max(1, Math.min(p.x, g.guiWidth() - (int) (w * p.scale) - 1)),
-                Math.max(1, Math.min(p.y, g.guiHeight() - (int) (h * p.scale) - 1))};
+        float scale = fit(g, font, spec, p.scale, buttons);
+        return new int[] {Math.max(1, Math.min(p.x, g.guiWidth() - (int) (w * scale) - 1)),
+                Math.max(1, Math.min(p.y, g.guiHeight() - (int) (h * scale) - 1))};
     }
 
     /** Saves the moved-back position, so dragging starts from where the tracker is drawn. */

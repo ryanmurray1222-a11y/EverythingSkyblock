@@ -37,7 +37,8 @@ import dev.everythingsb.features.slayer.SlayerModule;
 import dev.everythingsb.features.tree.TreeModule;
 import dev.everythingsb.features.visual.ExtrasModule;
 import dev.everythingsb.features.calc.CalculatorModule;
-import dev.everythingsb.features.mining.MiningTracker;
+import dev.skyupgrade.client.UpgradeModule;
+import io.github.miningcomms.MiningModule;
 import dev.everythingsb.features.fishing.FishingTracker;
 import dev.everythingsb.features.foraging.ForagingTracker;
 import dev.everythingsb.features.minions.MinionModule;
@@ -60,11 +61,11 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import java.util.*;
 
 public class EverythingSkyblock implements ClientModInitializer {
-    private final MiningTracker mining = new MiningTracker();
+    private final MiningModule mining = new MiningModule();
 
     /** Add new features to this list. */
-    private final List<Module> modules = List.of(new FishingTracker(), new ForagingTracker(), mining,
-            new CalculatorModule(mining), new MinionModule(), new BazaarModule(),
+    private final List<Module> modules = List.of(new FishingTracker(), new ForagingTracker(), mining, mining.profit(),
+            new CalculatorModule(mining::coinsPerHour), new UpgradeModule(), new MinionModule(), new BazaarModule(),
             new QuickMathSolver(), new TimerHelper(),
             new SearchModule(), new AttributeModule(), new RecipeModule(), new BitsModule(), new ContainerModule(),
             new DropModule(), new ShortcutModule(), new SlayerModule(), new RiftModule(), new ExtrasModule(),
