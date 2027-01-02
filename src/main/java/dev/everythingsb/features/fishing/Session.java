@@ -23,6 +23,21 @@ final class Session {
 
     void add(String id, long n) { if (!paused && !Config.INSTANCE.hidden.contains("fishing:" + id)) { drops.merge(id, n, Long::sum); History.add(id, n); } }
 
+    /** Takes some back, when they turned into something else that is counted. */
+    void remove(String id, long n) {
+        if (paused || n <= 0) return;
+        long have = drops.getOrDefault(id, 0L), used = Math.min(have, n);
+        if (used == 0) return;
+        drops.computeIfPresent(id, (k, v) -> v > used ? v - used : null);
+        History.add(id, -used);
+    }
+
+    void bait(String id, double n) {
+        baitUsed.merge(id, n, Double::sum);
+        if (baitUsed.get(id) < 0.01) baitUsed.remove(id);
+        History.bait(id, n);
+    }
+
     double hours() { return activeMs / 3_600_000.0; }
 
     double perHour(double v) { return activeMs < 30_000 ? 0 : v / hours(); }

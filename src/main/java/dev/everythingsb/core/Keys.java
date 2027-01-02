@@ -32,6 +32,7 @@ public final class Keys {
                 {"open_craft", "craft"}, {"open_ec", "ec"}};
         for (String[] k : all) SHORTCUTS.put(key(k[0], NONE), k[1]);
     }
+    public static final KeyMapping CLAIM_STASH = key("claim_stash", InputConstants.KEY_V);
     public static final KeyMapping SEARCH = key("search", NONE);
     public static final KeyMapping SEARCH_BAZAAR = key("search_bazaar", NONE);
     public static final KeyMapping UPGRADES = key("upgrades", InputConstants.KEY_U);

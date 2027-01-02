@@ -5,6 +5,8 @@ import bazaarhelper.BazaarProduct;
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
 import dev.everythingsb.util.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import java.util.*;
 import java.util.regex.Matcher;
@@ -61,6 +63,25 @@ public class AttributeModule implements Module {
                 Config.INSTANCE.progress.attributes.put(a.name(), saved);
                 if (a.level() > 0) Config.INSTANCE.owned.add(a.shard() + " Shard");
             }
+        }
+    }
+
+    /** The level on every attribute, like on pets and skills. */
+    @Override
+    public void menuUnder(GuiGraphicsExtractor g, Containers.View v, int mouseX, int mouseY) {
+        if (!Config.INSTANCE.attributeLevels || !v.title().contains("Attribute Menu")) return;
+        var font = Minecraft.getInstance().font;
+        g.nextStratum();
+        for (var slot : v.slots()) {
+            Attribute a = read(slot.getItem());
+            if (a == null) continue;
+            String text = String.valueOf(a.level());
+            float scale = 0.75f;
+            g.pose().pushMatrix();
+            g.pose().translate(v.left() + slot.x + 17 - font.width(text) * scale, v.top() + slot.y + 10);
+            g.pose().scale(scale, scale);
+            g.text(font, text, 0, 0, a.level() >= 10 ? Ui.GREEN : a.level() == 0 ? Ui.DIM : Ui.GOLD, true);
+            g.pose().popMatrix();
         }
     }
 

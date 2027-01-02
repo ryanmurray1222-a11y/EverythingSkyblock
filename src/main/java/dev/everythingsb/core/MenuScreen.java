@@ -12,7 +12,7 @@ import java.util.List;
 public class MenuScreen extends Screen {
     /** Tabs that sit inside another one. */
     private static final java.util.Map<String, List<String>> INSIDE = java.util.Map.of(
-            "General", List.of("Bazaar + AH", "Search", "Buttons"), "Mining", List.of("Corpses", "Mineshaft"), "Dungeons", List.of("Essence"));
+            "General", List.of("Bazaar + AH", "Search", "Buttons"), "Mining", List.of("Corpses", "Mineshaft", "Heart Trees"), "Dungeons", List.of("Essence"), "Hunting", List.of("Critters", "Shard Prices"));
     private static final int TAB_ROW = 20;
 
     private static String parent(String page) {
@@ -72,7 +72,8 @@ public class MenuScreen extends Screen {
         hits.clear();
 
         int tabTop = top + 24, tabBottom = top + ph - 6;
-        tabScroll = (int) Math.clamp((long) tabScroll, 0, Math.max(0, pages.stream().filter(p -> parent(p.title()).equals(p.title())).count() * 18 - (tabBottom - tabTop)));
+        tabScroll = (int) Math.clamp((long) tabScroll, 0, tabMax(tabBottom - tabTop));
+        bar(g, left + 101, tabTop, tabBottom, tabScroll, tabMax(tabBottom - tabTop), false, mouseX, mouseY);
         int tabY = tabTop - tabScroll;
         Page shown = pages.getFirst();
         g.enableScissor(left, tabTop, left + 102, tabBottom);
@@ -89,7 +90,7 @@ public class MenuScreen extends Screen {
         }
         g.disableScissor();
 
-        int cx = left + 108, cy = top + 22, cw = pw - 118, bottom = top + ph - 8;
+        int cx = left + 108, cy = top + 22, cw = pw - 122, bottom = top + ph - 8;
         List<String> inside = search.isEmpty() ? INSIDE.get(parent(current)) : null;
         if (inside != null) {
             int x = cx;
@@ -113,10 +114,55 @@ public class MenuScreen extends Screen {
         sliders.addAll(ui.sliders);
         contentHeight = ui.y + scroll - cy;
         for (Ui.Hit h : ui.hits) if (h.y() + h.h() > clipTop && h.y() < bottom) hits.add(h);
+        int max = Math.max(0, contentHeight - (bottom - clipTop));
+        // a page can get shorter while it's open
+        if (scroll > max) scroll = max;
+        bar(g, left + pw - 9, clipTop, bottom, scroll, max, true, mouseX, mouseY);
+    }
+
+    private int tabMax(int room) { return (int) Math.max(0, pages.stream().filter(p -> parent(p.title()).equals(p.title())).count() * 18 - room); }
+
+    /** A scroll bar: where it is, how far it goes and whether it belongs to the page or the tabs. */
+    private record Bar(int x, int top, int height, int thumb, int max, boolean page) {}
+    private Bar pageBar, tabBar, dragged;
+    /** Where on the thumb it was grabbed. */
+    private double grabbed;
+
+    private void bar(GuiGraphicsExtractor g, int x, int top, int bottom, int at, int max, boolean page, int mouseX, int mouseY) {
+        int height = bottom - top, thumb = max <= 0 ? height : Math.max(16, height * height / (height + max));
+        Bar b = max <= 0 ? null : new Bar(x, top, height, thumb, max, page);
+        if (page) pageBar = b; else tabBar = b;
+        if (b == null) return;
+        int y = top + (height - thumb) * at / max;
+        boolean on = dragged != null && dragged.page() == page || over(b, mouseX, mouseY);
+        g.fill(x, top, x + 4, bottom, 0xFF181E29);
+        g.fill(x, y, x + 4, y + thumb, on ? Ui.ACCENT : Ui.DIM);
+    }
+
+    private static boolean over(Bar b, double x, double y) { return b != null && x >= b.x() - 2 && x < b.x() + 6 && y >= b.top() && y < b.top() + b.height(); }
+
+    private void drag(double y) {
+        int to = (int) Math.round((y - grabbed - dragged.top()) * dragged.max() / Math.max(1, dragged.height() - dragged.thumb()));
+        to = Math.clamp(to, 0, dragged.max());
+        if (dragged.page()) scroll = to; else tabScroll = to;
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        dragged = null;
+        return super.mouseReleased(event);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        dragged = over(pageBar, event.x(), event.y()) ? pageBar : over(tabBar, event.x(), event.y()) ? tabBar : null;
+        if (dragged != null) {
+            int thumbTop = dragged.top() + (dragged.height() - dragged.thumb()) * (dragged.page() ? scroll : tabScroll) / dragged.max();
+            // a click beside the thumb brings its middle there
+            grabbed = event.y() >= thumbTop && event.y() < thumbTop + dragged.thumb() ? event.y() - thumbTop : dragged.thumb() / 2.0;
+            drag(event.y());
+            return true;
+        }
         for (Ui.Hit h : hits) {
             if (event.x() >= h.x() && event.x() < h.x() + h.w() && event.y() >= h.y() && event.y() < h.y() + h.h()) {
                 h.action().run();
@@ -128,6 +174,7 @@ public class MenuScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (dragged != null) { drag(event.y()); return true; }
         for (Ui.Hit h : List.copyOf(sliders)) {
             if (event.y() < h.y() || event.y() >= h.y() + h.h() || event.x() < h.x() || event.x() >= h.x() + h.w()) continue;
             h.action().run();

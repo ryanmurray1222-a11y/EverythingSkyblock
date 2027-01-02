@@ -45,10 +45,53 @@ public final class ProfitTracker {
       return this.profit;
    }
 
-   /** Since your first bazaar trade this session, or 0 in the first five minutes. */
+   /** Longer without a trade than this and you were doing something else. */
+   private static final long IDLE = 900000L;
+   /** Never works with less than this, or one good first flip would promise billions. */
+   private static final long SHORTEST = 600000L;
+   private long tradingMs;
+   private long lastTrade;
+   /** Bought this session and not sold yet, by item name. */
+   private final Map<String, Long> bought = new HashMap<>();
+
+   /**
+    * What an hour of trading like this should make: profit so far, plus what the stock bought this session should still
+    * bring in, over the time spent trading. 0 before the first trade.
+    */
    public double perHour() {
-      long time = this.startedAt == 0L ? 0L : System.currentTimeMillis() - this.startedAt;
-      return time < 300000L ? 0.0 : this.profit / (time / 3600000.0);
+      if (this.startedAt == 0L) {
+         return 0.0;
+      }
+
+      long time = this.tradingMs + Math.min(IDLE, System.currentTimeMillis() - this.lastTrade);
+      return (this.profit + this.expected()) / (Math.max(SHORTEST, time) / 3600000.0);
+   }
+
+   /** What selling the rest would add at today's sell offer price after tax. Things bought for crafting count as 0. */
+   private double expected() {
+      double total = 0.0;
+
+      for (Entry<String, Long> each : this.bought.entrySet()) {
+         ProfitTracker.Stock stock = this.saved.stock.get(each.getKey());
+         String id = BazaarData.idForName(each.getKey());
+         if (stock != null && stock.amount > 0L && id != null) {
+            double sells = this.marketPrice.applyAsDouble(id) * (1.0 - Config.get().taxPercent / 100.0);
+            total += Math.max(0.0, sells - stock.cost / stock.amount) * Math.min(each.getValue(), stock.amount);
+         }
+      }
+
+      return total;
+   }
+
+   private void traded() {
+      long now = System.currentTimeMillis();
+      if (this.startedAt == 0L) {
+         this.startedAt = now;
+      } else {
+         this.tradingMs += Math.min(IDLE, now - this.lastTrade);
+      }
+
+      this.lastTrade = now;
    }
 
    public int sales() {
@@ -63,6 +106,8 @@ public final class ProfitTracker {
       this.profit = 0.0;
       this.sales = 0;
       this.startedAt = 0L;
+      this.tradingMs = 0L;
+      this.bought.clear();
       this.profitByItem.clear();
    }
 
@@ -90,9 +135,7 @@ public final class ProfitTracker {
             this.sell(BazaarChat.item(var3), BazaarChat.amount(var3), BazaarChat.coins(var3, "coins"));
          }
 
-         if (this.startedAt == 0L) {
-            this.startedAt = System.currentTimeMillis();
-         }
+         this.traded();
 
          this.save();
       }
@@ -205,6 +248,9 @@ public final class ProfitTracker {
 
    private void addStock(String var1, long var2, double var4) {
       add(this.saved.stock, var1, var2, var4);
+      if (var2 > 0L) {
+         this.bought.merge(var1, var2, Long::sum);
+      }
    }
 
    private static void add(Map<String, ProfitTracker.Stock> var0, String var1, long var2, double var4) {

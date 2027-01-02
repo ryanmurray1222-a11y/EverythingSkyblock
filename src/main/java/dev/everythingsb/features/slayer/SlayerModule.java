@@ -2,6 +2,7 @@ package dev.everythingsb.features.slayer;
 
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
+import dev.everythingsb.features.dungeon.Draw;
 import dev.everythingsb.util.Commands;
 import dev.everythingsb.util.Config;
 import dev.everythingsb.util.Fmt;
@@ -57,7 +58,7 @@ public class SlayerModule implements Module, Tracker {
     private long lastSeen;
     private final Map<BlockPos, Long> beacons = new HashMap<>();
     private ArmorStand thrown;
-    private final List<ArmorStand> heads = new ArrayList<>();
+    private final List<ArmorStand> heads = new ArrayList<>(), sacs = new ArrayList<>();
     private String quest, progress = "";
     private float done = -1;
     private boolean frameLines = true;
@@ -103,6 +104,7 @@ public class SlayerModule implements Module, Tracker {
         fight(before, fresh);
         readLaser(mc, tag);
         if (boss.startsWith("Voidgloom")) readEnderman(mc, stands);
+        readSacs(mc, tag, stands, named);
     }
 
     private static String text(Entity e) { return Stacks.clean(e.getCustomName().getString()); }
@@ -317,11 +319,55 @@ public class SlayerModule implements Module, Tracker {
 
     /** Called every frame (or every tick as a backup): a line from your crosshair to each beacon and head. */
     private void drawLines(Minecraft mc, float partial) {
-        if (boss == null || !Config.INSTANCE.slayerLines || mc.player == null || Config.INSTANCE.disabled.contains(id())) return;
+        if (boss == null || mc.player == null || Config.INSTANCE.disabled.contains(id())) return;
+        if (Config.INSTANCE.slayerBoxes) {
+            // a second, slightly bigger box makes it thick enough to see from across the arena
+            for (BlockPos p : beacons.keySet()) for (double d : new double[] {0, 0.06})
+                Draw.box(p.getX() - d, p.getY() - d, p.getZ() - d, p.getX() + 1 + d, p.getY() + 1 + d, p.getZ() + 1 + d, Ui.RED);
+            for (BlockPos p : beacons.keySet()) Gizmos.billboardTextOverBlock("BEACON", p, 1, Ui.RED, 0.6f).setAlwaysOnTop();
+            if (thrown != null) head(thrown, partial, 0.45, Ui.GOLD);
+            for (ArmorStand s : sacs) head(s, partial, 0.55, Ui.GREEN);
+        }
+        if (!Config.INSTANCE.slayerLines) return;
         Vec3 from = mc.player.getEyePosition(partial).add(mc.player.getViewVector(partial).scale(2));
         for (BlockPos p : beacons.keySet()) line(from, new Vec3(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5), Ui.RED);
         if (thrown != null) line(from, thrown.getPosition(partial).add(0, 1.7, 0), Ui.GOLD);
+        for (ArmorStand s : sacs) line(from, s.getPosition(partial).add(0, 1.7, 0), Ui.GREEN);
         for (ArmorStand h : heads) line(from, h.getPosition(partial).add(0, 1.7, 0), Ui.BLUE);
+    }
+
+    /** A box around what an armor stand wears. */
+    private static void head(ArmorStand s, float partial, double half, int color) {
+        Vec3 at = s.getPosition(partial).add(0, 1.7, 0);
+        Draw.box(at.x - half, at.y - half, at.z - half, at.x + half, at.y + half, at.z + half, color);
+    }
+
+    /**
+     * Egg sacs hang in the air over the Tarantula Broodfather while it heals at two thirds and one third of its health.
+     * Either their name says so, or they're heads floating above it that belong to nobody.
+     */
+    private void readSacs(Minecraft mc, Entity tag, List<ArmorStand> stands, List<Entity> named) {
+        sacs.clear();
+        if (!boss.contains("Tarantula") && !boss.contains("Conjoined")) return;
+        boolean webs = maxHealth > 0 && health / maxHealth < 0.72;
+        for (ArmorStand s : stands) {
+            if (s.distanceTo(tag) > 20) continue;
+            boolean says = s.getCustomName() != null && text(s).matches("(?i).*\\b(egg|sac)s?\\b.*");
+            boolean floats = webs && s.getItemBySlot(EquipmentSlot.HEAD).getItem() == Items.PLAYER_HEAD && s.getVehicle() == null
+                    // the name tag is over its head, so this is well above the boss itself
+                    && s.getY() > tag.getY() - 0.5 && !owned(mc, s, named);
+            if (says || floats) sacs.add(s);
+        }
+        // the name and the head can be two armor stands in the same place
+        for (ArmorStand s : List.copyOf(sacs))
+            if (s.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && sacs.stream().anyMatch(o -> o != s && o.distanceTo(s) < 1.5 && !o.getItemBySlot(EquipmentSlot.HEAD).isEmpty())) sacs.remove(s);
+    }
+
+    /** Pets float around too. They have a level in their name and stay close to a player. */
+    private static boolean owned(Minecraft mc, ArmorStand s, List<Entity> named) {
+        for (Entity n : named) if (n.distanceTo(s) < 2.5 && text(n).contains("[Lv")) return true;
+        for (Entity p : mc.level.players()) if (p.distanceTo(s) < 3) return true;
+        return false;
     }
 
     private static void line(Vec3 from, Vec3 to, int color) { Gizmos.line(from, to, color, 4).setAlwaysOnTop(); }
@@ -375,7 +421,8 @@ public class SlayerModule implements Module, Tracker {
             Config c = Config.INSTANCE;
             ui.header("Slayer helper");
             ui.toggle("Lines to beacons and heads", c.slayerLines, () -> c.slayerLines = !c.slayerLines);
-            ui.note("Red lines go to beacons on the ground, gold to one still in the air, blue to heads. They show through walls.");
+            ui.toggle("Boxes around beacons and egg sacs", c.slayerBoxes, () -> c.slayerBoxes = !c.slayerBoxes);
+            ui.note("Red lines go to beacons on the ground, gold to one still in the air, blue to heads, green to the Broodfather's egg sacs. They show through walls.");
             ui.toggle("Boss bar at the top of the screen", c.slayerBar, () -> c.slayerBar = !c.slayerBar);
             ui.slider("How far down the boss bar sits", c.slayerBarDown, v -> c.slayerBarDown = v);
             ui.toggle("Show in dungeons", c.slayerInDungeons, () -> c.slayerInDungeons = !c.slayerInDungeons);
@@ -401,7 +448,7 @@ public class SlayerModule implements Module, Tracker {
 
     private void clear() {
         boss = null; bossId = -1; laser = -1; thrown = null;
-        beacons.clear(); heads.clear(); headCache.clear();
+        beacons.clear(); heads.clear(); sacs.clear(); headCache.clear();
     }
 
     private static boolean near(Entity a, Entity b) {

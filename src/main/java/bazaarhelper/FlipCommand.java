@@ -247,7 +247,7 @@ public final class FlipCommand {
          return reply(var0, "No flips sold yet this session.");
       }
 
-      reply(var0, "Session profit: " + Coins.signed(var1.profit()) + " from " + var1.sales() + " sales" + (var1.perHour() == 0.0 ? "" : ", " + Coins.signed(var1.perHour()) + " per hour"));
+      reply(var0, "Session profit: " + Coins.signed(var1.profit()) + " from " + var1.sales() + " sales" + (var1.perHour() == 0.0 ? "" : ", " + "about " + Coins.signed(var1.perHour()) + " per hour"));
       var1.profitByItem()
          .entrySet()
          .stream()

@@ -6,6 +6,7 @@ import dev.everythingsb.features.ah.AccessoryModule;
 import dev.everythingsb.features.ah.SearchModule;
 import dev.everythingsb.features.ah.SearchScreen;
 import dev.everythingsb.features.attributes.AttributeModule;
+import dev.everythingsb.features.attributes.ShardPrices;
 import dev.everythingsb.features.bazaar.BazaarModule;
 import dev.everythingsb.features.bazaar.FilledOrders;
 import dev.everythingsb.features.bits.BitsModule;
@@ -25,6 +26,7 @@ import dev.everythingsb.features.chat.ChatCompact;
 import dev.everythingsb.features.fishing.BaitModule;
 import dev.everythingsb.features.inventory.EquipmentModule;
 import dev.everythingsb.features.inventory.SlotNumbers;
+import dev.everythingsb.features.hunting.HuntingModule;
 import dev.everythingsb.features.kuudra.KuudraModule;
 import dev.everythingsb.features.mining.CrystalMap;
 import dev.everythingsb.features.visual.EtherwarpModule;
@@ -33,6 +35,7 @@ import dev.everythingsb.features.inventory.ButtonsModule;
 import dev.everythingsb.features.inventory.SlotLock;
 import dev.everythingsb.features.money.MoneyModule;
 import dev.everythingsb.features.recipes.RecipeModule;
+import dev.everythingsb.features.recipes.RecipePin;
 import dev.everythingsb.features.rift.RiftModule;
 import dev.everythingsb.features.slayer.SlayerModule;
 import dev.everythingsb.features.tree.TreeModule;
@@ -74,7 +77,7 @@ public class EverythingSkyblock implements ClientModInitializer {
             new EssenceModule(), new ForgeModule(), new TreeModule(), new ButtonsModule(), new MoneyModule(),
             new SlotLock(), new DungeonModule(), new ChestModule(), new TerminalModule(),
             new SlotNumbers(), new EquipmentModule(), new BaitModule(), new CouponModule(), new EtherwarpModule(), new CrystalMap(),
-            new DungeonMap(), new ChatCompact(), new KuudraModule());
+            new DungeonMap(), new ChatCompact(), new KuudraModule(), new HuntingModule(), new RecipePin(), new ShardPrices());
 
     private final List<Tracker> trackers = modules.stream()
             .filter(m -> m instanceof Tracker).map(m -> (Tracker) m).toList();
@@ -137,6 +140,7 @@ public class EverythingSkyblock implements ClientModInitializer {
 
     private void keys() {
         while (Keys.MENU.consumeClick()) Menu.open("General");
+        while (Keys.CLAIM_STASH.consumeClick()) Commands.open("pickupstash");
         while (Keys.SEARCH.consumeClick()) Screens.open(() -> new SearchScreen(false));
         while (Keys.SEARCH_BAZAAR.consumeClick()) Screens.open(() -> new SearchScreen(true));
         while (Keys.EDIT_GUI.consumeClick()) editHud();

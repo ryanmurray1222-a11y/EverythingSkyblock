@@ -289,8 +289,9 @@ public final class Advisor {
 			if (gain < MIN_GAIN) continue;
 			String detail = current == null ? "No " + slot.toLowerCase(Locale.ROOT) + " for this skill found yet. Own one? Open the menu it's in"
 					: "Replaces " + currentDef.name() + ", if you redo its " + (stars > 0 ? "stars, " : "") + "reforge, enchants and gems";
+			if (item.id().equals(EMERALD_BLADE)) detail = bankNote() + detail;
 			found.add(new Upgrade(Upgrade.Kind.GEAR, SLOT + slot + (Double.isNaN(price) ? ":earned" : ""), Double.isNaN(price) ? 1 : 3,
-					item.name(), detail, gain, price, change, item.requirements()));
+					item.name(), detail, gain, price, change, item.requirements(), item.id()));
 		}
 	}
 
@@ -355,7 +356,7 @@ public final class Advisor {
 			cost += data.price(def.stars().get(next - 1));
 			OwnedItem starred = item.copy();
 			starred.stars = next;
-			add(found, total, group + "stars", 2, "Stars: " + item.stars + " to " + next, on, effective(starred).minus(before), cost, List.of());
+			add(found, total, group + "stars", 2, "Stars: " + item.stars + " to " + next, on, effective(starred).minus(before), cost, List.of(), "");
 		}
 	}
 
@@ -396,7 +397,8 @@ public final class Advisor {
 			double gain = gain(total, change);
 			if (gain >= MIN_GAIN) {
 				found.add(new Upgrade(Upgrade.Kind.GEAR, "sets", 2, set.name + " set (" + set.ids.size() + " pieces)",
-						"With its set bonus, if you redo stars, reforges, enchants and gems", gain, cost, change, requirements));
+						"With its set bonus, if you redo stars, reforges, enchants and gems", gain, cost, change, requirements,
+						set.ids.stream().filter(id -> owned.stream().noneMatch(item -> item.id.equals(id))).findFirst().orElse("")));
 			}
 		}
 	}
@@ -412,7 +414,15 @@ public final class Advisor {
 			if (bonus.own != own || !bonus.ids.contains(item.id()) || !bonus.worksFor(skill)) continue;
 			stats.add(of(bonus.stats)).add(of(bonus.perCatacombsLevel), GameData.level(player.levels, "CATACOMBS"));
 		}
+		if (!own && item.id().equals(EMERALD_BLADE)) stats.add("DAMAGE", emeraldBlade(GameData.level(player.levels, "BANK")));
 		return stats;
+	}
+
+	private static final String EMERALD_BLADE = "EMERALD_BLADE";
+
+	/** Its damage grows with the fourth root of the coins in your bank, which count up to a billion. */
+	static double emeraldBlade(int millions) {
+		return 2.5 * Math.pow(Math.clamp(millions, 0, 1000) * 1e6, 0.25);
 	}
 
 	private Stats reforgeStats(GameData.Reforge reforge, String rarity) {
@@ -464,7 +474,7 @@ public final class Advisor {
 						on + ", using " + (stone == null ? GameData.prettyId(reforge.stoneId()) : stone.name()),
 						change,
 						data.price(reforge.stoneId()) + reforge.costs().getOrDefault(rarity, 0.0),
-						stone == null ? List.of() : stone.requirements());
+						stone == null ? List.of() : stone.requirements(), reforge.stoneId());
 			}
 		}
 
@@ -478,7 +488,8 @@ public final class Advisor {
 			for (int next = level + 1; next <= enchant.levels.size(); next++) {
 				add(found, total, group + enchant.id, 1, "Enchant: " + enchant.name + " " + next, on,
 						enchantStats(enchant, next).minus(before),
-						data.price("ENCHANTMENT_" + enchant.id.toUpperCase(Locale.ROOT) + "_" + next), List.of());
+						data.price("ENCHANTMENT_" + enchant.id.toUpperCase(Locale.ROOT) + "_" + next), List.of(),
+						"ENCHANTMENT_" + enchant.id.toUpperCase(Locale.ROOT) + "_" + next);
 			}
 		}
 
@@ -488,7 +499,7 @@ public final class Advisor {
 			if (item.parts.containsKey(part.slot) && partStats(item, part.slot).asMap().isEmpty()) continue;
 			List<Requirement> needs = part.requires.entrySet().stream().map(e -> Requirement.level(e.getKey(), e.getValue())).toList();
 			add(found, total, group + part.slot, 2, "Part: " + part.name, on,
-					of(part.stats).minus(partStats(item, part.slot)), data.price(part.id), needs);
+					of(part.stats).minus(partStats(item, part.slot)), data.price(part.id), needs, part.id);
 		}
 
 		findStars(item, def, total, on, group, found);
@@ -497,13 +508,13 @@ public final class Advisor {
 		if (!item.recombobulated && GameData.RARITIES.contains(def.tier())) {
 			Stats raised = rarityStats(item, def, GameData.raise(rarity));
 			add(found, total, group + "recomb", 1, "Recombobulate", on, inDungeon(raised.minus(rarityStats(item, def, rarity)), multiplier),
-					data.price("RECOMBOBULATOR_3000"), List.of());
+					data.price("RECOMBOBULATOR_3000"), List.of(), "RECOMBOBULATOR_3000");
 		}
 
 		int books = MAX_HOT_POTATO_BOOKS - item.hotPotatoBooks;
 		if (books > 0) {
 			add(found, total, group + "potato", 1, books + "x Hot Potato Book", on,
-					inDungeon(hotPotato(def, books), multiplier), data.price("HOT_POTATO_BOOK") * books, List.of());
+					inDungeon(hotPotato(def, books), multiplier), data.price("HOT_POTATO_BOOK") * books, List.of(), "HOT_POTATO_BOOK");
 		}
 	}
 
@@ -529,17 +540,17 @@ public final class Advisor {
 							"Gem: " + Requirement.pretty(quality) + " " + Requirement.pretty(gem),
 							on + (locked ? ", including the cost to unlock the slot" : filled == null ? "" : ", replacing " + gemName(filled)),
 							inDungeon(data.gemStats(gem, quality, rarity).minus(before), multiplier),
-							data.price(quality + "_" + gem + "_GEM") + unlock, List.of());
+							data.price(quality + "_" + gem + "_GEM") + unlock, List.of(), quality + "_" + gem + "_GEM");
 				}
 			}
 		}
 	}
 
 	private void add(List<Upgrade> found, Stats total, String group, int limit, String title, String detail,
-			Stats change, double cost, List<Requirement> requirements) {
+			Stats change, double cost, List<Requirement> requirements, String buy) {
 		if (Double.isNaN(cost)) return;
 		double gain = gain(total, change);
-		if (gain >= MIN_GAIN) found.add(new Upgrade(Upgrade.Kind.GEAR, group, limit, title, detail, gain, cost, change, requirements));
+		if (gain >= MIN_GAIN) found.add(new Upgrade(Upgrade.Kind.GEAR, group, limit, title, detail, gain, cost, change, requirements, buy));
 	}
 
 	// ---- Pets ----
@@ -681,7 +692,8 @@ public final class Advisor {
 
 	private void addPet(List<Upgrade> found, Stats total, String group, int limit, String title, String detail, Stats change, double cost) {
 		double gain = gain(total, change);
-		if (gain >= MIN_GAIN) found.add(new Upgrade(Upgrade.Kind.PET, group, limit, title, detail, gain, cost, change, List.of()));
+		if (gain >= MIN_GAIN) found.add(new Upgrade(Upgrade.Kind.PET, group, limit, title, detail, gain, cost, change, List.of(),
+				Double.isNaN(cost) ? "" : "name:" + title.replaceFirst("^[A-Za-z ]+: ", "").replaceFirst("^Level (\\d+) \\w+ ", detail.contains("Price is for level 1") ? "" : "[Lvl $1] ")));
 	}
 
 	private String petItemName(String id) {
@@ -762,7 +774,7 @@ public final class Advisor {
 			String family = better.isEmpty() ? item.id() : better.getLast();
 			String detail = replaced == null ? "You don't have any version of this" : "Upgrades your " + data.items.get(replaced.id).name();
 			found.add(new Upgrade(Upgrade.Kind.ACCESSORY, "accessory:" + family, 1, "Accessory: " + item.name(), detail,
-					gain, price, change, item.requirements()));
+					gain, price, change, item.requirements(), item.id()));
 		}
 	}
 
@@ -806,7 +818,7 @@ public final class Advisor {
 				if (Double.isNaN(price) || gain < MIN_PASSIVE_GAIN) continue;
 				found.add(new Upgrade(Upgrade.Kind.ATTRIBUTE, "attribute:" + attribute.name, 1, "Attribute: " + attribute.name + " " + next,
 						"From level " + level + ", using " + count + " " + shard.name() + (count == 1 ? " shard" : " shards"),
-						gain, price, change, needs));
+						gain, price, change, needs, shard.id()));
 			}
 		}
 	}

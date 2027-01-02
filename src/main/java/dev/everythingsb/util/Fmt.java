@@ -17,6 +17,7 @@ public final class Fmt {
     /** ROUGH_AMETHYST_GEM -> Rough Amethyst Gem */
     public static String title(String id) {
         if (id.startsWith("SHARD_")) return Market.title(id.substring(6)) + " Shard";
+        if (id.startsWith("ENCHANTMENT_")) return Market.title(id.substring(12).replaceFirst("^ULTIMATE_(?!WISE|JERRY)", "")) + " Book";
         return Market.title(id.replace(':', ' '));
     }
 

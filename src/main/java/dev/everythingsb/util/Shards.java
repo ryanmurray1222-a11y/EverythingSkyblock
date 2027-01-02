@@ -9,10 +9,12 @@ import java.util.regex.Pattern;
 public final class Shards {
     private static final String N = "(?:an? |x?([\\d,]+)x? )?";
     private static final List<Pattern> LINES = List.of(
-            Pattern.compile("You caught " + N + "(?:an? )?(.+?) Shards?\\b"),
+            Pattern.compile("You (?:caught|got|found|gained|captured|obtained) " + N + "(?:an? )?(.+?) Shards?\\b"),
             Pattern.compile("charmed (?:an? |the )(?<from>.+?) and captured (?:its|([\\d,]+)) Shards?\\b"),
             Pattern.compile("(?:received |and (?=x?\\d))" + N + "(?:an? )?(.+?) Shards?\\b"),
-            Pattern.compile("DROP! \\(?" + N + "(.+?) Shards?\\b"));
+            Pattern.compile("DROP! \\(?" + N + "(.+?) Shards?\\b"),
+            // "You caught a Areita and gained a Areita Shard!"
+            Pattern.compile("gained " + N + "(?:an? )?(.+?) Shards?\\b"));
 
     /** Item ID -> how many. Empty if the message isn't about getting shards. */
     public static Map<String, Integer> read(String text) {
@@ -26,6 +28,24 @@ public final class Shards {
             if (name.split(" ").length > 4) continue;
             out.merge(id(name), count == null ? 1 : Integer.parseInt(count.replace(",", "")), Integer::sum);
             break;
+        }
+        return out;
+    }
+
+    private static final Pattern LOOSE = Pattern.compile("(?:([\\d,]+)x |x([\\d,]+) |\\+([\\d,]+) )?((?:[A-Z][a-z'-]+ ){1,4})Shards?\\b(?: x([\\d,]+))?");
+
+    /** Any line that names a shard. Only for messages that are known to be loot. */
+    public static Map<String, Integer> loose(String text) {
+        Map<String, Integer> out = new HashMap<>();
+        for (String line : text.split("\n")) {
+            if (line.contains("Attribute Shard")) continue;
+            Matcher m = LOOSE.matcher(line);
+            if (!m.find()) continue;
+            String count = null;
+            for (int g : new int[] {1, 2, 3, 5}) if (m.group(g) != null) count = m.group(g);
+            String name = m.group(4).trim().replaceFirst("^(?:(?:An?|The|Your|You|Common|Uncommon|Rare|Epic|Legendary|Mythic) )+", "");
+            // the same one can be in the message and in what it shows when hovered
+            out.merge(id(name), count == null ? 1 : Integer.parseInt(count.replace(",", "")), Math::max);
         }
         return out;
     }

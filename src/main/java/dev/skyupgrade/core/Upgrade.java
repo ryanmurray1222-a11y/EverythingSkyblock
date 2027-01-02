@@ -10,9 +10,10 @@ import java.util.List;
  * @param gain   how much better the setup gets, where 0.05 is 5%
  * @param cost   coins, or NaN if there is no market price
  * @param change the stats that change
+ * @param buy    item id to look up when it's clicked, "name:..." for something with only a name, or empty
  */
 public record Upgrade(Kind kind, String group, int groupLimit, String title, String detail, double gain, double cost,
-		Stats change, List<Requirement> requirements) {
+		Stats change, List<Requirement> requirements, String buy) {
 	public enum Kind { GEAR, PET, ATTRIBUTE, ACCESSORY }
 
 	public boolean hasPrice() {

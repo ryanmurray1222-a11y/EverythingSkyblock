@@ -81,7 +81,7 @@ public class BinScoutClient implements ClientModInitializer {
    }
 
    private static void addPanel(Screen screen, int width, int height) {
-      if (config.panel && screen.getTitle().getString().contains("Auction")) {
+      if (config.panel && screen.getTitle().getString().contains("Auction") && !dev.everythingsb.features.ah.SearchModule.searching(screen)) {
          try {
             FlipPanel panel = FlipPanel.create(width, height);
             if (panel != null) {

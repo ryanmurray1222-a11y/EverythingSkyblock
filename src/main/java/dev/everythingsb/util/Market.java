@@ -189,8 +189,15 @@ public final class Market {
         return out.toString();
     }
 
+    private static final java.util.regex.Pattern BOOK = java.util.regex.Pattern.compile("^Enchanted Book \\((.+?) ([IVX]+|\\d+)\\)$");
+
     /** SkyBlock ID for a display name, or a guess if it isn't known. */
     public static String idFor(String name) {
+        var book = BOOK.matcher(name.trim());
+        if (book.matches()) {
+            String id = BazaarData.idForName(book.group(1) + " " + book.group(2));
+            return id != null ? id : "ENCHANTMENT_" + book.group(1).toUpperCase().replace("'", "").replaceAll("[ -]", "_") + "_" + Stacks.level(book.group(2));
+        }
         String plain = name.replaceAll("^[^A-Za-z0-9\\[]+", "").replace('’', '\'').trim();
         String id = idByName.get(plain.toLowerCase());
         if (id != null) return id;

@@ -16,6 +16,15 @@ import java.util.List;
 
 /** Click an accessory in the bag to find it on the AH, and a better search screen for the AH and bazaar. */
 public class SearchModule implements Module {
+    /** While you search, or look at what a search found: other panels would only be in the way. */
+    public static boolean searching(net.minecraft.client.gui.screens.Screen screen) {
+        if (screen instanceof SearchScreen || screen instanceof net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen) return true;
+        if (screen == null) return false;
+        // results are titled like: Bazaar > "drill"
+        String title = Stacks.clean(screen.getTitle().getString());
+        return title.contains("\"") || title.toLowerCase().contains("search");
+    }
+
     private boolean inBag;
 
     @Override public String id() { return "search"; }

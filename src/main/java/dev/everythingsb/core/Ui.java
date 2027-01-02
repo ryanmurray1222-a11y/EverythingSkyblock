@@ -151,11 +151,16 @@ public final class Ui {
     }
 
     /** A card with a coloured edge. bar is 0..1, or negative for none. */
-    public void card(String title, String right, String body, int accent, float bar) {
+    public void card(String title, String right, String body, int accent, float bar) { card(title, right, body, accent, bar, null); }
+
+    /** With an action, the whole card can be clicked. */
+    public void card(String title, String right, String body, int accent, float bar, Runnable action) {
         if (skip(title)) return;
         List<String> lines = wrap(body, w - 16);
         int height = 20 + lines.size() * 10 + (bar >= 0 ? 6 : 0);
-        g.fill(x, y, x + w, y + height, Panel.fade(CARD, Panel.menuOpacity()));
+        boolean over = action != null && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + height;
+        g.fill(x, y, x + w, y + height, over ? OVER : Panel.fade(CARD, Panel.menuOpacity()));
+        if (action != null) hits.add(new Hit(x, y, w, height, action));
         g.fill(x, y, x + 3, y + height, accent);
         g.text(font, title, x + 9, y + 6, WHITE, true);
         g.text(font, right, x + w - 8 - font.width(right), y + 6, accent, true);

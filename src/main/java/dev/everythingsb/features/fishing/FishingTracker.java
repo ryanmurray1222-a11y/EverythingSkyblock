@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.world.item.ItemStack;
@@ -27,7 +26,12 @@ public class FishingTracker implements Module, Tracker {
     private static final SkillXp xp = new SkillXp("Fishing");
     private static final Stash.Share stash = new Stash.Share();
     private static final Pattern COINS = Pattern.compile("CATCH!.*?([\\d,]+) Coins");
-    private static final Pattern SACK = Pattern.compile("\\+([\\d,]+) (.+?) \\(.*Sack");
+    private static final Pattern SACK = Pattern.compile("\\+([\\d,]+) (.+?) \\(.*Sack"), SACK_OUT = Pattern.compile("-([\\d,]+) (.+?) \\(.*Sack");
+
+    /** Moving things in or out of a sack by hand isn't fishing. */
+    private static boolean fromMenu() {
+        return System.currentTimeMillis() - Containers.lastOpen < 35_000 && Containers.lastTitle.matches("(?i).*(bazaar|auction|sack|stash|trade|order|backpack|chest|storage).*");
+    }
     private static final String[] STAT_KEYS = {"Sea Creature Chance", "Fishing Speed", "Treasure Chance",
             "Double Hook Chance", "Trophy Fish Chance", "Fishing Wisdom"};
 
@@ -117,11 +121,9 @@ public class FishingTracker implements Module, Tracker {
         // remember where each reel happened, even if you recast straight away
         if (mc.player.fishing != null) {
             if (bobber == null) { resume(); castAt = now; }
-            if (bobber == null && !session.paused && !config.bait.equals("NONE")) {
-                double used = config.baitUsePercent / 100;
-                session.baitUsed.merge(config.bait, used, Double::sum);
+            if (bobber == null && !session.paused) {
                 History.spot = area + (mc.player.fishing.isInLava() ? " (lava)" : " (water)");
-                History.bait(config.bait, used);
+                BaitModule.cast();
             }
             bobber = mc.player.fishing.position();
             spot = area + (mc.player.fishing.isInLava() ? " (lava)" : " (water)");
@@ -142,9 +144,11 @@ public class FishingTracker implements Module, Tracker {
 
         trackInventory(mc, now);
         checkDrops();
+        checkExpected(now);
         Set<String> ids = new LinkedHashSet<>();
         pending.forEach(d -> ids.add(Market.idFor(d.item)));
         if (!config.bait.equals("NONE")) ids.add(config.bait);
+        ids.addAll(session.baitUsed.keySet());
         ids.addAll(session.drops.keySet());
         ids.addAll(History.ids());
         wanted = ids;
@@ -159,23 +163,78 @@ public class FishingTracker implements Module, Tracker {
         Map<String, Integer> current = new HashMap<>();
         for (ItemStack stack : mc.player.getInventory().getNonEquipmentItems()) {
             if (stack.isEmpty()) continue;
-            var data = stack.get(DataComponents.CUSTOM_DATA);
-            String id = data == null ? "" : data.copyTag().getStringOr("id", "");
+            String id = Stacks.tracked(stack);
             if (id.isEmpty()) id = Market.idFor(strip(stack.getHoverName().getString()));
             // bait goes in and out of your bag and sack, it isn't a catch
             if (id.equals("SKYBLOCK_MENU") || id.endsWith("_ROD") || id.endsWith("_BAIT")) continue;
             current.merge(id, stack.getCount(), Integer::sum);
         }
-        boolean counting = inventory != null && mc.gui.screen() == null && now - worldJoined > 5000
-                && now - session.lastActivity < 60_000;
+        boolean counting = inventory != null && mc.gui.screen() == null && now - worldJoined > 5000 && fishing();
         if (counting) {
+            inventory.forEach((id, n) -> gone.add(id, n - current.getOrDefault(id, 0)));
+            Map<String, Long> gained = new HashMap<>();
             current.forEach((id, n) -> {
-                int gain = n - inventory.getOrDefault(id, 0);
-                if (gain > 0) session.add(id, gain);
+                long gain = n - inventory.getOrDefault(id, 0);
+                if (gain > 0) gained.put(id, gain);
             });
+            gained.forEach(this::gain);
         }
         inventory = current;
     }
+
+    /** Sacks report up to half a minute late, and finishing off a creature can take a while. */
+    private boolean fishing() {
+        long now = System.currentTimeMillis();
+        return now - session.lastActivity < 60_000 || now - creatureAt < 150_000 && session.lastActivity > warpedAt;
+    }
+
+    /** What left your inventory or sacks lately. Sack messages come every 30 seconds. */
+    private final Compacting.Gone gone = new Compacting.Gone(40_000);
+    /** Chat already said you got these. Counted by themselves if they don't turn up in your inventory or sacks. */
+    private final Map<String, long[]> expected = new HashMap<>();
+    private final Map<String, Long> arrived = new HashMap<>();
+
+    /**
+     * Counts new items once. The same item that just left is only moving, for example from your inventory into a sack.
+     * One made by compacting replaces what it was made from, all the way down: blocks from enchanted items from raw ones.
+     */
+    private void gain(String id, long n) {
+        arrived.put(id, System.currentTimeMillis());
+        expected.computeIfPresent(id, (k, e) -> e[0] > n ? new long[] {e[0] - n, e[1]} : null);
+        long fresh = n - gone.take(id, n);
+        if (fresh <= 0) return;
+        session.add(id, fresh);
+        Compacting.Part part = Compacting.from(id);
+        if (part != null) session.remove(part.id(), gone.take(part.id(), fresh * part.count()));
+    }
+
+    /** A drop that chat announced but that never showed up by itself, such as one in a sack without a message. */
+    private void checkExpected(long now) {
+        if (expected.isEmpty()) return;
+        expected.entrySet().removeIf(e -> {
+            if (now - e.getValue()[1] < 45_000) return false;
+            session.add(e.getKey(), e.getValue()[0]);
+            return true;
+        });
+    }
+
+    private static final Pattern ANNOUNCED = Pattern.compile("^\\W*(?:[A-Z]+ ){1,4}DROP! (.+)$");
+
+    private void announced(String text) {
+        Matcher m = ANNOUNCED.matcher(text);
+        if (!m.find() || text.contains("Shard")) return;
+        String item = m.group(1).replaceAll("\\([^()]*(Magic Find|Pet Luck)[^()]*\\).*$", "").trim().replaceAll("^\\((.*)\\)$", "$1").replaceAll("[!.]+$", "").trim();
+        long n = 1;
+        Matcher count = Pattern.compile("^(\\d+)x (.+)$").matcher(item);
+        if (count.find()) { n = Long.parseLong(count.group(1)); item = count.group(2); }
+        String id = Market.idFor(item);
+        if (id.endsWith("_BAIT") || System.currentTimeMillis() - arrived.getOrDefault(id, 0L) < 3000) return;
+        long add = n;
+        expected.merge(id, new long[] {n, System.currentTimeMillis()}, (a, b) -> new long[] {a[0] + add, b[1]});
+    }
+
+    /** From BaitModule: bait used, or given back when it turns out none was. */
+    static void bait(String id, double n) { if (!session.paused) session.bait(id, n); }
 
     @Override
     public void chat(Component message, boolean overlay) {
@@ -185,7 +244,8 @@ public class FishingTracker implements Module, Tracker {
             return;
         }
         creature(message, Stacks.clean(message.getString()));
-        if (System.currentTimeMillis() - session.lastActivity < 60_000) Shards.read(text).forEach((id, n) -> session.add(id, n));
+        if (fishing()) { announced(text); }
+        if (fishing()) Shards.read(text).forEach((id, n) -> session.add(id, n));
         // only drops while you fish, not from slayers or dungeons, and not lines like "+3 Zombie Lord Magic Find"
         if (System.currentTimeMillis() - session.lastActivity < 60_000 && text.contains("DROP!") && text.matches(config.magicRegex)) {
             String item = text.replaceAll("^.*?DROP!", "").replaceAll("\\(\\+.*$", "").trim();
@@ -194,16 +254,15 @@ public class FishingTracker implements Module, Tracker {
         }
         Matcher coins = COINS.matcher(text);
         if (coins.find() && !session.paused) session.coins += Pet.number(coins.group(1));
-        if (text.startsWith("[Sacks]") && System.currentTimeMillis() - session.lastActivity < 60_000) {
+        if (text.startsWith("[Sacks]") && fishing() && !fromMenu()) {
             Set<String> hovers = new LinkedHashSet<>();
             collectHovers(message, hovers);
+            Map<String, Long> in = new LinkedHashMap<>();
             for (String hover : hovers) {
-                Matcher s = SACK.matcher(hover);
-                while (s.find()) {
-                    String id = Market.idFor(s.group(2));
-                    if (!id.endsWith("_BAIT")) session.add(id, (long) Pet.number(s.group(1)));
-                }
+                for (Matcher s = SACK.matcher(hover); s.find(); ) in.merge(Market.idFor(s.group(2)), (long) Pet.number(s.group(1)), Long::sum);
+                for (Matcher s = SACK_OUT.matcher(hover); s.find(); ) gone.add(Market.idFor(s.group(2)), (long) Pet.number(s.group(1)));
             }
+            in.forEach((id, n) -> { if (!id.endsWith("_BAIT")) gain(id, n); });
         }
     }
 
@@ -232,6 +291,9 @@ public class FishingTracker implements Module, Tracker {
             config.save();
         }
         session = new Session();
+        gone.clear();
+        expected.clear();
+        BaitModule.reset();
         xp.reset();
         stash.reset();
         pet.resetRate();
@@ -387,12 +449,10 @@ public class FishingTracker implements Module, Tracker {
         rows.add(Row.section("SESSION", "TOTAL", "PER HOUR"));
         rows.add(Row.stat("Sea creatures", fmt(session.kills), fmt(session.perHour(session.kills)), Ui.WHITE));
         rows.add(Row.stat("Fishing XP", fmt(xp.gained()), fmt(session.perHour(xp.gained())), Ui.ACCENT));
-        if (session.coins > 0) rows.add(Row.stat("Coins caught", fmt(session.coins), fmt(session.perHour(session.coins)), Ui.GOLD));
         if (bait > 0) rows.add(Row.stat("Bait cost", "-" + fmt(bait), "-" + fmt(session.perHour(bait)), Ui.RED));
         rows.add(Row.stat("Profit", fmt(profit), fmt(session.perHour(profit)), Ui.GOLD));
-        rows.add(Row.value("Since RNG", String.valueOf(config.killsSinceRng), Ui.PURPLE));
-        rows.add(Row.value("Last RNG", config.lastRng, Ui.PURPLE));
-        rows.add(Row.value((pet.name == null ? "Pet" : pet.name) + " to 100", pet.eta(), Ui.GREEN));
+        rows.add(Row.value("Since RNG: §f" + config.killsSinceRng, "Last: " + config.lastRng, Ui.PURPLE));
+        pet.row(rows);
         xp.rows(rows, session.activeMs);
         if (stash.gained() > 0) rows.add(Row.stat("In your stash, about", fmt(stash.gained()), fmt(stash.value(session.drops, FishingTracker::price)), Ui.GOLD));
         Ranks.add(rows, "Fishing");

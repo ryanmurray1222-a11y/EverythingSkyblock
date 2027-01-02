@@ -6,7 +6,9 @@ import dev.everythingsb.core.Menu;
 import dev.everythingsb.core.Module;
 import dev.everythingsb.core.Page;
 import dev.everythingsb.core.Ui;
+import dev.everythingsb.util.Commands;
 import dev.everythingsb.util.Fmt;
+import dev.everythingsb.util.Market;
 import dev.everythingsb.util.Stacks;
 import dev.skyupgrade.core.Advisor;
 import dev.skyupgrade.core.GameData;
@@ -291,10 +293,23 @@ public final class UpgradeModule implements Module {
 			String body = upgrade.detail() + (change.isEmpty() ? "" : ". " + change)
 					+ (needs.isEmpty() ? "" : (locked ? ". Locked: needs " : ". Check that you have ") + String.join(", ", needs));
 			ui.card(upgrade.title(), (upgrade.hasPrice() ? Fmt.num(upgrade.cost()) : "earned") + "  +" + percent(upgrade.gain()), body,
-					locked ? Ui.RED : needs.isEmpty() ? Ui.GREEN : Ui.GOLD, (float) (upgrade.gain() / best));
+					locked ? Ui.RED : needs.isEmpty() ? Ui.GREEN : Ui.GOLD, (float) (upgrade.gain() / best),
+					upgrade.buy().isEmpty() ? null : () -> find(upgrade.buy()));
 		}
 		if (upgrades.size() > MAX_SHOWN) ui.note(upgrades.size() - MAX_SHOWN + " more. Use the filters to narrow it down.");
+		ui.note("Click an upgrade to find it on the bazaar, or on the auction house if it isn't sold there.");
 		ui.note("Percentages compare setups and aren't exact. Most set bonuses and item abilities aren't counted.");
+	}
+
+	private static void find(String buy) {
+		Minecraft.getInstance().gui.setScreen(null);
+		if (!buy.startsWith("name:")) {
+			Commands.find(buy);
+			return;
+		}
+		String name = buy.substring(5), id = Market.idFor(name);
+		if (bazaarhelper.BazaarData.product(id) != null) Commands.find(id);
+		else Commands.leave("ahs " + name);
 	}
 
 	private void route(Ui ui) {

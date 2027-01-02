@@ -62,10 +62,15 @@ public class RecipeModule implements Module {
             total += (each > 0 ? each : low) * n;
             cheapest += low * n;
             rows.add(Tracker.Row.stat(n + "x " + Market.name(e.getKey()), each > 0 ? Fmt.num(each) : "-",
-                    each > 0 ? Fmt.num(each * n) : low > 0 ? "craft " + Fmt.num(low * n) : "no price", Ui.WHITE).onClick(() -> Commands.find(e.getKey())));
+                    each > 0 ? Fmt.num(each * n) : low > 0 ? "craft " + Fmt.num(low * n) : "no price", Ui.WHITE).onClick(() -> {
+                        Map<String, Integer> all = new LinkedHashMap<>();
+                        parts.forEach((id, one) -> all.put(id, one * times));
+                        RecipePin.pin(output, count * times, all);
+                        Commands.find(e.getKey());
+                    }));
         }
         double sells = outputValue * count * times;
-        rows.add(Tracker.Row.tip("Click an item to find it on the bazaar or AH"));
+        rows.add(Tracker.Row.tip("Click an item to find it on the bazaar or AH. This stays on screen until you've crafted it"));
         rows.add(Tracker.Row.line());
         rows.add(Tracker.Row.value("Buy every ingredient", Fmt.num(total) + (missing ? "+" : ""), Ui.GOLD));
         if (cheapest < total * 0.99) rows.add(Tracker.Row.value("Craft cheaper parts yourself", Fmt.num(cheapest) + (missing ? "+" : ""), Ui.GOLD));

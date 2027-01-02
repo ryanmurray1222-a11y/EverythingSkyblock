@@ -25,9 +25,9 @@ final class History {
 
     static void time(long ms) { current().ms += ms; }
 
-    static void add(String id, long n) { current().drops.merge(id, n, Long::sum); }
+    static void add(String id, long n) { current().drops.merge(id, n, (a, b) -> a + b > 0 ? a + b : null); }
 
-    static void bait(String id, double n) { current().bait.merge(id, n, Double::sum); }
+    static void bait(String id, double n) { current().bait.merge(id, n, (a, b) -> a + b > 0 ? a + b : null); }
 
     static Set<String> ids() {
         Set<String> out = new HashSet<>();

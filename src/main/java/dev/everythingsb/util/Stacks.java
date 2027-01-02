@@ -21,6 +21,23 @@ public final class Stacks {
 
     public static String id(ItemStack s) { return data(s).getStringOr("id", ""); }
 
+    /** The ID prices go by. Enchanted books all share one ID, so this names the enchant on them: ENCHANTMENT_SHARPNESS_7. */
+    public static String tracked(ItemStack s) {
+        CompoundTag data = data(s);
+        String id = data.getStringOr("id", "");
+        if (!id.equals("ENCHANTED_BOOK")) return id;
+        CompoundTag enchants = data.getCompoundOrEmpty("enchantments");
+        String best = id;
+        double most = -1;
+        // with several on one book, the most valuable one is what it's worth
+        for (String key : enchants.keySet()) {
+            String book = "ENCHANTMENT_" + key.toUpperCase() + "_" + enchants.getIntOr(key, 1);
+            double worth = Market.sell(book);
+            if (worth > most) { most = worth; best = book; }
+        }
+        return best;
+    }
+
     public static List<String> lore(ItemStack s) {
         var lore = s.get(DataComponents.LORE);
         return lore == null ? List.of() : lore.lines().stream().map(l -> clean(l.getString())).toList();

@@ -21,7 +21,7 @@ public final class Gains {
         if (world != mc.level) { world = mc.level; joined = now; before = null; }
         Map<String, Integer> current = new HashMap<>(), out = new HashMap<>();
         for (ItemStack s : mc.player.getInventory().getNonEquipmentItems()) {
-            String id = s.isEmpty() ? "" : Stacks.id(s);
+            String id = s.isEmpty() ? "" : Stacks.tracked(s);
             if (!id.isEmpty() && !id.equals("SKYBLOCK_MENU")) current.merge(id, s.getCount(), Integer::sum);
         }
         if (before != null && mc.gui.screen() == null && now - joined > 5000) current.forEach((id, n) -> {

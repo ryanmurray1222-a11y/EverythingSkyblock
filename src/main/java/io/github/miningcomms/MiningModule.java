@@ -406,7 +406,7 @@ public final class MiningModule implements Module, dev.everythingsb.core.Tracker
 
 	private List<Row> skillRows() {
 		List<Row> rows = new ArrayList<>();
-		rows.add(Row.value((pet.name == null ? "Pet" : pet.name) + " to 100", pet.eta(), Ui.GREEN));
+		pet.row(rows);
 		xp.rows(rows, workedMillis);
 		Ranks.add(rows, "Mining");
 		return rows;

@@ -118,10 +118,16 @@ public final class Pet {
         return (int) h + "h " + (int) (h * 60 % 60) + "m";
     }
 
+    /** The line every tracker shows, unless there's nothing left to level. */
+    public void row(List<dev.everythingsb.core.Tracker.Row> rows) {
+        if (name != null && level >= 100) return;
+        rows.add(dev.everythingsb.core.Tracker.Row.value((name == null ? "Pet" : name) + " to 100", eta(), dev.everythingsb.core.Ui.GREEN));
+    }
+
     public static double number(String s) {
         s = s.replace(",", "");
         char c = Character.toLowerCase(s.charAt(s.length() - 1));
-        double mult = c == 'k' ? 1e3 : c == 'm' ? 1e6 : 1;
+        double mult = c == 'k' ? 1e3 : c == 'm' ? 1e6 : c == 'b' ? 1e9 : 1;
         return Double.parseDouble(mult == 1 ? s : s.substring(0, s.length() - 1)) * mult;
     }
 }

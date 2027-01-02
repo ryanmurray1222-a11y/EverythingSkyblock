@@ -85,6 +85,9 @@ public abstract class SkillTracker implements Module, Tracker {
         return System.currentTimeMillis() - Containers.lastOpen < 35_000 && Containers.lastTitle.matches("(?i).*(bazaar|auction|sack|stash|craft|trade|order|backpack|chest|storage).*");
     }
 
+    /** Shards in this message. all also has what shows when you hover over it. */
+    protected Map<String, Integer> shards(String text, String all) { return Shards.read(text); }
+
     /** Subclasses can read extra tab list lines. */
     protected void tabLine(String line) {}
 
@@ -148,9 +151,9 @@ public abstract class SkillTracker implements Module, Tracker {
         for (ItemStack stack : mc.player.getInventory().getNonEquipmentItems()) {
             if (stack.isEmpty()) continue;
             var custom = stack.get(DataComponents.CUSTOM_DATA);
-            String item = custom == null ? "" : custom.copyTag().getStringOr("id", "");
+            String item = custom == null ? "" : Stacks.tracked(stack);
             if (item.isEmpty()) item = Market.idFor(stack.getHoverName().getString());
-            if (wanted(item)) current.merge(item, stack.getCount(), Integer::sum);
+            if (item.startsWith("ENCHANTMENT_") || wanted(item)) current.merge(item, stack.getCount(), Integer::sum);
         }
         // the baseline keeps updating while paused, so what you picked up before resuming is never counted
         if (inventory != null && active() && now - menuAt > 1500 && now - worldJoined > 5000) {
@@ -225,8 +228,8 @@ public abstract class SkillTracker implements Module, Tracker {
             gain(gained, gone);
             return;
         }
-        Shards.read(text).forEach((item, n) -> addItem(item, n));
         String all = String.join("\n", parts);
+        shards(text, all).forEach((item, n) -> addItem(item, n));
         if (debug) Minecraft.getInstance().player.sendSystemMessage(Component.literal("[SE] read: " + all.replace("\n", " | ")));
         chatCounters.forEach((name, pattern) -> {
             // a tab list total is used instead when there is one, to avoid counting twice
@@ -301,7 +304,7 @@ public abstract class SkillTracker implements Module, Tracker {
             rows.add(Row.stat(counter, Fmt.num(v), Fmt.num(perHour(v)), colour(counter)));
         }
         rows.add(Row.stat("Profit", Fmt.num(value()), Fmt.num(coinsPerHour()), Ui.GOLD));
-        rows.add(Row.value((pet.name == null ? "Pet" : pet.name) + " to 100", pet.eta(), Ui.GREEN));
+        pet.row(rows);
         xp.rows(rows, data.activeMs);
         if (stash.gained() > 0) rows.add(Row.stat("In your stash, about", Fmt.num(stash.gained()), Fmt.num(stash.value(data.items, this::price)), Ui.GOLD));
         Ranks.add(rows, skill);

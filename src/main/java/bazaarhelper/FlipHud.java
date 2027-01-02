@@ -37,7 +37,7 @@ public final class FlipHud {
    }
 
    public static void drawOnMenu(GuiGraphicsExtractor var0) {
-      if (!(Minecraft.getInstance().gui.screen() instanceof SuiteScreen)) {
+      if (!(Minecraft.getInstance().gui.screen() instanceof SuiteScreen) && !dev.everythingsb.features.ah.SearchModule.searching(Minecraft.getInstance().gui.screen())) {
          draw(var0, Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen);
       }
    }
@@ -169,7 +169,7 @@ public final class FlipHud {
    private static List<FlipHud.Cell[]> totals() {
       double var0 = BazaarHelper.profits().profit();
       double hour = BazaarHelper.profits().perHour();
-      String var2 = "Session: " + Coins.signed(var0) + (hour == 0.0 ? "" : ", " + Coins.signed(hour) + "/hour");
+      String var2 = "Session: " + Coins.signed(var0) + (hour == 0.0 ? "" : ", " + "about " + Coins.signed(hour) + "/hour");
       ArrayList var3 = new ArrayList();
       var3.add(new FlipHud.Cell[]{new FlipHud.Cell(var2, var0 < 0.0 ? -43691 : -11141291)});
       return var3;

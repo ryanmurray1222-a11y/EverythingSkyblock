@@ -181,7 +181,7 @@ public class ContainerModule implements Module {
 
     private static boolean hasItems(Containers.View v) {
         // shops and lists, not things you have
-        if (v.title().matches("(?i).*(auction|bazaar|recipe|accessory bag|shop|forge|heart of|attribute).*")) return false;
+        if (v.title().matches("(?i).*(auction|bazaar|recipe|shop|forge|heart of|attribute).*")) return false;
         return key(v.title()) != null || v.slots().stream().anyMatch(s -> !Stacks.id(s.getItem()).isEmpty());
     }
 

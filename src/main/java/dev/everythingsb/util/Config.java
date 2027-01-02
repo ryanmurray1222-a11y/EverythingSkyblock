@@ -57,7 +57,9 @@ public class Config {
         public java.util.Map<String, SlayerStat> slayers = new java.util.HashMap<>();
         /** Accessory names the bag shows as not owned. */
         public java.util.Set<String> missingAccessories = new java.util.HashSet<>();
-        public int bagUsed, bagSize, hotmTier;
+        public int bagUsed, bagSize, hotmTier, hotfTier;
+        /** "HOTM" or "HOTF" -> tokens not spent yet. */
+        public java.util.Map<String, Integer> treeTokens = new java.util.HashMap<>();
     }
     public static class GearItem {
         public String id, name;
@@ -144,6 +146,17 @@ public class Config {
     /** Places you saved, and piles seen in earlier runs. */
     public java.util.Map<String, int[]> kuudraMarks = new java.util.HashMap<>();
     public java.util.List<double[]> kuudraPiles = new java.util.ArrayList<>();
+    /** Forge recipes faster than this many minutes are left out. */
+    public int forgeMinMinutes = 30;
+    public boolean rarityColors = true, hideCrimsonFog = true, slayerBoxes = true, attributeLevels = true, huntBoxes = true, huntTips = true, hotfEarlyBird = true, treeLayout = true;
+    /** A goal from features/tree/Layouts, for the Heart of the Mountain. */
+    public String hotmGoal = "Gemstones";
+    public HudPos recipeHud = new HudPos(6, 200), huntingHud = new HudPos(6, 40);
+    /** Smallest shard price that gets a mob highlighted. */
+    public int huntMinimum = 1000;
+    public java.util.Set<String> watchedShards = new java.util.HashSet<>();
+    /** Every critter you've caught in the Safari, by name. */
+    public java.util.Map<String, Integer> critters = new java.util.HashMap<>();
     public boolean kuudraWaypoints = true, kuudraPearls = true, kuudraAlerts = true, kuudraPerks = true, kuudraCalls = false;
     public java.util.Set<String> enigmaSouls = new java.util.HashSet<>();
     public int riftRoute = 0;

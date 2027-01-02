@@ -91,7 +91,7 @@ public class ForgeModule implements Module {
         if (System.currentTimeMillis() - computed < 3000) return best;
         computed = System.currentTimeMillis();
         int hotm = Config.INSTANCE.progress.hotmTier;
-        best = recipes.stream().filter(r -> r.sells() > 0 && r.perDay() > 0 && (hotm == 0 || r.hotm() <= hotm)).map(ForgeModule::work)
+        best = recipes.stream().filter(r -> r.sells() > 0 && r.perDay() > 0 && r.seconds() >= Config.INSTANCE.forgeMinMinutes * 60 && (hotm == 0 || r.hotm() <= hotm)).map(ForgeModule::work)
                 .filter(r -> r.profit() > 0)
                 .sorted(Comparator.comparingDouble(Config.INSTANCE.forgeByItem ? Result::profit : (Result r) -> r.perHour()).reversed())
                 .limit(5).toList();
@@ -103,7 +103,22 @@ public class ForgeModule implements Module {
         return seconds < 60 ? seconds + "s" : seconds < 3600 ? seconds / 60 + "m" : seconds / 3600 + "h" + (seconds % 3600 >= 60 ? " " + seconds % 3600 / 60 + "m" : "");
     }
 
+    private static String empty() {
+        return failed ? "Couldn't load recipes, trying again in a minute" : recipes.isEmpty() ? "Loading recipes" : "No profitable forge is this long right now";
+    }
+
     private static String sort() { return Config.INSTANCE.forgeByItem ? "PROFIT PER ITEM >" : "PROFIT PER HOUR >"; }
+    private static final int[] SHORTEST = {0, 10, 30, 60, 240, 480};
+    private static String shortest() {
+        int m = Config.INSTANCE.forgeMinMinutes;
+        return m == 0 ? "OFF" : m < 60 ? "UNDER " + m + "M" : "UNDER " + m / 60 + "H";
+    }
+    private void nextShortest() {
+        int at = 0;
+        for (int i = 0; i < SHORTEST.length; i++) if (SHORTEST[i] == Config.INSTANCE.forgeMinMinutes) at = i;
+        Config.INSTANCE.forgeMinMinutes = SHORTEST[(at + 1) % SHORTEST.length];
+        computed = 0;
+    }
     private void toggle() { Config.INSTANCE.forgeByItem = !Config.INSTANCE.forgeByItem; computed = 0; }
 
     @Override
@@ -112,10 +127,11 @@ public class ForgeModule implements Module {
         wanted = true;
         List<Tracker.Row> rows = new ArrayList<>();
         rows.add(Tracker.Row.value("Sort by", sort(), Ui.GREEN).onClick(this::toggle));
+        rows.add(Tracker.Row.value("Ignore forges", shortest() + " >", Ui.GREEN).onClick(this::nextShortest));
         rows.add(Tracker.Row.section("BEST FORGES", "PROFIT", "PER HOUR"));
         for (Result r : best()) rows.add(Tracker.Row.stat(r.recipe().name() + " §8" + time(r.recipe().seconds()),
                 Fmt.num(r.profit()), Fmt.num(r.perHour()), Ui.GOLD));
-        if (best().isEmpty()) rows.add(Tracker.Row.tip(failed ? "Couldn't load recipes, trying again in a minute" : "Loading recipes..."));
+        if (best().isEmpty()) rows.add(Tracker.Row.tip(empty()));
         return List.of(new Panel.Spec("FORGE PROFIT", "", Ui.GOLD, rows));
     }
 
@@ -129,7 +145,8 @@ public class ForgeModule implements Module {
         return List.of(new Page("Forge", ui -> {
             ui.header("Most profitable forges");
             ui.button("Sort by", sort(), this::toggle);
-            if (best().isEmpty()) ui.note(failed ? "Couldn't load recipes, trying again in a minute." : "Loading recipes...");
+            ui.button("Ignore short forges", shortest(), this::nextShortest);
+            if (best().isEmpty()) ui.note(empty() + ".");
             int rank = 1;
             for (Result r : best()) {
                 List<String> parts = new ArrayList<>();

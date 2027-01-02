@@ -103,6 +103,9 @@ public class ExtrasModule implements Module {
             Config c = Config.INSTANCE;
             ui.header("Looks");
             ui.toggle("Rainbow maxed enchants", c.chroma, () -> c.chroma = !c.chroma);
+            ui.toggle("Rarity colors behind items", c.rarityColors, () -> c.rarityColors = !c.rarityColors);
+            ui.toggle("No fog on the Crimson Isle", c.hideCrimsonFog, () -> c.hideCrimsonFog = !c.hideCrimsonFog);
+            ui.toggle("Levels in the Attribute Menu", c.attributeLevels, () -> c.attributeLevels = !c.attributeLevels);
             ui.toggle("Perk levels on heart trees", c.treeLevels, () -> c.treeLevels = !c.treeLevels);
             ui.toggle("Levels on pets, skills and bestiary", c.slotNumbers, () -> c.slotNumbers = !c.slotNumbers);
             ui.toggle("Highlight where the Aspect of the Void points", c.etherwarp, () -> c.etherwarp = !c.etherwarp);

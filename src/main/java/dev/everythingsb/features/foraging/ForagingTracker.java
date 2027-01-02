@@ -66,6 +66,32 @@ public class ForagingTracker extends SkillTracker {
         reading((icon + " " + kind).trim(), Pet.number(m.group(3)));
     }
 
+    private long lootAt;
+    private String lastShard = "";
+    private long lastShardAt;
+    private boolean lastLoose;
+
+    /**
+     * Tree gifts can hold a shard, such as the Chameleon's. Those lines only name it, without "You caught", and the message
+     * about your Hunting Box may be the only other one. So everything that names a shard right after a gift counts, once.
+     */
+    @Override
+    protected Map<String, Integer> shards(String text, String all) {
+        long now = System.currentTimeMillis();
+        if (all.contains("TREE GIFT")) lootAt = now;
+        Map<String, Integer> out = Shards.read(text);
+        boolean loose = out.isEmpty() && now - lootAt < 3000;
+        if (loose) out = Shards.loose(all);
+        if (out.isEmpty()) return out;
+        String found = out.toString();
+        // the gift and the message after it can both name the same one
+        if ((loose || lastLoose) && found.equals(lastShard) && now - lastShardAt < 3000) return Map.of();
+        lastLoose = loose;
+        lastShard = found;
+        lastShardAt = now;
+        return out;
+    }
+
     @Override
     public void chat(Component message, boolean overlay) {
         super.chat(message, overlay);
