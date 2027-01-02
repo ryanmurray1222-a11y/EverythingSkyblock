@@ -138,6 +138,11 @@ public class Config {
     /** "profile/Fishing" -> level. */
     public java.util.Map<String, Integer> skillLevels = new java.util.HashMap<>();
     public boolean doubleHooks = true, npcPrices = true;
+    public HudPos kuudraHud = new HudPos(6, 120);
+    /** Role and Spot names from features/kuudra. An empty corner means wherever you stand. */
+    public String kuudraRole = "DUPLEX", kuudraPre = "";
+    public int kuudraPod = 0;
+    public boolean kuudraWaypoints = true, kuudraPearls = true, kuudraAlerts = true, kuudraPerks = true, kuudraCalls = false;
     public java.util.Set<String> enigmaSouls = new java.util.HashSet<>();
     public int riftRoute = 0;
     public double corpseExtra = 0, targetCoins = 0;

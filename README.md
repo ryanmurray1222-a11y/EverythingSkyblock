@@ -10,6 +10,8 @@ Mining is in `io/github/miningcomms` (`/comms`, `/nav`) and upgrades in `dev/sky
 routes for upgrades are in `src/main/resources/assets/skyupgrade`. Keep `THIRD_PARTY.md`, `LICENSE.txt` and
 `THIRD_PARTY_LICENSES.txt` in the resources: the data in them has to be credited.
 
+Kuudra is in `features/kuudra` (`/se kuudra`): positions in `Spots.java`, what each role does and buys in `Role.java`.
+
 Enchant max levels for the rainbow colour are in `enchants.txt`, Enigma Soul spots (from the Hypixel SkyBlock Wiki) in
 `enigma_souls.txt`, and short warp commands at the top of `features/commands/ShortcutModule.java`.
 

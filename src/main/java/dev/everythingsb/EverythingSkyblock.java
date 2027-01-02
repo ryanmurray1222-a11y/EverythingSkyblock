@@ -25,6 +25,7 @@ import dev.everythingsb.features.chat.ChatCompact;
 import dev.everythingsb.features.fishing.BaitModule;
 import dev.everythingsb.features.inventory.EquipmentModule;
 import dev.everythingsb.features.inventory.SlotNumbers;
+import dev.everythingsb.features.kuudra.KuudraModule;
 import dev.everythingsb.features.mining.CrystalMap;
 import dev.everythingsb.features.visual.EtherwarpModule;
 import dev.everythingsb.features.dungeon.TerminalModule;
@@ -73,7 +74,7 @@ public class EverythingSkyblock implements ClientModInitializer {
             new EssenceModule(), new ForgeModule(), new TreeModule(), new ButtonsModule(), new MoneyModule(),
             new SlotLock(), new DungeonModule(), new ChestModule(), new TerminalModule(),
             new SlotNumbers(), new EquipmentModule(), new BaitModule(), new CouponModule(), new EtherwarpModule(), new CrystalMap(),
-            new DungeonMap(), new ChatCompact());
+            new DungeonMap(), new ChatCompact(), new KuudraModule());
 
     private final List<Tracker> trackers = modules.stream()
             .filter(m -> m instanceof Tracker).map(m -> (Tracker) m).toList();
