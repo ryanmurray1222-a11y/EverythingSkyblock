@@ -4,7 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
 import dev.everythingsb.features.dungeon.Draw;
-import dev.everythingsb.features.kuudra.Spots.Spot;
+import dev.everythingsb.features.kuudra.Spots.Mark;
 import dev.everythingsb.util.*;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -34,10 +34,9 @@ public class KuudraModule implements Module, Tracker {
     }
     private record Pile(Vec3 at, int percent) {}
 
-    private static final Pattern TIER = Pattern.compile("Kuudra's Hollow \\(T(\\d)\\)"), PICKUP = Pattern.compile("^\\[[| ]+]\\s*(\\d+)%$"),
+    private static final Pattern TIER = Pattern.compile("Kuudra's Hollow \\(T(\\d)\\)"), PICKUP = Pattern.compile("\\[.*]\\s*(\\d+)%"),
             PLACED = Pattern.compile("^(?:\\[[^]]*] ?)?(\\w{1,16}) recovered .*\\((\\d)/6\\)"), DROPPED = Pattern.compile("^(?:\\[[^]]*] ?)?(\\w{1,16}) dropped Elle's supplies"),
             BUILT = Pattern.compile("(?:Protect Elle\\s*\\(|Building Progress:?\\s*)(\\d+)%"), PILE = Pattern.compile("PROGRESS:\\s*(\\d+)%"),
-            CALL = Pattern.compile("^Party > .*?: (?:\\[\\w+] )?no (x ?cannon|xc|x|square|slash|equals|eq|triangle|tri|shop)\\b", Pattern.CASE_INSENSITIVE),
             BOUGHT = Pattern.compile("^You purchased (.+?)!");
     private static final int BLUE = Ui.BLUE, GREEN = Ui.GREEN, GOLD = Ui.GOLD, RED = Ui.RED, GRAY = 0xFF8A93A5;
     private static KuudraModule active;
@@ -47,16 +46,19 @@ public class KuudraModule implements Module, Tracker {
     private Phase phase = Phase.READY;
     private long started, ended, cratesAt, freshUntil, alertUntil;
     private boolean carrying, checked, inside, frames = true;
-    /** Your corner, the spot without a crate, and where the crate you're holding came from. */
-    private Spot pre, missing, mine;
-    private int delivered;
-    private final List<Vec3> crates = new ArrayList<>();
-    private final Set<Spot> filled = EnumSet.noneOf(Spot.class);
+    private final List<Vec3> crates = new ArrayList<>(), team = new ArrayList<>(), filled = new ArrayList<>();
+    /** Your height while building. The lair is far below it. */
+    private double buildY;
+    private long eatenAt;
+    private Vec3 before, lastBoss;
+    private BlockPos floor;
+    private String floorWas = "";
     private List<Pile> piles = List.of();
     private final Set<String> bought = new HashSet<>();
     private Vec3 boss;
     private float health = -1;
     private String side = "", alert = "", danger = "", problem = "";
+    private float lairHealth;
     private int alertColor;
     private List<String> lacking = List.of();
     /** Pickup bar: first and latest percentage, and when each was seen. */
@@ -76,9 +78,10 @@ public class KuudraModule implements Module, Tracker {
     private static Role role() {
         try { return Role.valueOf(c().kuudraRole); } catch (IllegalArgumentException e) { return Role.DUPLEX; }
     }
-    private static Spot chosen() {
-        for (Spot s : Spots.PRES) if (s.name().equals(c().kuudraPre)) return s;
-        return null;
+    /** A place you saved, or null. */
+    private static BlockPos marked(Mark m) {
+        int[] at = c().kuudraMarks.get(m.name());
+        return at == null || at.length != 3 ? null : new BlockPos(at[0], at[1], at[2]);
     }
 
     @Override
@@ -96,11 +99,11 @@ public class KuudraModule implements Module, Tracker {
 
     private void reset() {
         phase = Phase.READY;
-        tier = placed = built = delivered = 0;
-        started = ended = cratesAt = freshUntil = alertUntil = 0;
+        tier = placed = built = 0;
+        started = ended = cratesAt = freshUntil = alertUntil = eatenAt = 0;
         carrying = checked = inside = false;
-        pre = missing = mine = null;
-        crates.clear(); filled.clear(); bought.clear();
+        before = lastBoss = null; floor = null; floorWas = ""; lairHealth = 0; buildY = 0;
+        crates.clear(); team.clear(); filled.clear(); bought.clear();
         piles = List.of(); lacking = List.of();
         boss = null; health = -1; side = danger = alert = "";
         noPickup();
@@ -114,6 +117,7 @@ public class KuudraModule implements Module, Tracker {
         if (next == Phase.SUPPLIES && started == 0) started = System.currentTimeMillis();
         if (next.ordinal() > Phase.SUPPLIES.ordinal()) { carrying = false; noPickup(); }
         if (next == Phase.DONE) ended = System.currentTimeMillis();
+        if (next == Phase.LAIR) inside = false;
         switch (next) {
             case BUILD -> alert(role() == Role.CROWD ? "CLEAR MOBS" : "BUILD", GOLD);
             case FUEL -> alert("FISH FUEL CELLS", GOLD);
@@ -139,16 +143,15 @@ public class KuudraModule implements Module, Tracker {
         if (world != mc.level) { world = mc.level; reset(); }
         if (ticks++ % 10 == 0) board(mc);
         if (!on()) return;
-        double x = mc.player.getX(), y = mc.player.getY(), z = mc.player.getZ();
-        inside = Spots.stomach(x, y, z);
-        if (tier == 5 && y < 10 && (phase == Phase.DPS || phase == Phase.SKIP)) enter(Phase.LAIR);
+        Vec3 here = new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        if (phase == Phase.BUILD && built > 0) buildY = here.y;
+        // thrown out again: one long jump, once the trip in is over
+        if (inside && before != null && Spots.flat(before, here) > 30 && System.currentTimeMillis() - eatenAt > 3000) inside = false;
+        before = here;
+        if (tier == 5 && !inside && buildY > 0 && here.y < buildY - 60 && (phase == Phase.DPS || phase == Phase.SKIP)) enter(Phase.LAIR);
         if (ticks % 2 == 0) scan(mc);
         if (phase == Phase.READY && ticks % 20 == 0) lacking = lacking(mc);
-        if (phase == Phase.READY || phase == Phase.SUPPLIES && cratesAt == 0) {
-            Spot here = Spots.preAt(x, z);
-            if (here != null) pre = here;
-        }
-        if (ticks % 5 == 0) danger(mc);
+        danger(mc);
         if (phase == Phase.SUPPLIES) pickup(mc);
         if (!frames && c().kuudraWaypoints) {
             try { draw(1); } catch (RuntimeException e) { problem = "drawing: " + e; }
@@ -173,51 +176,64 @@ public class KuudraModule implements Module, Tracker {
         crates.clear();
         List<Pile> found = new ArrayList<>();
         boss = null;
-        double top = -1000;
+        int biggest = 15;
         for (Entity e : mc.level.entitiesForRendering()) {
             if (e instanceof Giant g) {
                 // an invisible giant under the lava holds each crate
-                if (phase != Phase.SUPPLIES || g.getY() >= 67 || g.getMainHandItem().isEmpty()) continue;
-                double turn = Math.toRadians(g.getYRot() + 130);
-                crates.add(new Vec3(g.getX() + 3.7 * Math.cos(turn), 75, g.getZ() + 3.7 * Math.sin(turn)));
+                if (phase == Phase.SUPPLIES && g.getY() < mc.player.getY() - 5 && !g.getMainHandItem().isEmpty())
+                    crates.add(Spots.hand(g.getX(), g.getY(), g.getZ(), g.getYRot()));
             } else if (e instanceof MagmaCube cube) {
-                if (cube.getSize() != 30 || cube.getHealth() <= 0 || cube.getY() < top) continue;
-                top = cube.getY();
+                // nothing else comes close to its size
+                if (cube.getSize() < biggest || cube.getHealth() <= 0 || boss != null && cube.getY() < boss.y) continue;
+                biggest = cube.getSize();
                 boss = new Vec3(cube.getX(), cube.getY(), cube.getZ());
-                // the game says 1024 until the real number arrives
-                health = cube.getHealth() == 1024 ? 100_000 : cube.getHealth();
+                health = cube.getHealth() / cube.getMaxHealth();
             } else if (e instanceof ArmorStand s && s.hasCustomName()) {
                 String name = Stacks.clean(s.getName().getString());
-                if (phase == Phase.SUPPLIES && name.contains("SUPPLIES RECEIVED"))
-                    for (Spot p : Spot.values()) if (p.pile != null && Math.hypot(s.getX() - p.pile.x, s.getZ() - p.pile.z) < 3) filled.add(p);
+                Vec3 at = new Vec3(s.getX(), s.getY(), s.getZ());
+                if (phase.ordinal() <= Phase.SUPPLIES.ordinal()) {
+                    // the signs floating over each pile
+                    if (name.contains("SUPPL") && name.contains("HERE")) learn(at);
+                    else if (name.contains("SUPPL") && name.contains("RECEIVED") && filled.stream().noneMatch(f -> Spots.flat(f, at) < 3)) { learn(at); filled.add(at); }
+                }
                 if (phase != Phase.BUILD) continue;
                 Matcher m = PILE.matcher(name);
-                if (m.find()) found.add(new Pile(new Vec3(s.getX(), s.getY(), s.getZ()), Integer.parseInt(m.group(1))));
+                if (m.find()) { found.add(new Pile(at, Integer.parseInt(m.group(1)))); learn(at); }
                 m = BUILT.matcher(name);
                 if (m.find()) built = Integer.parseInt(m.group(1));
             }
         }
         piles = found;
-        if (phase == Phase.SUPPLIES && !crates.isEmpty()) crates();
-        if (phase == Phase.LAIR && boss != null) {
-            String at = Spots.side(boss.x, boss.z);
-            if (!at.isEmpty() && !at.equals(side)) { side = at; alert(at, GOLD); }
+        if (phase == Phase.SUPPLIES) {
+            team.clear();
+            // real players have random IDs, Hypixel's own don't
+            for (var p : mc.level.players()) if (p != mc.player && p.getUUID().version() == 4) team.add(new Vec3(p.getX(), p.getY(), p.getZ()));
+            if (!crates.isEmpty()) crates();
         }
+        if (phase == Phase.LAIR && boss != null) {
+            lairHealth = Math.max(lairHealth, health);
+            side = Spots.turn(mc.player.getYRot(), boss.x - mc.player.getX(), boss.z - mc.player.getZ());
+            if (lastBoss == null || Spots.flat(lastBoss, boss) > 12) alert(side, GOLD);
+        }
+        lastBoss = boss;
     }
 
-    /** Right after the crates come up: six of the seven spots have one. */
+    /** Piles are in the same places every run, so they're remembered once seen. */
+    private static void learn(Vec3 at) {
+        var known = c().kuudraPiles;
+        if (known.size() >= 6 || known.stream().anyMatch(k -> Math.hypot(k[0] - at.x, k[2] - at.z) < 3)) return;
+        known.add(new double[] {at.x, at.y, at.z});
+        c().save();
+    }
+
+    /** Right after the crates come up. */
     private void crates() {
         long time = System.currentTimeMillis();
         if (cratesAt == 0) cratesAt = time;
-        if (checked || time - cratesAt < 600 || delivered > 0 || placed > 0) return;
+        if (checked || time - cratesAt < 600) return;
         checked = true;
-        Set<Spot> up = EnumSet.noneOf(Spot.class);
-        for (Vec3 v : crates) { Spot s = Spots.crateAt(v.x, v.z); if (s != null) up.add(s); }
-        if (up.size() == 6) for (Spot s : Spot.values()) if (!up.contains(s)) missing = s;
-        if (pre == null || up.contains(pre)) return;
-        missing = pre;
-        alert("NO " + pre.label.toUpperCase() + ", GO " + Spots.second(pre, pre).label.toUpperCase(), RED);
-        if (c().kuudraCalls) Commands.send("pc No " + pre.label + "!");
+        Vec3 next = nextCrate();
+        if (next != null && Spots.flat(before, next) > 30) alert("NO CRATE HERE, FOLLOW THE LINE", RED);
     }
 
     private void pickup(Minecraft mc) {
@@ -225,9 +241,7 @@ public class KuudraModule implements Module, Tracker {
         if (nowAt > 0 && time - nowAt > 1500) noPickup();
         aim = null;
         if (nowAt == 0) return;
-        Spot here = Spots.playerAt(mc.player.getX(), mc.player.getZ());
-        mine = here != null ? here : delivered == 0 ? pre : null;
-        Vec3 to = pileFor(mine);
+        Vec3 to = nearestPile();
         if (to == null) return;
         if (!c().kuudraPearls) return;
         aim = Pearl.at(mc.player.position(), mc.player.isShiftKeyDown(), to);
@@ -253,46 +267,42 @@ public class KuudraModule implements Module, Tracker {
         if (percent != k.now || k.nowAt == 0) { k.now = percent; k.nowAt = time; }
     }
 
-    /** Its own pile if that's still empty. Square's crate goes to the pile of whichever spot had none. */
-    private Vec3 pileFor(Spot crate) {
-        Spot want = crate == Spot.SQUARE ? missing : crate;
-        if (want != null && want.pile != null && !filled.contains(want)) return want.pile;
-        return nearestPile();
-    }
-
+    /** The closest pile without a crate, or null if none has been seen yet. */
     private Vec3 nearestPile() {
-        var p = Minecraft.getInstance().player;
         Vec3 best = null;
-        for (Spot s : Spot.values())
-            if (s.pile != null && !filled.contains(s) && (best == null || flat(p, s.pile) < flat(p, best))) best = s.pile;
+        for (double[] k : c().kuudraPiles) {
+            Vec3 v = new Vec3(k[0], k[1], k[2]);
+            if (filled.stream().noneMatch(f -> Spots.flat(f, v) < 3) && (best == null || flat(v) < flat(best))) best = v;
+        }
         return best;
     }
 
-    private static double flat(Entity e, Vec3 v) { return Math.hypot(e.getX() - v.x, e.getZ() - v.z); }
-
-    /** The crate to get next, or null if none are left that you can see. */
-    private Vec3 nextCrate() {
+    private static double flat(Vec3 v) {
         var p = Minecraft.getInstance().player;
-        Spot want = pre == null ? null : delivered == 0 && missing != pre ? pre : Spots.second(pre, missing);
-        Vec3 near = null;
-        for (Vec3 v : crates) {
-            if (want != null && Spots.crateAt(v.x, v.z) == want) return v;
-            if (near == null || flat(p, v) < flat(p, near)) near = v;
-        }
-        return near;
+        return Math.hypot(p.getX() - v.x, p.getZ() - v.z);
     }
 
-    /** The coloured floor shows where a tentacle is about to hit. */
+    /** The crate to get next, or null if your teammates are closer to all of them. */
+    private Vec3 nextCrate() {
+        var p = Minecraft.getInstance().player;
+        return Spots.yours(new Vec3(p.getX(), p.getY(), p.getZ()), team, crates);
+    }
+
+    /** The floor under you turning to coloured clay means a tentacle is about to hit there. */
     private void danger(Minecraft mc) {
-        danger = "";
         int x = (int) Math.floor(mc.player.getX()), y = (int) Math.floor(mc.player.getY()), z = (int) Math.floor(mc.player.getZ());
-        for (int i = 0; i < 5; i++) {
-            String s = String.valueOf(mc.level.getBlockState(new BlockPos(x, y - i, z)).getBlock());
-            if (!s.endsWith("_terracotta}") || s.contains("glazed")) continue;
-            if (s.contains(":yellow_") || s.contains(":orange_") || s.contains(":red_")) danger = "JUMP";
-            else if (s.contains(":green_") || s.contains(":lime_")) danger = "MOVE";
-            if (!danger.isEmpty()) return;
+        BlockPos p = null;
+        String now = "";
+        for (int i = 1; i <= 4 && p == null; i++) {
+            BlockPos at = new BlockPos(x, y - i, z);
+            if (!mc.level.getBlockState(at).isAir()) { p = at; now = String.valueOf(mc.level.getBlockState(at).getBlock()); }
         }
+        boolean clay = now.contains("_terracotta"), same = p != null && floor != null && p.getX() == floor.getX() && p.getY() == floor.getY() && p.getZ() == floor.getZ();
+        // floors that were always clay don't count, only ones that change
+        if (!clay) danger = "";
+        else if (same && !floorWas.equals(now)) danger = "MOVE";
+        floor = p;
+        floorWas = now;
     }
 
     private static List<String> lacking(Minecraft mc) {
@@ -321,15 +331,11 @@ public class KuudraModule implements Module, Tracker {
             else if (said.startsWith("What just happened!? Is this Kuudra's real lair")) enter(Phase.LAIR);
             return;
         }
-        Matcher m = CALL.matcher(t);
-        if (m.find()) {
-            if (phase == Phase.SUPPLIES) missing = named(m.group(1).toLowerCase(Locale.ROOT));
-            return;
-        }
         // anything else with a colon is somebody talking
         if (t.contains(": ")) return;
         String me = Minecraft.getInstance().player.getName().getString();
         if (t.equals("KUUDRA DOWN!")) { enter(Phase.DONE); return; }
+        if (t.contains(" has been eaten by Kuudra!") && t.contains(me)) { inside = true; eatenAt = System.currentTimeMillis(); return; }
         if (t.contains("destroyed one of Kuudra's pods!")) { enter(Phase.DPS); return; }
         if (t.startsWith("You retrieved some of Elle's supplies")) { carrying = true; noPickup(); return; }
         if (t.startsWith("Your Fresh Tools Perk bonus doubles")) {
@@ -338,10 +344,10 @@ public class KuudraModule implements Module, Tracker {
             if (c().kuudraCalls) Commands.send("pc FRESH");
             return;
         }
-        m = PLACED.matcher(t);
+        Matcher m = PLACED.matcher(t);
         if (m.find()) {
             placed = Integer.parseInt(m.group(2));
-            if (m.group(1).equals(me)) { carrying = false; delivered++; mine = null; }
+            if (m.group(1).equals(me)) carrying = false;
             return;
         }
         m = DROPPED.matcher(t);
@@ -351,18 +357,6 @@ public class KuudraModule implements Module, Tracker {
         }
         m = BOUGHT.matcher(t);
         if (m.find()) bought.add(m.group(1));
-    }
-
-    private static Spot named(String s) {
-        return switch (s.replace(" ", "")) {
-            case "xcannon", "xc" -> Spot.X_CANNON;
-            case "x" -> Spot.X;
-            case "square" -> Spot.SQUARE;
-            case "slash" -> Spot.SLASH;
-            case "equals", "eq" -> Spot.EQUALS;
-            case "triangle", "tri" -> Spot.TRIANGLE;
-            default -> Spot.SHOP;
-        };
     }
 
     // ---- telling you about it
@@ -376,13 +370,12 @@ public class KuudraModule implements Module, Tracker {
         List<String> out = new ArrayList<>();
         switch (phase) {
             case READY -> {
-                Spot want = chosen();
-                out.add(want != null ? "Go to " + want.label + " and stand at the edge." : pre != null ? "You're at " + pre.label + ". Stand at the edge." : "Go to a free corner. Each player takes a different one.");
+                out.add(marked(Mark.CORNER) != null ? "Go to your corner and stand at the edge." : "Go to a free corner and stand at the edge. Each player takes a different one.");
                 out.add("Buy " + r.route + ", then " + r.perks.get(1) + ", as soon as you have 50 tokens.");
             }
             case SUPPLIES -> supplies(mc, out);
             case BUILD -> {
-                if (r == Role.STUNNER && tier >= 3 && built >= 80) out.add("Buy Human Cannonball now and walk to a side cannon.");
+                if (r == Role.STUNNER && tier >= 3 && built >= 80) out.add("Buy Human Cannonball now and walk to a cannon at the side.");
                 else out.add(r.build());
                 if (r.route.equals("Specialist") && built < 50) out.add(r == Role.STUNNER
                         ? "Ballista Mechanic up to III. Keep enough tokens for Human Cannonball." : "Put every token into Ballista Mechanic.");
@@ -393,12 +386,12 @@ public class KuudraModule implements Module, Tracker {
             }
             case STUN -> {
                 if (r != Role.STUNNER) {
-                    out.add("Wait on the marked edge in Terror armor with Toxic Arrow Poison active. A few early shots build up Terror stacks.");
+                    out.add("Wait on the edge facing Kuudra in Terror armor with Toxic Arrow Poison active. A few early shots build up Terror stacks.");
                     out.add("Shoot as soon as a pod breaks.");
-                } else if (inside) out.add("Use Pickobulus on the marked pod. Move on right after: the bacteria knock you around.");
+                } else if (inside) out.add("Use Pickobulus on a pod. Move on right after: the bacteria knock you around.");
                 else if (!boughtAny("Human Cannonball")) out.add("Buy Human Cannonball in the perk shop.");
                 else {
-                    out.add("Left click a side cannon and aim at the middle of Kuudra.");
+                    out.add("Left click a cannon at the side and aim at the middle of Kuudra.");
                     out.add("You're fired when the countdown ends. Have your pickaxe ready.");
                 }
             }
@@ -418,16 +411,11 @@ public class KuudraModule implements Module, Tracker {
         } else if (carrying) out.add("Take the crate to the green pile.");
         else if (placed >= 6) out.add("All in. Buy " + role().perks.get(1) + " and stand at a pile.");
         else if (crates.isEmpty() && cratesAt == 0) {
-            out.add(pre == null ? "Go to a free corner and stand at the edge." : "Wait at " + pre.label + ". The crates come up soon.");
+            out.add("Wait at the edge of your corner. The crates come up soon.");
             out.add("Buy " + role().route + " and " + role().perks.get(1) + " meanwhile.");
         } else {
-            Vec3 next = nextCrate();
-            Spot at = next == null ? null : Spots.crateAt(next.x, next.z);
-            if (next == null) out.add("No crates left here. Go to the middle and clear mobs.");
-            else {
-                out.add("Get the " + (at == null ? "nearest" : at.label) + " crate: pull it in with your rod, then right click it.");
-                if (at == Spot.SQUARE && missing != null && missing.pile != null) out.add("Its pile is " + missing.label + ".");
-            }
+            out.add(nextCrate() != null ? "Get the green crate: pull it in with your rod, then right click it."
+                    : "Your teammates are closer to the crates that are left. Go to the middle and clear mobs.");
         }
     }
 
@@ -449,21 +437,19 @@ public class KuudraModule implements Module, Tracker {
 
     @Override
     public List<Row> rows() {
-        if (tier == 0) return List.of(Row.value("Duplex DPS", "Supplies", Ui.GOLD), Row.tip("Get the Shop crate: pull it in with your rod, then right click it."), Row.value("Supplies", "3/6", Ui.GREEN));
+        if (tier == 0) return List.of(Row.value("Duplex DPS", "Supplies", Ui.GOLD), Row.tip("Get the green crate: pull it in with your rod, then right click it."), Row.value("Supplies", "3/6", Ui.GREEN));
         List<Row> rows = new ArrayList<>();
         rows.add(Row.value(role().label, phase.label, GOLD));
         for (String s : steps()) rows.add(Row.tip(s));
         if (phase == Phase.READY && !lacking.isEmpty()) rows.add(Row.tip("Not in your inventory: " + String.join(", ", lacking) + "."));
-        if (phase == Phase.SUPPLIES) {
-            rows.add(Row.value("Supplies", placed + "/6", GREEN));
-            if (missing != null) rows.add(Row.value("No crate at", missing.label, RED));
-        }
+        if (phase == Phase.SUPPLIES) rows.add(Row.value("Supplies", placed + "/6", GREEN));
         if (phase == Phase.BUILD) rows.add(Row.bar("Ballista", built + "%", GREEN, built / 100f));
         long fresh = freshUntil - System.currentTimeMillis();
         if (phase == Phase.BUILD && fresh > 0) rows.add(Row.value("Fresh Tools", String.format(Locale.ROOT, "%.1fs", fresh / 1000.0), GREEN));
         if (health > 0 && boss != null && phase.ordinal() >= Phase.FUEL.ordinal() && phase != Phase.DONE) {
-            if (phase == Phase.LAIR) rows.add(Row.bar("Kuudra" + (side.isEmpty() ? "" : " (" + side.toLowerCase(Locale.ROOT) + ")"), String.format(Locale.ROOT, "%.0fM", health * 0.0096), RED, health / 25_000f));
-            else rows.add(Row.bar("Kuudra", String.format(Locale.ROOT, "%.0f%%", health / 1000), RED, health / 100_000f));
+            // the lair starts with part of its health gone, so count from there
+            float part = phase == Phase.LAIR && lairHealth > 0 ? health / lairHealth : health;
+            rows.add(Row.bar("Kuudra" + (phase == Phase.LAIR ? " (" + side.toLowerCase(Locale.ROOT) + ")" : ""), String.format(Locale.ROOT, "%.0f%%", part * 100), RED, part));
         }
         return rows;
     }
@@ -472,7 +458,7 @@ public class KuudraModule implements Module, Tracker {
     public void hud(GuiGraphicsExtractor g, Minecraft mc) {
         if (!on() || !c().kuudraAlerts) return;
         String text = danger;
-        int color = danger.equals("JUMP") ? GOLD : RED;
+        int color = RED;
         if (text.isEmpty() && System.currentTimeMillis() < alertUntil) { text = alert; color = alertColor; }
         if (text.isEmpty()) return;
         g.pose().pushMatrix();
@@ -503,24 +489,20 @@ public class KuudraModule implements Module, Tracker {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         switch (phase) {
-            case READY -> corners(partial);
-            case SUPPLIES -> { if (cratesAt == 0) corners(partial); else drawSupplies(mc, partial); }
+            case READY -> place(Mark.CORNER, GREEN, partial);
+            case SUPPLIES -> { if (cratesAt == 0) place(Mark.CORNER, GREEN, partial); else drawSupplies(mc, partial); }
             case BUILD -> {
                 Pile best = null;
-                for (Pile p : piles) if (p.percent() < 100 && (best == null || flat(mc.player, p.at()) < flat(mc.player, best.at()))) best = p;
+                for (Pile p : piles) if (p.percent() < 100 && (best == null || flat(p.at()) < flat(best.at()))) best = p;
                 for (Pile p : piles) if (p.percent() < 100) mark(p.at(), 0.5, 12, p.percent() + "%", p == best ? GREEN : GOLD);
-                if (best != null && flat(mc.player, best.at()) > 5) pointer(best.at(), GREEN, partial);
+                if (best != null && flat(best.at()) > 5) pointer(best.at(), GREEN, partial);
+                if (role() == Role.STUNNER && tier >= 3 && built >= 80) place(Mark.CANNON, BLUE, partial);
             }
             case STUN -> {
-                if (role() != Role.STUNNER) for (int i = 0; i < Spots.SHOOT.length; i++) mark(Spots.SHOOT[i], 0, i == 0 ? "Shoot from here" : "", BLUE);
-                else if (inside) {
-                    BlockPos pod = Spots.PODS[Math.floorMod(c().kuudraPod, Spots.PODS.length)];
-                    mark(pod, 0, "Pickobulus", GREEN);
-                    pointer(new Vec3(pod.getX() + 0.5, pod.getY() + 0.5, pod.getZ() + 0.5), GREEN, partial);
-                }
+                place(role() != Role.STUNNER ? Mark.SHOOT : inside ? Mark.POD : Mark.CANNON, role() == Role.STUNNER ? GREEN : BLUE, partial);
             }
             case DPS, SKIP -> {
-                if (inside && tier == 5) mark(Spots.SKIP, 0, "Etherwarp here", BLUE);
+                if (inside) { if (tier == 5) place(Mark.SKIP, BLUE, partial); }
                 else if (boss != null && role().dps()) pointer(boss.add(0, 8, 0), RED, partial);
             }
             case LAIR -> { if (boss != null) pointer(boss.add(0, 8, 0), RED, partial); }
@@ -528,19 +510,17 @@ public class KuudraModule implements Module, Tracker {
         }
     }
 
-    private void corners(float partial) {
-        Spot want = chosen();
-        for (Spot s : Spots.PRES) {
-            if (want != null && s != want) continue;
-            if (pre == s && want == null) continue;
-            mark(s.stand, 30, s.label, want != null ? GREEN : GOLD);
-        }
-        if (want != null && pre != want) pointer(new Vec3(want.stand.getX() + 0.5, want.stand.getY() + 1, want.stand.getZ() + 0.5), GREEN, partial);
+    /** One of your saved places, with a line to it. */
+    private static void place(Mark m, int color, float partial) {
+        BlockPos p = marked(m);
+        if (p == null) return;
+        mark(p, m == Mark.CORNER ? 30 : 0, m.label, color);
+        if (flat(Spots.middle(p)) > 4) pointer(Spots.middle(p).add(0, 0.5, 0), color, partial);
     }
 
     private void drawSupplies(Minecraft mc, float partial) {
         if (nowAt > 0 || carrying) {
-            Vec3 to = pileFor(mine);
+            Vec3 to = nearestPile();
             if (to != null) mark(to, 1, 30, "Crate here", GREEN);
             if (carrying && to != null) pointer(to, GREEN, partial);
             if (aim != null) {
@@ -553,15 +533,8 @@ public class KuudraModule implements Module, Tracker {
             return;
         }
         Vec3 next = nextCrate();
-        for (Vec3 v : crates) {
-            Spot s = Spots.crateAt(v.x, v.z);
-            // the crate itself sits a little off from where the giant points
-            mark(new Vec3(v.x + 0.5, v.y, v.z + 1.5), 1, 30, s == null ? "Crate" : s.label, v == next ? GREEN : GRAY);
-        }
-        if (next == null) return;
-        pointer(new Vec3(next.x + 0.5, next.y + 1, next.z + 1.5), GREEN, partial);
-        Spot s = Spots.crateAt(next.x, next.z);
-        if (s != null && s.distance(mc.player.getX(), mc.player.getZ()) > 25) mark(s.stand, 0, "Etherwarp", BLUE);
+        for (Vec3 v : crates) mark(v, 1.5, 30, v == next ? "Your crate" : "", v == next ? GREEN : GRAY);
+        if (next != null) pointer(next, GREEN, partial);
     }
 
     // ---- perk shop
@@ -582,7 +555,7 @@ public class KuudraModule implements Module, Tracker {
                 int color = place == 0 ? GREEN : !route ? GRAY : role() == Role.STUNNER && late ? cannon ? GREEN : GRAY : place == 1 ? GREEN : GOLD;
                 g.fill(x, y, x + 16, y + 1, color); g.fill(x, y + 15, x + 16, y + 16, color);
                 g.fill(x, y, x + 1, y + 16, color); g.fill(x + 15, y, x + 16, y + 16, color);
-            } else if (Role.waste(name)) g.fill(x, y, x + 16, y + 16, 0xB0101418);
+            }
         }
     }
 
@@ -595,6 +568,28 @@ public class KuudraModule implements Module, Tracker {
             Commands.say("Kuudra role: " + r.label);
             return 1;
         }));
+        var marks = ClientCommands.literal("mark");
+        for (Mark m : Mark.values()) marks.then(ClientCommands.literal(m.name().toLowerCase(Locale.ROOT)).executes(x -> save(m)));
+        node.then(marks);
+    }
+
+    /** Saves the block you're standing on, or for a pod the one you're looking at. */
+    private static int save(Mark m) {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return 0;
+        BlockPos at = null;
+        if (m == Mark.POD) {
+            Vec3 eye = mc.player.getEyePosition(1), look = mc.player.getViewVector(1);
+            for (double d = 0; d < 60 && at == null; d += 0.1) {
+                BlockPos p = block(eye.add(look.scale(d)));
+                if (!mc.level.getBlockState(p).isAir()) at = p;
+            }
+        } else at = block(new Vec3(mc.player.getX(), mc.player.getY() - 0.1, mc.player.getZ()));
+        if (at == null) { Commands.say("Look at the block first."); return 0; }
+        c().kuudraMarks.put(m.name(), new int[] {at.getX(), at.getY(), at.getZ()});
+        c().save();
+        Commands.say(m.label + " saved.");
+        return 1;
     }
 
     @Override
@@ -608,23 +603,23 @@ public class KuudraModule implements Module, Tracker {
             ui.note(role().about);
             ui.line("Perks, in order", String.join(" > ", role().perks), Ui.WHITE);
             ui.note("Bring: " + String.join(", ", role().bring) + ", Lava Rod.");
-            ui.header("Your corner");
-            List<Ui.Chip> corners = new ArrayList<>();
-            corners.add(new Ui.Chip("Wherever I stand", chosen() == null, () -> { c.kuudraPre = ""; c.save(); }));
-            for (Spot s : Spots.PRES) corners.add(new Ui.Chip(s.label, s == chosen(), () -> { c.kuudraPre = s.name(); c.save(); }));
-            ui.chips(corners);
-            ui.button("Pod to break", Spots.POD_NAMES[Math.floorMod(c.kuudraPod, 3)], () -> c.kuudraPod = (c.kuudraPod + 1) % 3);
+            ui.header("Your places");
+            for (Mark m : Mark.values()) {
+                boolean set = marked(m) != null;
+                ui.button(m.label + " (" + m.hint + ")", set ? "saved, click to forget" : "/se kuudra mark " + m.name().toLowerCase(Locale.ROOT), () -> { if (c.kuudraMarks.remove(m.name()) != null) c.save(); });
+            }
+            ui.note("Stand there during a run and type the command. From then on it's shown when you need it. Everything else is found by itself.");
+            ui.line("Piles learned", c.kuudraPiles.size() + " of 6", Ui.WHITE);
+            ui.button("Forget learned piles", ">", () -> { c.kuudraPiles.clear(); c.save(); });
             ui.header("Show");
             ui.toggle("Waypoints", c.kuudraWaypoints, () -> c.kuudraWaypoints = !c.kuudraWaypoints);
             ui.toggle("Pearl aim and countdown", c.kuudraPearls, () -> c.kuudraPearls = !c.kuudraPearls);
             ui.toggle("Big alerts and danger floor", c.kuudraAlerts, () -> c.kuudraAlerts = !c.kuudraAlerts);
             ui.toggle("Mark perks in the shop", c.kuudraPerks, () -> c.kuudraPerks = !c.kuudraPerks);
-            ui.note("Green is what to buy next, dark is a waste of tokens. Nothing is blocked.");
-            ui.toggle("Tell party: no crate, fresh", c.kuudraCalls, () -> c.kuudraCalls = !c.kuudraCalls);
-            ui.note("Sends \"No X!\" or \"FRESH\" in party chat as you. Off unless you turn it on.");
+            ui.note("Green is what to buy next, gold comes after that.");
+            ui.toggle("Tell party when Fresh Tools starts", c.kuudraCalls, () -> c.kuudraCalls = !c.kuudraCalls);
+            ui.note("Sends \"FRESH\" in party chat as you. Off unless you turn it on.");
             if (!problem.isEmpty()) ui.note("Problem: " + problem);
-            ui.header("Thanks to");
-            ui.note("IQ (iqaddons, Apache 2.0) and Odin (odtheking, BSD 3-Clause) for positions, chat lines and pearl physics.");
         }));
     }
 }

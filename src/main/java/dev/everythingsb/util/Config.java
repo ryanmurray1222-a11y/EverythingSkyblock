@@ -126,7 +126,7 @@ public class Config {
     /** Inventory slots that can't be clicked or dropped. 0 to 8 is the hotbar. */
     public java.util.Set<Integer> lockedSlots = new java.util.HashSet<>();
     public HudPos dungeonHud = new HudPos(6, 120);
-    public boolean slayerBar = true, dungeonRoutes = true, dungeonBlood = true, dungeonPuzzles = true, dungeonAllSecrets = false, dungeonOtherRoutes = false;
+    public boolean slayerBar = true, dungeonRoutes = true, dungeonBlood = true, dungeonPuzzles = true, dungeonAllSecrets = false, dungeonOtherRoutes = false, dungeonRecord = true;
     public int searchStars = 0;
     public HudPos crystalHud = new HudPos(9999, 6), dungeonMapHud = new HudPos(9999, 6);
     public boolean slotNumbers = true, etherwarp = true, hideSweep = true, replaceDrops = true, compactChat = true, baitCount = true,
@@ -139,9 +139,11 @@ public class Config {
     public java.util.Map<String, Integer> skillLevels = new java.util.HashMap<>();
     public boolean doubleHooks = true, npcPrices = true;
     public HudPos kuudraHud = new HudPos(6, 120);
-    /** Role and Spot names from features/kuudra. An empty corner means wherever you stand. */
-    public String kuudraRole = "DUPLEX", kuudraPre = "";
-    public int kuudraPod = 0;
+    /** A Role name from features/kuudra. */
+    public String kuudraRole = "DUPLEX";
+    /** Places you saved, and piles seen in earlier runs. */
+    public java.util.Map<String, int[]> kuudraMarks = new java.util.HashMap<>();
+    public java.util.List<double[]> kuudraPiles = new java.util.ArrayList<>();
     public boolean kuudraWaypoints = true, kuudraPearls = true, kuudraAlerts = true, kuudraPerks = true, kuudraCalls = false;
     public java.util.Set<String> enigmaSouls = new java.util.HashSet<>();
     public int riftRoute = 0;

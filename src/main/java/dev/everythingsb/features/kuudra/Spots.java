@@ -2,89 +2,52 @@ package dev.everythingsb.features.kuudra;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
-import java.util.List;
+import java.util.*;
 
-/** Fixed places in Kuudra's Hollow. */
+/** Works out places in Kuudra's Hollow from what's there. No positions are built in. */
 final class Spots {
-    /** A place where a crate comes up. stand is the block to stand on or etherwarp to, pile the middle of where its crate goes (Square has no pile of its own). */
-    enum Spot {
-        X("X", -142.5, -151, 18, new BlockPos(-135, 77, -139), new Vec3(-106, 79, -113)),
-        SLASH("Slash", -113.5, -68.5, 18, new BlockPos(-114, 77, -69), new Vec3(-98, 79, -99)),
-        EQUALS("Equals", -65.5, -87.5, 18, new BlockPos(-66, 76, -87), new Vec3(-106, 79, -99)),
-        TRIANGLE("Triangle", -67.5, -122.5, 18, new BlockPos(-68, 77, -123), new Vec3(-94, 79, -106)),
-        X_CANNON("X Cannon", -143, -125, 16, new BlockPos(-130, 78, -115), new Vec3(-110, 79, -106)),
-        SQUARE("Square", -143, -80, 20, new BlockPos(-140, 78, -91), null),
-        SHOP("Shop", -81, -143, 18, new BlockPos(-88, 78, -128), new Vec3(-98, 79, -113));
-
-        final String label;
-        final double x, z, radius;
-        final BlockPos stand;
-        final Vec3 pile;
-
-        Spot(String label, double x, double z, double radius, BlockPos stand, Vec3 pile) {
-            this.label = label; this.x = x; this.z = z; this.radius = radius; this.stand = stand; this.pile = pile;
-        }
-
-        double distance(double px, double pz) { return Math.hypot(px - x, pz - z); }
+    /** Places you can save yourself with /se kuudra mark. */
+    enum Mark {
+        CORNER("Your corner", "where you start"), CANNON("Cannon", "where you get in"), SHOOT("Shooting spot", "where you wait for the stun"),
+        POD("Pod", "look at the one you break"), SKIP("Stomach spot", "where you wait inside Kuudra");
+        final String label, hint;
+        Mark(String label, String hint) { this.label = label; this.hint = hint; }
     }
 
-    /** The four corners players start at. */
-    static final List<Spot> PRES = List.of(Spot.TRIANGLE, Spot.X, Spot.EQUALS, Spot.SLASH);
+    /**
+     * The item a giant holds, from the size of its model: giants are zombies six times as big. The hand is six pixels to
+     * the right, ten pixels out and twenty-two pixels up, and a pixel is a sixteenth of a block.
+     */
+    static Vec3 hand(double x, double y, double z, float yaw) {
+        double turn = Math.toRadians(yaw), px = 6 / 16.0, right = 6 * px, out = 10 * px, up = 22 * px;
+        return new Vec3(x - Math.sin(turn) * out - Math.cos(turn) * right, y + up, z + Math.cos(turn) * out - Math.sin(turn) * right);
+    }
 
-    /** The pre you're standing at, or null. X is a bigger corner than the others. */
-    static Spot preAt(double x, double z) {
-        for (Spot s : PRES) if (s.distance(x, z) < (s == Spot.X ? 30 : 15)) return s;
+    static double flat(Vec3 a, Vec3 b) { return Math.hypot(a.x - b.x, a.z - b.z); }
+
+    /**
+     * Shares crates out so nobody runs for the same one: again and again, the closest player and crate go together.
+     * Returns yours, or null if there are fewer crates than players closer to them.
+     */
+    static Vec3 yours(Vec3 you, List<Vec3> team, List<Vec3> crates) {
+        List<Vec3> players = new ArrayList<>(team), left = new ArrayList<>(crates);
+        players.add(you);
+        while (!players.isEmpty() && !left.isEmpty()) {
+            Vec3 who = null, what = null;
+            for (Vec3 p : players) for (Vec3 c : left) if (who == null || flat(p, c) < flat(who, what)) { who = p; what = c; }
+            if (who == you) return what;
+            players.remove(who);
+            left.remove(what);
+        }
         return null;
     }
 
-    /** Which spot a crate belongs to, or null if it was dragged somewhere else. */
-    static Spot crateAt(double x, double z) { return near(x, z, 0); }
-
-    /** Which spot's crate you can reach from here, or null. */
-    static Spot playerAt(double x, double z) { return near(x, z, 4); }
-
-    private static Spot near(double x, double z, double more) {
-        Spot best = null;
-        for (Spot s : Spot.values()) if (s.distance(x, z) < s.radius + more && (best == null || s.distance(x, z) < best.distance(x, z))) best = s;
-        return best;
+    /** Which way to turn to face something: AHEAD, RIGHT, BEHIND or LEFT. */
+    static String turn(float yaw, double dx, double dz) {
+        double off = Math.toDegrees(Math.atan2(-dx, dz)) - yaw;
+        off = ((off + 180) % 360 + 360) % 360 - 180;
+        return Math.abs(off) <= 45 ? "AHEAD" : Math.abs(off) >= 135 ? "BEHIND" : off > 0 ? "RIGHT" : "LEFT";
     }
 
-    /** Where to go for your second crate (or your first, if your own corner has none). missing is the one spot of seven without a crate, or null. */
-    static Spot second(Spot pre, Spot missing) {
-        if (missing == null) return switch (pre) {
-            case X -> Spot.X_CANNON;
-            case SLASH -> Spot.SQUARE;
-            default -> Spot.SHOP;
-        };
-        if (missing == pre) return Spot.SHOP;
-        return switch (pre) {
-            case X -> missing == Spot.X_CANNON ? Spot.SQUARE : Spot.X_CANNON;
-            case SLASH -> missing == Spot.SQUARE ? Spot.X_CANNON : Spot.SQUARE;
-            case EQUALS -> missing == Spot.SQUARE || missing == Spot.X_CANNON ? Spot.SHOP : Spot.SQUARE;
-            default -> switch (missing) {
-                case SQUARE, X_CANNON -> Spot.SHOP;
-                case X, SHOP -> Spot.X_CANNON;
-                default -> Spot.SQUARE;
-            };
-        };
-    }
-
-    /** Pods in the stomach. */
-    static final BlockPos[] PODS = {new BlockPos(-168, 28, -168), new BlockPos(-153, 27, -173), new BlockPos(-155, 29, -157)};
-    static final String[] POD_NAMES = {"Right", "Left", "Back"};
-    /** Where a stunner waits out the damage phase on Infernal. */
-    static final BlockPos SKIP = new BlockPos(-175, 31, -156);
-    /** The edge damage dealers shoot from while waiting for the stun. */
-    static final BlockPos[] SHOOT = {new BlockPos(-111, 78, -72), new BlockPos(-111, 78, -73), new BlockPos(-114, 76, -69)};
-
-    static boolean stomach(double x, double y, double z) { return y > 10 && y < 55 && Math.hypot(x + 161, z + 186) < 40; }
-
-    /** Side of the lair Kuudra is on. */
-    static String side(double x, double z) {
-        if (x < -128) return "RIGHT";
-        if (z > -84) return "FRONT";
-        if (x > -72) return "LEFT";
-        if (z < -132) return "BACK";
-        return "";
-    }
+    static Vec3 middle(BlockPos p) { return new Vec3(p.getX() + 0.5, p.getY(), p.getZ() + 0.5); }
 }

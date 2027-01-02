@@ -118,7 +118,7 @@ public class BinScoutClient implements ClientModInitializer {
          + "\nProfit after fees: "
          + Coins.format(flip.profit())
          + "\nSales per day: "
-         + String.format(Locale.ROOT, "%.1f", new Object[]{flip.salesPerDay()})
+         + (Double.isNaN(flip.salesPerDay()) ? "?" : String.format(Locale.ROOT, "%.1f", new Object[]{flip.salesPerDay()}))
          + "\nClick to open the auction. Check it before you buy.";
    }
 
@@ -333,8 +333,8 @@ public class BinScoutClient implements ClientModInitializer {
                say(row(name(flip), flip.listing().price(), flip.profit(), details(flip), "/viewauction " + flip.listing().uuid()));
             }
 
-            if (!flips.isEmpty() && config.useSkyCofl) {
-               say(text("Some averages: data from sky.coflnet.com", ChatFormatting.DARK_GRAY));
+            if (!flips.isEmpty() && config.estimateFromListings) {
+               say(text("Some averages are estimates from what is for sale", ChatFormatting.DARK_GRAY));
             }
          }
       }));

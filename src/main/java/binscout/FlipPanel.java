@@ -85,7 +85,7 @@ final class FlipPanel extends AbstractWidget {
       }
 
       draw(graphics, font, showCrafts ? "Craft flips  [show BINs]" : "BIN flips  [show crafts]", left, this.getY() + 3, -22016);
-      drawRight(graphics, font, (!showCrafts && BinScoutClient.config().useSkyCofl ? "data from sky.coflnet.com, " : "") + LiveFlips.status(), right, this.getY() + 3, -5592406);
+      drawRight(graphics, font, (!showCrafts && BinScoutClient.config().estimateFromListings ? "some estimated, " : "") + LiveFlips.status(), right, this.getY() + 3, -5592406);
       int header = this.getY() + 12 + 3;
       draw(graphics, font, "Item", left, header, -5592406);
       drawRight(graphics, font, "Cost", costRight, header, -5592406);

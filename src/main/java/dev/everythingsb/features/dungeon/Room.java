@@ -3,10 +3,12 @@ package dev.everythingsb.features.dungeon;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
-import java.util.Set;
+import java.util.*;
 
 /** A recognised room. Saved positions are relative to its corner and turned the same way every time. */
-record Room(String name, String type, int secrets, int x, int z, Turn turn, Set<Long> cells) {
+record Room(Book.Entry entry, int x, int z, Turn turn, Set<Long> cells) {
+    String name() { return entry.name; }
+
     /** Where the corner marker is, seen from the middle of a room tile. */
     enum Turn {
         NORTH(15, 15), SOUTH(-15, -15), WEST(15, -15), EAST(-15, 15);
@@ -42,12 +44,14 @@ record Room(String name, String type, int secrets, int x, int z, Turn turn, Set<
 
     static Vec3 center(BlockPos p) { return new Vec3(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5); }
 
-    static String raw(BlockPos p) { return String.valueOf(Minecraft.getInstance().level.getBlockState(p).getBlock()); }
+    private static final Map<Object, String> NAMES = new IdentityHashMap<>();
 
     /** Names instead of the game's own block list, so a renamed field can't break this. */
     static String block(BlockPos p) {
-        String s = raw(p);
-        return s.substring(s.indexOf(':') + 1).replace("}", "");
+        return NAMES.computeIfAbsent(Minecraft.getInstance().level.getBlockState(p).getBlock(), b -> {
+            String s = String.valueOf(b);
+            return s.substring(s.indexOf(':') + 1).replace("}", "");
+        });
     }
 
     static boolean air(BlockPos p) { return Minecraft.getInstance().level.getBlockState(p).isAir(); }

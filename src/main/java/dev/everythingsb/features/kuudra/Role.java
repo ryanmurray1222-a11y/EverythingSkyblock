@@ -40,7 +40,7 @@ enum Role {
     /** What to do once Kuudra is stunned. */
     List<String> shoot(int tier) {
         if (this == STUNNER) return tier == 5
-                ? List.of("Etherwarp to the blue box, away from where you came in.", "At about half health, keep throwing pearls at the middle of the stomach so you're still inside when Kuudra drops to 25%.")
+                ? List.of("Etherwarp up and away from where you came in.", "At about half health, keep throwing pearls at the middle of the stomach so you're still inside when Kuudra drops to 25%.")
                 : List.of("Job done. If Kuudra dives before dying, buy another Human Cannonball and stun again.");
         return List.of("Terminator with Toxic Arrow Poison, in Terror armor. Hits count here, not damage: 100 attack speed is all you need.",
                 tier == 5 ? "Save Ragnarock and Reaper armor for the moment it reaches 25%." : "If it dives, wait on the edge for the next stun.");
@@ -60,8 +60,4 @@ enum Role {
                     "3. Damage counts now. Open with 3 to 5 Last Breath shots if you have the weakest gear.");
         };
     }
-
-    private static final List<String> SKIP = List.of("Steady Hands", "Mining Frenzy", "Bomberman", "Auto Revive", "Elle's Lava Rod", "Elle's Pickaxe");
-    /** Perks no current role spends tokens on. */
-    static boolean waste(String perk) { return SKIP.stream().anyMatch(perk::startsWith); }
 }

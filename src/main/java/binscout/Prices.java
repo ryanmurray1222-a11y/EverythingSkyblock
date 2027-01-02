@@ -9,24 +9,22 @@ import bazaarhelper.BazaarData;
 import bazaarhelper.BazaarProduct;
 import bazaarhelper.Recipe;
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 final class Prices {
-   private static final int MAX_CHECKS = 25;
-   /** Only what SkyCofl answered. */
-   private static final Map<String, Prices.Cached<Flips.Average>> AVERAGES = new ConcurrentHashMap<>();
+   private static final int ENOUGH_LISTINGS = 5;
+   /** Estimates from what's for sale, for the auction list they were made from. */
+   private static volatile Map<String, Flips.Listing> estimatedFrom = Map.of();
+   private static volatile Map<String, List<Double>> unitPrices = Map.of();
    private static final AtomicBoolean SEARCHING = new AtomicBoolean();
    private static volatile Prices.Converted converted = new Prices.Converted(Map.of(), Bazaar.EMPTY);
    private static final ExecutorService SEARCHES = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("binscout-search").factory());
@@ -57,36 +55,35 @@ final class Prices {
       return new PriceBook(bazaar(), AuctionData.market());
    }
 
-   /** What it usually sells for: from the sales this mod saw, or from SkyCofl if that's on and there aren't enough yet. */
+   /** What it usually sells for: from the sales this mod saw, or an estimate from everything for sale if there aren't enough yet. */
    private static Flips.Average average(SkyItem item, Config config) {
       Flips.Average own = AuctionData.sales(item.key());
-      if (own != null || !config.useSkyCofl) {
-         return own;
-      }
-
-      Prices.Cached<Flips.Average> known = AVERAGES.get(item.key());
-      if (known != null && known.fresh()) {
-         return known.value();
-      }
-
-      try {
-         String filter = item.filter().isEmpty() ? "" : "&" + item.filter().replace(" ", "%20");
-         String url = Api.COFL + "item/price/" + URLEncoder.encode(item.tag(), StandardCharsets.UTF_8) + "/analysis?days=3" + filter;
-         Flips.Average average = Flips.Average.parse(Api.get(url).getAsJsonObject());
-         AVERAGES.put(item.key(), new Prices.Cached<>(average, in(1200000L)));
-         return average;
-      } catch (IOException | RuntimeException e) {
-         AVERAGES.put(item.key(), new Prices.Cached<>(known == null ? null : known.value(), in(60000L)));
-         return null;
-      } catch (InterruptedException e) {
-         Thread.currentThread().interrupt();
-         return null;
-      }
+      return own != null || !config.estimateFromListings ? own : estimate(item.key());
    }
 
-   private static boolean known(SkyItem item, Config config) {
-      Prices.Cached<Flips.Average> asked = AVERAGES.get(item.key());
-      return !config.useSkyCofl || asked != null && asked.fresh() || AuctionData.sales(item.key()) != null;
+   /** Sellers ask for more than they get, so this is the middle of the cheaper half, less a tenth. */
+   private static Flips.Average estimate(String key) {
+      Map<String, Flips.Listing> now = AuctionData.listings();
+      if (now != estimatedFrom) {
+         Map<String, List<Double>> prices = new HashMap<>();
+         for (Flips.Listing l : now.values()) {
+            prices.computeIfAbsent(l.item().key(), k -> new ArrayList<>()).add(l.unitPrice());
+         }
+         prices.values().forEach(list -> list.sort(null));
+         unitPrices = prices;
+         estimatedFrom = now;
+      }
+
+      List<Double> asked = unitPrices.getOrDefault(key, List.of());
+      if (asked.size() < ENOUGH_LISTINGS) {
+         return null;
+      }
+
+      // leave out the cheapest: that's usually the one being checked
+      List<Double> cheaper = asked.subList(1, 1 + (asked.size() + 1) / 2);
+      double price = cheaper.get(cheaper.size() / 2) * 0.9;
+      // how fast it sells isn't known
+      return new Flips.Average(price, price, Double.NaN);
    }
 
    /** Bazaar Helper's prices, in the shape BinScout's calculations use. */
@@ -101,10 +98,6 @@ final class Prices {
       }
 
       return known.bazaar();
-   }
-
-   private static long in(long millis) {
-      return System.currentTimeMillis() + millis;
    }
 
    static <T> boolean search(Prices.Search<T> search, Prices.Result<T> result) {
@@ -142,19 +135,14 @@ final class Prices {
    }
 
    static List<Flips.BinFlip> binFlips(Config config) throws Exception {
-      return evaluate(listings().values(), config, MAX_CHECKS);
+      return evaluate(listings().values(), config);
    }
 
-   /** lookups: how many items SkyCofl may be asked about. */
-   static List<Flips.BinFlip> evaluate(Collection<Flips.Listing> listings, Config config, int lookups) {
+   static List<Flips.BinFlip> evaluate(Collection<Flips.Listing> listings, Config config) {
       List<Flips.BinFlip> flips = new ArrayList<>();
 
       for (Flips.Candidate candidate : Flips.candidates(listings, bazaar(), config)) {
          SkyItem item = candidate.listing().item();
-         if (!known(item, config) && lookups-- <= 0) {
-            continue;
-         }
-
          Flips.Average usual = average(item, config);
          Flips.BinFlip flip = Flips.confirm(candidate, usual, config);
          Flips.Average plain = flip == null ? null : AuctionData.sales(item.key() + (item.isPet() ? "@new" : "@clean"));
@@ -176,12 +164,6 @@ final class Prices {
    static List<Flips.CraftFlip> craftFlips(Config config) throws IOException, InterruptedException {
       listings();
       return Flips.crafts(Recipe.all(), book(), AuctionData::average, config);
-   }
-
-   private record Cached<T>(T value, long expires) {
-      boolean fresh() {
-         return System.currentTimeMillis() < this.expires;
-      }
    }
 
    private record Converted(Map<String, BazaarProduct> source, Bazaar bazaar) {

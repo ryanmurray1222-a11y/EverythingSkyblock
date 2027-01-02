@@ -19,9 +19,10 @@ final class BossHelpers {
 
     void reset() { pattern.clear(); lit.clear(); pressed = 0; livid = null; color = ""; }
 
-    void tick(Minecraft mc, Room room) {
+    /** outside: past the rooms, where the boss is. */
+    void tick(Minecraft mc, boolean outside) {
         livid = null;
-        if (room != null) return;
+        if (!outside) return;
         livid(mc);
         simon(mc);
     }

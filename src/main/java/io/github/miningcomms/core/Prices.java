@@ -1,7 +1,6 @@
 package io.github.miningcomms.core;
 
 import com.google.gson.stream.JsonReader;
-import com.google.gson.stream.JsonToken;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.Collection;
@@ -98,19 +97,6 @@ public class Prices {
 	/** @return whether one of these items is valued at its auction price */
 	public boolean usesAuctions(Collection<String> itemNames) {
 		return itemNames.stream().anyMatch(name -> !quotes.containsKey(idOf(name)) && auctions.getOrDefault(idOf(name), -1.0) > 0);
-	}
-
-	/** Reads SkyCofl's answer about one item. @return the lowest price, or 0 if nobody is selling it */
-	public static double readLowest(Reader in) throws IOException {
-		double lowest = 0;
-		JsonReader json = new JsonReader(in);
-		json.beginObject();
-		while (json.hasNext()) {
-			if (json.nextName().equals("lowest") && json.peek() == JsonToken.NUMBER) lowest = json.nextDouble();
-			else json.skipValue();
-		}
-		json.endObject();
-		return lowest;
 	}
 
 	public static String idOf(String name) {

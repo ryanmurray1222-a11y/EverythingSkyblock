@@ -2,7 +2,7 @@ package dev.everythingsb.features.kuudra;
 
 import net.minecraft.world.phys.Vec3;
 
-/** Where to aim an ender pearl so it lands on a point. Hypixel moves pearls the 1.8 way: move, then slow down, then fall. */
+/** Where to aim an ender pearl so it lands on a point. Every tick a pearl moves, slows down a little, then falls. */
 final class Pearl {
     record Aim(Vec3 look, double ticks) {}
 
@@ -14,8 +14,7 @@ final class Pearl {
         for (int t = 0; t < 300; t++) {
             if (y >= drop && y + vy < drop) {
                 double part = (y - drop) / -vy;
-                // you end up where the pearl was at the start of that tick: half a tick back, on average
-                return new double[] {x + vx * (part - 0.5), t + part};
+                return new double[] {x + vx * part, t + part};
             }
             x += vx; y += vy;
             vx *= DRAG; vy = vy * DRAG - GRAVITY;

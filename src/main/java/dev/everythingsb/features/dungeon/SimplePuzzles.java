@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 final class SimplePuzzles {
     static List<Puzzle> all() { return List.of(new Quiz(), new Weirdos(), new Blaze(), new Creeper(), new TicTacToe(), new Maze()); }
 
-    private static String name(Entity e) { return e.getCustomName() == null ? "" : e.getCustomName().getString().replaceAll("§.", ""); }
+    private static String tag(Entity e) { return e.getCustomName() == null ? "" : e.getCustomName().getString().replaceAll("§.", ""); }
 
     static final class Quiz extends Puzzle {
         private static final Map<String, List<String>> ANSWERS = new HashMap<>();
@@ -47,20 +47,23 @@ final class SimplePuzzles {
                 Map.entry("Jerry's Workshop", "winter"), Map.entry("Hub", "hub"), Map.entry("The Hub", "hub"), Map.entry("Deep Caverns", "mining_2"),
                 Map.entry("Gold Mine", "mining_1"), Map.entry("Dungeon Hub", "dungeon_hub"));
         private static final Pattern CHOICE = Pattern.compile("^\\s*([ⓐⓑⓒ]) (.+?)\\s*$"), SOULS = Pattern.compile("How many (total )?Fairy Souls are there(?: in (.+))?\\?");
-        private static final int[][] PADS = {{20, 70, 6}, {15, 70, 9}, {10, 70, 6}};
 
         private List<String> right = List.of();
         private String shown = "";
-        private int pad = -1;
+        private String letter = "";
+        private boolean talking;
+        private BlockPos pad;
 
-        @Override List<String> rooms() { return List.of("Trivia-Room"); }
-        @Override void reset() { right = List.of(); shown = ""; pad = -1; }
+        @Override String name() { return "Quiz"; }
+        @Override boolean here(Minecraft mc, Board room) { return talking; }
+        @Override void reset() { clear(); talking = false; }
+        private void clear() { right = List.of(); shown = letter = ""; pad = null; }
 
         static List<String> answer(String question) {
             if (question.equals("What SkyBlock year is it?")) return List.of("Year " + ((System.currentTimeMillis() - 1_560_275_700_000L) / 446_400_000L + 1));
             Matcher m = SOULS.matcher(question);
             if (m.matches()) {
-                var souls = Data.object("souls");
+                var souls = Data.souls();
                 if (m.group(1) != null || m.group(2) == null) return souls.has("Max Souls") ? List.of(souls.get("Max Souls").getAsInt() + " Fairy Souls") : List.of();
                 String island = ISLANDS.get(m.group(2));
                 return island != null && souls.has(island) ? List.of(souls.getAsJsonArray(island).size() + " Fairy Souls") : List.of();
@@ -69,29 +72,38 @@ final class SimplePuzzles {
         }
 
         @Override
-        void chat(Room room, String text) {
-            if (text.startsWith("[STATUE] Oruo the Omniscient:")) { reset(); return; }
+        void chat(String text) {
+            if (text.startsWith("[STATUE] Oruo the Omniscient:")) { clear(); talking = true; return; }
+            if (!talking) return;
             Matcher c = CHOICE.matcher(text);
             if (c.matches()) {
                 if (!right.contains(c.group(2))) return;
-                pad = "ⓐⓑⓒ".indexOf(c.group(1));
+                letter = c.group(1);
                 shown = c.group(2);
             } else if (text.startsWith(" ") && text.endsWith("?")) {
-                reset();
+                clear();
                 right = answer(text.trim());
                 if (right.isEmpty()) shown = "answer not known";
             }
         }
 
+        /** The letters also float above the buttons. */
         @Override
-        void draw(Room room, float partial) {
-            if (pad < 0) return;
-            BlockPos p = room.world(PADS[pad][0], PADS[pad][1], PADS[pad][2]);
-            Draw.box(p, Ui.GREEN);
-            Draw.label(shown, p, 0, Ui.GREEN);
+        void tick(Minecraft mc, Board room) {
+            pad = null;
+            if (letter.isEmpty()) return;
+            for (Entity e : mc.level.entitiesForRendering())
+                if (room.has(e) && tag(e).contains(letter)) pad = new BlockPos(Room.at(e).getX(), Room.at(e).getY() - 1, Room.at(e).getZ());
         }
 
-        @Override void rows(List<Tracker.Row> rows) { if (!shown.isEmpty()) rows.add(Tracker.Row.value("Answer", shown, pad < 0 ? Ui.RED : Ui.GREEN)); }
+        @Override
+        void draw(Board room, float partial) {
+            if (pad == null) return;
+            Draw.box(pad, Ui.GREEN);
+            Draw.label(shown, pad, 0, Ui.GREEN);
+        }
+
+        @Override void rows(List<Tracker.Row> rows) { if (!shown.isEmpty()) rows.add(Tracker.Row.value("Answer", shown, letter.isEmpty() ? Ui.RED : Ui.GREEN)); }
     }
 
     static final class Weirdos extends Puzzle {
@@ -102,28 +114,40 @@ final class SimplePuzzles {
                 Pattern.compile("My chest doesn't have the reward\\. We are all telling the truth\\."), Pattern.compile("My chest has the reward and I'm telling the truth!"),
                 Pattern.compile("At least one of them is lying, and the reward is not in \\w+'s chest!"),
                 Pattern.compile("Both of them are telling the truth\\. Also, \\w+ has the reward in their chest!"));
-        private static final int[][] STANDS = {{13, 69, 24}, {15, 69, 25}, {17, 69, 24}};
         private BlockPos chest;
         private String who = "";
 
-        @Override List<String> rooms() { return List.of("Three-Chests"); }
+        @Override String name() { return "Three Weirdos"; }
+        @Override boolean here(Minecraft mc, Board room) { return !who.isEmpty(); }
         @Override void reset() { chest = null; who = ""; }
 
         static boolean right(String line) { return TRUE.stream().anyMatch(p -> p.matcher(line).matches()); }
 
         @Override
-        void chat(Room room, String text) {
+        void chat(String text) {
             Matcher m = NPC.matcher(text.trim());
             if (!m.matches() || !right(m.group(2))) return;
             who = m.group(1);
-            for (Entity e : Minecraft.getInstance().level.entitiesForRendering()) {
-                if (!name(e).equals(who)) continue;
-                for (int[] s : STANDS) if (room.world(s[0], s[1], s[2]).equals(Room.at(e)) || Math.hypot(room.world(s[0], 0, s[2]).getX() + 0.5 - e.getX(), room.world(s[0], 0, s[2]).getZ() + 0.5 - e.getZ()) < 1)
-                    chest = room.world(s[0] + 1, s[1], s[2]);
+            chest = null;
+        }
+
+        /** Everyone stands next to their own chest. */
+        @Override
+        void tick(Minecraft mc, Board room) {
+            if (chest != null) return;
+            double best = 4;
+            for (Entity e : mc.level.entitiesForRendering()) {
+                if (!room.has(e) || !tag(e).equals(who)) continue;
+                BlockPos at = Room.at(e);
+                for (int x = -3; x <= 3; x++) for (int y = -2; y <= 2; y++) for (int z = -3; z <= 3; z++) {
+                    BlockPos p = new BlockPos(at.getX() + x, at.getY() + y, at.getZ() + z);
+                    double far = Math.hypot(p.getX() + 0.5 - e.getX(), p.getZ() + 0.5 - e.getZ());
+                    if (far < best && Room.block(p).endsWith("chest")) { best = far; chest = p; }
+                }
             }
         }
 
-        @Override void draw(Room room, float partial) { if (chest != null) { Draw.box(chest, Ui.GREEN); Draw.label("Open this one", chest, 0, Ui.GREEN); } }
+        @Override void draw(Board room, float partial) { if (chest != null) { Draw.box(chest, Ui.GREEN); Draw.label("Open this one", chest, 0, Ui.GREEN); } }
         @Override void rows(List<Tracker.Row> rows) { if (!who.isEmpty()) rows.add(Tracker.Row.value("Open the chest of", who, Ui.GREEN)); }
     }
 
@@ -131,16 +155,22 @@ final class SimplePuzzles {
         private static final Pattern HEALTH = Pattern.compile("Blaze .*/([\\d,]+)");
         private List<Entity> order = List.of();
 
-        @Override List<String> rooms() { return List.of("Blaze-Room-1-High", "Blaze-Room-1-Low"); }
+        @Override String name() { return "Higher or Lower"; }
+        @Override boolean here(Minecraft mc, Board room) { return !blazes(mc, room).isEmpty(); }
         @Override void reset() { order = List.of(); }
 
-        @Override
-        void tick(Minecraft mc, Room room) {
+        private static Map<Entity, Integer> blazes(Minecraft mc, Board room) {
             Map<Entity, Integer> health = new HashMap<>();
             for (Entity e : mc.level.entitiesForRendering()) {
-                Matcher m = HEALTH.matcher(name(e));
-                if (m.find() && e.distanceTo(mc.player) < 120) health.put(e, Integer.parseInt(m.group(1).replace(",", "")));
+                Matcher m = HEALTH.matcher(tag(e));
+                if (room.has(e) && m.find()) health.put(e, Integer.parseInt(m.group(1).replace(",", "")));
             }
+            return health;
+        }
+
+        @Override
+        void tick(Minecraft mc, Board room) {
+            Map<Entity, Integer> health = blazes(mc, room);
             List<Entity> sorted = new ArrayList<>(health.keySet());
             sorted.sort(Comparator.comparing(health::get));
             // below the walkway you start with the most health, above it with the least
@@ -149,7 +179,7 @@ final class SimplePuzzles {
         }
 
         @Override
-        void draw(Room room, float partial) {
+        void draw(Board room, float partial) {
             List<Vec3> line = new ArrayList<>();
             int[] colors = {Ui.GREEN, Ui.GOLD, Ui.RED};
             for (int i = 0; i < Math.min(3, order.size()); i++) {
@@ -167,23 +197,30 @@ final class SimplePuzzles {
         private static final int[] COLORS = {Ui.BLUE, Ui.GREEN, Ui.GOLD, Ui.PURPLE, Ui.RED};
         private List<BlockPos[]> beams = List.of();
 
-        @Override List<String> rooms() { return List.of("Creeper-Room"); }
+        @Override String name() { return "Creeper Beams"; }
+        @Override boolean here(Minecraft mc, Board room) {
+            return !room.entities("Creeper").isEmpty() && room.find("sea_lantern", "prismarine").size() >= 6;
+        }
         @Override void reset() { beams = List.of(); }
 
-        private static boolean lamp(BlockPos p) { String b = Room.block(p); return b.equals("sea_lantern") || b.equals("prismarine"); }
-
         @Override
-        void tick(Minecraft mc, Room room) {
+        void tick(Minecraft mc, Board room) {
             if (!beams.isEmpty()) return;
-            for (Entity e : mc.level.entitiesForRendering()) {
-                if (!e.getClass().getSimpleName().equals("Creeper") || !lamp(new BlockPos(Room.at(e).getX(), 74, Room.at(e).getZ()))) continue;
-                int x = Room.at(e).getX(), z = Room.at(e).getZ();
-                List<BlockPos> lamps = new ArrayList<>();
-                for (int a = x - 15; a <= x + 16; a++) for (int y = 68; y <= 86; y++) for (int b = z - 15; b <= z + 16; b++)
-                    if (lamp(new BlockPos(a, y, b))) lamps.add(new BlockPos(a, y, b));
-                beams = pairs(new Vec3(x + 0.5, 75.75, z + 0.5), lamps);
-                return;
-            }
+            List<Entity> creepers = room.entities("Creeper");
+            if (creepers.isEmpty()) return;
+            Entity e = creepers.getFirst();
+            BlockPos under = new BlockPos(Room.at(e).getX(), 0, Room.at(e).getZ());
+            List<BlockPos> lamps = new ArrayList<>();
+            // what the creeper stands on is made of the same blocks
+            for (BlockPos p : room.find("sea_lantern", "prismarine")) if (Math.hypot(p.getX() - under.getX(), p.getZ() - under.getZ()) > 3 && shown(p)) lamps.add(p);
+            beams = pairs(new Vec3(e.getX(), e.getY() + 0.85, e.getZ()), lamps);
+        }
+
+        /** Lamps stick out into the room, unlike blocks inside a wall. */
+        private static boolean shown(BlockPos p) {
+            for (int[] d : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}})
+                if (Room.air(new BlockPos(p.getX() + d[0], p.getY() + d[1], p.getZ() + d[2]))) return true;
+            return false;
         }
 
         /** Pairs of lamps whose beam passes closest to the creeper, each lamp used once. */
@@ -213,7 +250,7 @@ final class SimplePuzzles {
         }
 
         @Override
-        void draw(Room room, float partial) {
+        void draw(Board room, float partial) {
             for (int i = 0; i < beams.size(); i++) {
                 BlockPos a = beams.get(i)[0], b = beams.get(i)[1];
                 if (Room.block(a).equals("prismarine") && Room.block(b).equals("prismarine")) continue;
@@ -227,28 +264,66 @@ final class SimplePuzzles {
     static final class TicTacToe extends Puzzle {
         private BlockPos best;
 
-        @Override List<String> rooms() { return List.of("Tic-Tac-Toe-1"); }
+        @Override String name() { return "Tic Tac Toe"; }
+        @Override boolean here(Minecraft mc, Board room) { return !frames(mc, room).isEmpty() && grid(frames(mc, room), room) != null; }
         @Override void reset() { best = null; }
 
-        @Override
-        void tick(Minecraft mc, Room room) {
-            best = null;
-            char[] board = new char[9];
-            int used = 0;
-            for (Entity e : mc.level.entitiesForRendering()) {
-                if (!(e instanceof ItemFrame frame) || e.distanceTo(mc.player) > 30 || !frame.hasFramedMap()) continue;
-                used++;
-                var map = MapItem.getSavedData(frame.getFramedMapId(frame.getItem()), mc.level);
-                BlockPos p = room.local(Room.at(e));
-                int row = 72 - p.getY(), column = 17 - p.getZ();
-                if (map == null || row < 0 || row > 2 || column < 0 || column > 2) continue;
-                int color = map.colors[64 + 64 * 128] & 255;
-                board[row * 3 + column] = color == 114 ? 'X' : color == 33 ? 'O' : 0;
+        private static Map<BlockPos, ItemFrame> frames(Minecraft mc, Board room) {
+            Map<BlockPos, ItemFrame> out = new HashMap<>();
+            for (Entity e : mc.level.entitiesForRendering()) if (e instanceof ItemFrame f && room.has(e) && f.hasFramedMap()) out.put(Room.at(e), f);
+            return out;
+        }
+
+        /** The nine squares: a map where somebody has played, a button everywhere else. Top left first. */
+        private static BlockPos[] grid(Map<BlockPos, ItemFrame> frames, Board room) {
+            BlockPos one = frames.keySet().iterator().next();
+            List<BlockPos> all = new ArrayList<>(frames.keySet());
+            for (int x = -3; x <= 3; x++) for (int y = -2; y <= 2; y++) for (int z = -3; z <= 3; z++) {
+                BlockPos p = new BlockPos(one.getX() + x, one.getY() + y, one.getZ() + z);
+                if (Room.block(p).endsWith("_button")) all.add(p);
             }
+            int lowX = all.stream().mapToInt(BlockPos::getX).min().getAsInt(), highX = all.stream().mapToInt(BlockPos::getX).max().getAsInt();
+            int lowZ = all.stream().mapToInt(BlockPos::getZ).min().getAsInt(), highZ = all.stream().mapToInt(BlockPos::getZ).max().getAsInt();
+            int high = all.stream().mapToInt(BlockPos::getY).max().getAsInt();
+            boolean alongX = highX - lowX > highZ - lowZ;
+            if (Math.max(highX - lowX, highZ - lowZ) != 2) return null;
+            BlockPos[] out = new BlockPos[9];
+            for (BlockPos p : all) {
+                int row = high - p.getY(), column = alongX ? p.getX() - lowX : p.getZ() - lowZ;
+                if (row > 2) return null;
+                out[row * 3 + column] = p;
+            }
+            return Arrays.stream(out).anyMatch(Objects::isNull) ? null : out;
+        }
+
+        @Override
+        void tick(Minecraft mc, Board room) {
+            best = null;
+            var frames = frames(mc, room);
             // the computer starts, so it's your turn when an odd number is filled in
-            if (used % 2 == 0 || used == 9) return;
+            if (frames.size() % 2 == 0 || frames.size() > 8) return;
+            BlockPos[] grid = grid(frames, room);
+            if (grid == null) return;
+            char[] board = new char[9];
+            for (int i = 0; i < 9; i++) {
+                ItemFrame f = frames.get(grid[i]);
+                var map = f == null ? null : MapItem.getSavedData(f.getFramedMapId(f.getItem()), mc.level);
+                if (f == null) continue;
+                if (map == null) return;
+                board[i] = cross(map.colors);
+            }
             int move = move(board);
-            if (move >= 0) best = room.world(8, 72 - move / 3, 17 - move % 3);
+            if (move >= 0) best = grid[move];
+        }
+
+        /** Compares the middle with where only an X has ink: halfway to a corner. */
+        static char cross(byte[] map) {
+            byte middle = map[64 + 64 * 128];
+            int same = 0;
+            for (int[] p : new int[][] {{52, 52}, {76, 52}, {52, 76}, {76, 76}}) if (map[p[0] + p[1] * 128] == middle) same++;
+            int straight = 0;
+            for (int[] p : new int[][] {{64, 50}, {64, 78}, {50, 64}, {78, 64}}) if (map[p[0] + p[1] * 128] == middle) straight++;
+            return same >= 3 && straight <= 1 ? 'X' : 'O';
         }
 
         /** Your best square. You're O. */
@@ -286,36 +361,46 @@ final class SimplePuzzles {
             return false;
         }
 
-        @Override void draw(Room room, float partial) { if (best != null) { Draw.box(best, Ui.GREEN); Draw.pointer(Room.center(best), Ui.GREEN, partial); } }
+        @Override void draw(Board room, float partial) { if (best != null) { Draw.box(best, Ui.GREEN); Draw.pointer(Room.center(best), Ui.GREEN, partial); } }
     }
 
     static final class Maze extends Puzzle {
-        private static final List<BlockPos> PADS = new ArrayList<>();
-        static {
-            int[][] rows = {{6, 4, 10, 20, 26}, {12, 4, 10, 20, 26}, {14, 4, 10, 20, 26}, {20, 4, 10, 20, 26}, {22, 4, 10, 12, 18, 20, 26}, {28, 4, 10, 12, 18, 20, 26}};
-            for (int[] r : rows) for (int i = 1; i < r.length; i++) PADS.add(new BlockPos(r[i], 69, r[0]));
-        }
+        private static final int APART = 6;
+        private List<BlockPos> pads = List.of();
         private final Set<BlockPos> used = new HashSet<>();
 
-        @Override List<String> rooms() { return List.of("Teleport-Pad-Room"); }
-        @Override void reset() { used.clear(); }
-
+        @Override String name() { return "Teleport Maze"; }
         @Override
-        void teleported(Room room, BlockPos from, BlockPos to) {
-            for (BlockPos end : List.of(from, to)) {
-                BlockPos p = room.local(end);
-                for (BlockPos pad : PADS) if (Math.abs(pad.getX() - p.getX()) <= 1 && Math.abs(pad.getZ() - p.getZ()) <= 1) used.add(pad);
-            }
+        boolean here(Minecraft mc, Board room) {
+            pads = corners(room.find("end_portal_frame"));
+            return pads.size() >= 12;
+        }
+        @Override void reset() { used.clear(); pads = List.of(); }
+
+        /** Every small room has a pad in each corner. The pads you start and finish on stand alone, so they're left out. */
+        static List<BlockPos> corners(List<BlockPos> all) {
+            Set<String> have = new HashSet<>();
+            for (BlockPos p : all) have.add(p.getX() + " " + p.getZ());
+            List<BlockPos> out = new ArrayList<>();
+            for (BlockPos p : all) for (int a : new int[] {-APART, APART}) for (int b : new int[] {-APART, APART})
+                if (!out.contains(p) && have.contains(p.getX() + a + " " + p.getZ()) && have.contains(p.getX() + " " + (p.getZ() + b)) && have.contains(p.getX() + a + " " + (p.getZ() + b))) out.add(p);
+            return out;
         }
 
-        private List<BlockPos> left() { return PADS.stream().filter(p -> !used.contains(p)).toList(); }
+        @Override
+        void teleported(Board room, BlockPos from, BlockPos to) {
+            for (BlockPos end : List.of(from, to)) for (BlockPos pad : pads)
+                if (Math.abs(pad.getX() - end.getX()) <= 1 && Math.abs(pad.getZ() - end.getZ()) <= 1) used.add(pad);
+        }
+
+        private List<BlockPos> left() { return pads.stream().filter(p -> !used.contains(p)).toList(); }
 
         @Override
-        void draw(Room room, float partial) {
-            for (BlockPos p : used) Draw.box(room.world(p), Ui.RED);
+        void draw(Board room, float partial) {
+            for (BlockPos p : used) Draw.box(p, Ui.RED);
             if (left().size() != 1) return;
-            Draw.box(room.world(left().getFirst()), Ui.GREEN);
-            Draw.pointer(Room.center(room.world(left().getFirst())), Ui.GREEN, partial);
+            Draw.box(left().getFirst(), Ui.GREEN);
+            Draw.pointer(Room.center(left().getFirst()), Ui.GREEN, partial);
         }
 
         @Override void rows(List<Tracker.Row> rows) { rows.add(Tracker.Row.value("Pads not tried", left().size() + ", avoid red", Ui.GREEN)); }

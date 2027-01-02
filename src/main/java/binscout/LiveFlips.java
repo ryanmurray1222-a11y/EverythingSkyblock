@@ -86,7 +86,7 @@ final class LiveFlips implements Runnable {
       long now = System.currentTimeMillis();
       this.listings = Prices.listings();
 
-      List<Flips.BinFlip> found = Prices.evaluate(this.listings.values(), settings, 12);
+      List<Flips.BinFlip> found = Prices.evaluate(this.listings.values(), settings);
       flips = found;
       updated = System.currentTimeMillis();
       if (now - this.lastCrafts > 300000L) {

@@ -28,8 +28,7 @@ final class BloodRush {
     /** The Watcher talks once the blood room is open. */
     void opened() { opened = true; line.clear(); target = ""; }
 
-    void tick(Minecraft mc, Room room) {
-        if (room != null && room.type().equals("BLOOD")) opened = true;
+    void tick(Minecraft mc) {
         key = null;
         if (opened) { line.clear(); return; }
         for (Entity e : mc.level.entitiesForRendering()) {

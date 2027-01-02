@@ -56,8 +56,7 @@ Disputed NPC positions and reward numbers were checked against https://hypixelsk
 
 ## Services used while playing
 
-Auction prices are provided by SkyCofl, https://sky.coflnet.com. Its free API is for personal use, and its data may not
-be redistributed or resold. Bazaar prices come from the Hypixel Public API, https://api.hypixel.net.
+Auction and bazaar prices come from the Hypixel Public API, https://api.hypixel.net.
 
 ## Consulted, but not included
 

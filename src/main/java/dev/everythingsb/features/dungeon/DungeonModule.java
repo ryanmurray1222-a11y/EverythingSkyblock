@@ -1,11 +1,14 @@
 package dev.everythingsb.features.dungeon;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.everythingsb.core.*;
 import dev.everythingsb.core.Module;
 import dev.everythingsb.util.*;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -28,6 +31,9 @@ public class DungeonModule implements Module, Tracker {
     private Object world;
     private Room room;
     private Puzzle puzzle;
+    /** The puzzle room you're in, and how often it has been looked at. */
+    private Board board;
+    private int looks;
     private BlockPos before;
     private int ticks, found = -1, total = -1;
     private boolean frames = true;
@@ -43,6 +49,10 @@ public class DungeonModule implements Module, Tracker {
     public void init() {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (on() && player == Minecraft.getInstance().player) guard("click", () -> clicked(hit.getBlockPos()));
+            return InteractionResult.PASS;
+        });
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, side) -> {
+            if (on() && player == Minecraft.getInstance().player) guard("click", () -> routes.attacked(pos, held()));
             return InteractionResult.PASS;
         });
         LevelExtractionEvents.END_EXTRACTION.register(context -> {
@@ -65,10 +75,31 @@ public class DungeonModule implements Module, Tracker {
         }
     }
 
+    private static String held() { return Stacks.id(Minecraft.getInstance().player.getMainHandItem()); }
+
     private void clicked(BlockPos p) {
-        routes.clicked(p);
+        routes.clicked(p, held());
         boss.clicked(p);
-        if (puzzle != null && room != null) puzzle.clicked(room, p);
+        if (puzzle != null && board != null) puzzle.clicked(board, p);
+    }
+
+    /** Looks for a puzzle a few times after you walk in, because parts of it can appear late. */
+    private void recognise(Minecraft mc) {
+        if (scanner.board != board) {
+            board = scanner.board;
+            looks = 0;
+            if (puzzle != null) puzzle.reset();
+            puzzle = null;
+        }
+        if (board == null) return;
+        // these two start when somebody talks, however long you've been here
+        if (puzzle == null) for (Puzzle p : puzzles) if ((p.name().equals("Quiz") || p.name().equals("Three Weirdos")) && p.here(mc, board)) puzzle = p;
+        if (puzzle == null && looks < 10 && ticks % 20 == 0) {
+            looks++;
+            board.scan();
+            for (Puzzle p : puzzles) if (puzzle == null && p.here(mc, board)) puzzle = p;
+        }
+        if (puzzle != null && room != null && !room.name().equals(puzzle.name()) && room.name().matches("Room \\d+")) { room.entry().name = puzzle.name(); Book.changed(); }
     }
 
     @Override
@@ -77,9 +108,11 @@ public class DungeonModule implements Module, Tracker {
             world = mc.level;
             scanner.reset(); routes.forget(); blood.reset(); boss.reset();
             puzzles.forEach(Puzzle::reset);
-            room = null; puzzle = null; before = null; found = total = -1;
+            Book.save();
+            board = null; room = null; puzzle = null; before = null; found = total = -1;
         }
         if (!on()) return;
+        Book.load();
         Data.load();
         ticks++;
         while (Keys.ROUTE_NEXT.consumeClick()) routes.move(1);
@@ -88,27 +121,28 @@ public class DungeonModule implements Module, Tracker {
         if (scanner.current != room) {
             room = scanner.current;
             found = total = -1;
-            puzzle = room == null ? null : puzzles.stream().filter(p -> p.rooms().contains(room.name())).findFirst().orElse(null);
         }
-        if (c().dungeonRoutes) guard("route", () -> { routes.enter(room); routes.tick(); });
+        if (c().dungeonRoutes) guard("route", () -> { routes.enter(room); routes.tick(mc); });
+        guard("puzzle", () -> recognise(mc));
+        if (ticks % 600 == 0) Book.save();
         BlockPos now = Room.at(mc.player);
         if (puzzle != null && before != null && Math.hypot(now.getX() - before.getX(), now.getZ() - before.getZ()) > 3) {
             BlockPos from = before;
-            guard("puzzle", () -> puzzle.teleported(room, from, now));
+            guard("puzzle", () -> puzzle.teleported(board, from, now));
         }
         before = now;
         if (ticks % 5 == 0) {
-            if (puzzle != null && c().dungeonPuzzles) guard("puzzle", () -> puzzle.tick(mc, room));
-            guard("boss", () -> boss.tick(mc, room));
+            if (puzzle != null && c().dungeonPuzzles) guard("puzzle", () -> puzzle.tick(mc, board));
+            guard("boss", () -> boss.tick(mc, Scanner.outside(mc)));
         }
-        if (ticks % 10 == 0 && c().dungeonBlood) guard("blood rush", () -> blood.tick(mc, room));
+        if (ticks % 10 == 0 && c().dungeonBlood) guard("blood rush", () -> blood.tick(mc));
         if (!frames) guard("drawing", () -> draw(1));
     }
 
     private void draw(float partial) {
         if (c().dungeonRoutes && room != null) routes.draw(partial);
         if (c().dungeonBlood) blood.draw(partial);
-        if (puzzle != null && room != null && c().dungeonPuzzles) puzzle.draw(room, partial);
+        if (puzzle != null && board != null && c().dungeonPuzzles) puzzle.draw(board, partial);
         boss.draw(partial);
     }
 
@@ -120,16 +154,16 @@ public class DungeonModule implements Module, Tracker {
             Matcher m = SECRETS.matcher(text);
             if (!m.find()) return;
             int n = Integer.parseInt(m.group(1));
-            if (found >= 0 && n > found && Integer.parseInt(m.group(2)) == total) routes.counted();
+            if (c().dungeonRoutes && found >= 0 && n > found && Integer.parseInt(m.group(2)) == total) routes.counted(total);
             found = n;
             total = Integer.parseInt(m.group(2));
             return;
         }
         if (text.startsWith("[BOSS] The Watcher:") || text.equals("The BLOOD DOOR has been opened!")) blood.opened();
-        if (puzzle != null && room != null && c().dungeonPuzzles) guard("puzzle", () -> puzzle.chat(room, text));
+        if (c().dungeonPuzzles) for (Puzzle p : puzzles) guard("puzzle", () -> p.chat(text));
     }
 
-    @Override public String trackerTitle() { return room == null ? "Dungeon" : room.name().replaceAll("[-_]", " ").replaceAll(" \\d+$", ""); }
+    @Override public String trackerTitle() { return room == null ? "Dungeon" : room.name(); }
     @Override public String headerText() { return total < 0 ? "" : found + "/" + total + " secrets"; }
     @Override public int accent() { return Ui.PURPLE; }
     @Override public Config.HudPos hudPos() { return c().dungeonHud; }
@@ -151,7 +185,20 @@ public class DungeonModule implements Module, Tracker {
         return rows;
     }
 
-    @Override public void commands(LiteralArgumentBuilder<FabricClientCommandSource> node) { node.executes(x -> { Menu.open("Dungeons"); return 1; }); }
+    @Override
+    public void shutdown() { routes.forget(); Book.save(); }
+
+    @Override
+    public void commands(LiteralArgumentBuilder<FabricClientCommandSource> node) {
+        node.executes(x -> { Menu.open("Dungeons"); return 1; });
+        node.then(ClientCommands.literal("name").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(x -> {
+            if (room == null) { Commands.say("Stand in a dungeon room first."); return 0; }
+            room.entry().name = StringArgumentType.getString(x, "name").trim();
+            Book.changed();
+            Commands.say("This room is called " + room.name() + " from now on.");
+            return 1;
+        })));
+    }
 
     @Override
     public List<Page> pages() {
@@ -159,8 +206,12 @@ public class DungeonModule implements Module, Tracker {
             Config c = c();
             ui.header("Secrets");
             ui.toggle("Secret routes", c.dungeonRoutes, () -> c.dungeonRoutes = !c.dungeonRoutes);
-            ui.button("Routes made by", c.dungeonOtherRoutes ? "3ppopka" : "FlameOfWar", () -> c.dungeonOtherRoutes = !c.dungeonOtherRoutes);
+            ui.toggle("Record routes and secrets while you play", c.dungeonRecord, () -> c.dungeonRecord = !c.dungeonRecord);
+            ui.button("Route set", c.dungeonOtherRoutes ? "2" : "1", () -> c.dungeonOtherRoutes = !c.dungeonOtherRoutes);
             ui.toggle("Also show every other secret", c.dungeonAllSecrets, () -> c.dungeonAllSecrets = !c.dungeonAllSecrets);
+            ui.note("Play a room and your way through it is saved. A run with more secrets, or the same in less time, replaces it. Each room has two sets. "
+                    + "/se dungeon name gives the room you're in a name.");
+            ui.button("Forget this room's route", room == null ? "no room" : room.name(), routes::clear);
             ui.note("Green line: walk. Purple: etherwarp here. Gold: break with the Dungeonbreaker. Red: Superboom. Blue: click. Green box: the secret. "
                     + "It moves on by itself. Keys to skip or go back are under Options > Controls.");
             ui.header("Blood rush");
@@ -171,11 +222,9 @@ public class DungeonModule implements Module, Tracker {
             ui.note("Quiz, Three Weirdos, Blaze, Creeper Beams, Water Board, Ice Fill, Ice Path, Tic Tac Toe, Teleport Maze and Boulder.");
             ui.header("Right now");
             ui.line("Room", room == null ? "none recognised" : room.name(), Ui.WHITE);
-            ui.line("Data still missing", !Place.dungeon && Data.missing().length() > 30 ? "loads in a dungeon" : Data.missing().isEmpty() ? "nothing" : Data.missing(), Ui.WHITE);
+            ui.line("Puzzle", puzzle == null ? "none" : puzzle.name(), Ui.WHITE);
+            ui.line("Rooms learned", String.valueOf(Book.rooms()), Ui.WHITE);
             if (!scanner.problem.isEmpty() || !problem.isEmpty()) ui.note("Problem: " + scanner.problem + " " + problem);
-            ui.header("Thanks to");
-            ui.note("Secret Routes Mod (yourboykyle, wyannnnn, FlameOfWar, 3ppopka and others) and Dungeon Rooms Mod (Quantizr) for rooms and routes, "
-                    + "Odin for room fingerprints, and Skyblocker for water board timings and puzzle positions.");
         }));
     }
 }

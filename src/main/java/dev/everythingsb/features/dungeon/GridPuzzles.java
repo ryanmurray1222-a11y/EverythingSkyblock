@@ -1,6 +1,5 @@
 package dev.everythingsb.features.dungeon;
 
-import com.google.gson.JsonElement;
 import dev.everythingsb.core.Tracker;
 import dev.everythingsb.core.Ui;
 import net.minecraft.client.Minecraft;
@@ -10,28 +9,62 @@ import net.minecraft.world.phys.Vec3;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
-/** Puzzles on a board: ice fill, ice path, boulder and the water board. */
+/** Puzzles on a board: ice fill, ice path and boulder. */
 final class GridPuzzles {
     static List<Puzzle> all() { return List.of(new IceFill(), new IcePath(), new Boulder(), new Water()); }
 
     static final class IceFill extends Puzzle {
-        /** Near left corner of each board, and its size. */
-        private static final int[][] BOARDS = {{16, 70, 9, 3}, {17, 71, 16, 5}, {18, 72, 25, 7}};
+        private record Ice(int right, int y, int ahead, int size) {}
+        /** The three boards, from the door on. right and ahead are the corner nearest the door. */
+        private List<Ice> boards = List.of();
         private final boolean[][][] seen = new boolean[3][][];
         private final List<List<int[]>> paths = new ArrayList<>(List.of(List.of(), List.of(), List.of()));
 
-        @Override List<String> rooms() { return List.of("Ice-Path"); }
-        @Override void reset() { Arrays.fill(seen, null); for (int i = 0; i < 3; i++) paths.set(i, List.of()); }
+        @Override String name() { return "Ice Fill"; }
+        @Override
+        boolean here(Minecraft mc, Board room) {
+            List<Ice> found = new ArrayList<>();
+            for (List<BlockPos> patch : patches(room.find("ice", "packed_ice", "blue_ice"))) {
+                var right = patch.stream().mapToInt(room::right).summaryStatistics();
+                var ahead = patch.stream().mapToInt(room::ahead).summaryStatistics();
+                int size = right.getMax() - right.getMin() + 1;
+                if (size == ahead.getMax() - ahead.getMin() + 1 && (size == 3 || size == 5 || size == 7)) found.add(new Ice(right.getMin(), patch.getFirst().getY() + 1, ahead.getMin(), size));
+            }
+            found.sort(Comparator.comparingInt(Ice::size));
+            if (found.size() != 3 || found.get(0).size() != 3 || found.get(1).size() != 5 || found.get(2).size() != 7) return false;
+            boards = found;
+            return true;
+        }
+
+        /** Blocks that touch each other at the same height. */
+        static List<List<BlockPos>> patches(List<BlockPos> all) {
+            Set<BlockPos> left = new LinkedHashSet<>(all);
+            List<List<BlockPos>> out = new ArrayList<>();
+            while (!left.isEmpty()) {
+                BlockPos first = left.iterator().next();
+                left.remove(first);
+                List<BlockPos> patch = new ArrayList<>(List.of(first));
+                for (int i = 0; i < patch.size(); i++) for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                    BlockPos p = new BlockPos(patch.get(i).getX() + d[0], first.getY(), patch.get(i).getZ() + d[1]);
+                    if (left.remove(p)) patch.add(p);
+                }
+                out.add(patch);
+            }
+            return out;
+        }
+        @Override void reset() { boards = List.of(); Arrays.fill(seen, null); for (int i = 0; i < 3; i++) paths.set(i, List.of()); }
 
         @Override
-        void tick(Minecraft mc, Room room) {
-            for (int i = 0; i < 3; i++) {
-                int[] b = BOARDS[i];
-                boolean[][] now = new boolean[b[3]][b[3]];
+        void tick(Minecraft mc, Board room) {
+            for (int i = 0; i < boards.size(); i++) {
+                Ice b = boards.get(i);
+                int n = b.size();
+                boolean[][] now = new boolean[n][n];
                 boolean ready = true;
-                for (int row = 0; row < b[3]; row++) for (int col = 0; col < b[3]; col++) {
-                    if (Room.air(room.world(b[0] - col, b[1] - 1, b[2] - row))) ready = false;
-                    now[row][col] = !Room.air(room.world(b[0] - col, b[1], b[2] - row));
+                for (int row = 0; row < n; row++) for (int col = 0; col < n; col++) {
+                    BlockPos p = at(room, b, row, col);
+                    if (Room.air(new BlockPos(p.getX(), p.getY() - 1, p.getZ()))) ready = false;
+                    now[row][col] = !Room.air(p);
                 }
                 if (!ready || Arrays.deepEquals(now, seen[i])) continue;
                 seen[i] = now;
@@ -39,6 +72,8 @@ final class GridPuzzles {
                 CompletableFuture.supplyAsync(() -> fill(now)).thenAccept(path -> paths.set(board, path));
             }
         }
+
+        private static BlockPos at(Board room, Ice b, int row, int col) { return room.at(b.right() + col, b.y(), b.ahead() + b.size() - 1 - row); }
 
         /** A walk over every free square, from the middle of the last row to the middle of the first. */
         static List<int[]> fill(boolean[][] wall) {
@@ -68,10 +103,10 @@ final class GridPuzzles {
         }
 
         @Override
-        void draw(Room room, float partial) {
-            for (int i = 0; i < 3; i++) {
+        void draw(Board room, float partial) {
+            for (int i = 0; i < boards.size(); i++) {
                 List<Vec3> line = new ArrayList<>();
-                for (int[] p : paths.get(i)) line.add(room.middle(BOARDS[i][0] - p[1], BOARDS[i][1], BOARDS[i][2] - p[0]).add(0, -0.4, 0));
+                for (int[] p : paths.get(i)) line.add(Room.center(at(room, boards.get(i), p[0], p[1])).add(0, -0.4, 0));
                 Draw.path(line, Ui.GREEN, 5);
             }
         }
@@ -80,24 +115,49 @@ final class GridPuzzles {
     static final class IcePath extends Puzzle {
         private List<int[]> path = List.of();
         private BlockPos last;
+        /** The corner nearest the door, of a field 17 by 17 that's centred left to right. */
+        private int y, near = NONE;
+        private static final int NONE = 99;
 
-        @Override List<String> rooms() { return List.of("Ice-Silverfish-Room"); }
-        @Override void reset() { path = List.of(); last = null; }
+        @Override String name() { return "Ice Path"; }
+        @Override
+        boolean here(Minecraft mc, Board room) {
+            List<Entity> fish = room.entities("Silverfish");
+            if (fish.isEmpty()) return false;
+            BlockPos p = Room.at(fish.getFirst());
+            near = near(room, p);
+            y = p.getY();
+            return near != NONE;
+        }
+        @Override void reset() { path = List.of(); last = null; near = NONE; }
+
+        /** Follows the open squares from the silverfish. The way out is narrow, so wide rows belong to the field. */
+        private static int near(Board room, BlockPos fish) {
+            Set<Integer> seen = new HashSet<>();
+            Deque<int[]> todo = new ArrayDeque<>(List.of(new int[] {room.right(fish), room.ahead(fish)}));
+            int low = NONE, high = -NONE;
+            while (!todo.isEmpty()) {
+                int[] p = todo.poll();
+                if (Math.abs(p[0]) > 8 || Math.abs(p[1]) > 15 || !seen.add(p[0] * 100 + p[1]) || !Room.air(room.at(p[0], fish.getY(), p[1]))) continue;
+                if (Math.abs(p[0]) > 2) { low = Math.min(low, p[1]); high = Math.max(high, p[1]); }
+                for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) todo.add(new int[] {p[0] + d[0], p[1] + d[1]});
+            }
+            // a wall along one edge can hide a row, so the far edge counts too
+            return high - low == 16 ? low : high - low == 15 || high - low == 14 ? high - 16 : NONE;
+        }
 
         @Override
-        void tick(Minecraft mc, Room room) {
-            for (Entity e : mc.level.entitiesForRendering()) {
-                if (!e.getClass().getSimpleName().equals("Silverfish") || e.distanceTo(mc.player) > 40) continue;
-                BlockPos p = room.local(Room.at(e));
-                if (p.equals(last)) return;
-                int row = 24 - p.getZ(), col = 23 - p.getX();
-                if (row < 0 || col < 0 || row > 16 || col > 16) return;
-                boolean[][] wall = new boolean[17][17];
-                for (int r = 0; r < 17; r++) for (int c = 0; c < 17; c++) wall[r][c] = !Room.air(room.world(23 - c, 67, 24 - r));
-                last = p;
-                path = slide(wall, row, col);
-                return;
-            }
+        void tick(Minecraft mc, Board room) {
+            List<Entity> fish = room.entities("Silverfish");
+            if (fish.isEmpty()) return;
+            BlockPos p = Room.at(fish.getFirst());
+            if (p.equals(last)) return;
+            int row = near + 16 - room.ahead(p), col = room.right(p) + 8;
+            if (row < 0 || col < 0 || row > 16 || col > 16) return;
+            boolean[][] wall = new boolean[17][17];
+            for (int r = 0; r < 17; r++) for (int c = 0; c < 17; c++) wall[r][c] = !Room.air(room.at(c - 8, y, near + 16 - r));
+            last = p;
+            path = slide(wall, row, col);
         }
 
         /** Fewest pushes to the exit in the middle of the first row. It slides until something stops it. */
@@ -122,9 +182,9 @@ final class GridPuzzles {
         }
 
         @Override
-        void draw(Room room, float partial) {
+        void draw(Board room, float partial) {
             List<Vec3> line = new ArrayList<>();
-            for (int[] p : path) line.add(room.middle(23 - p[1], 67, 24 - p[0]));
+            for (int[] p : path) line.add(room.middle(p[1] - 8, y, near + 16 - p[0]));
             Draw.path(line, Ui.GREEN, 5);
         }
         @Override void rows(List<Tracker.Row> rows) { if (path.size() > 1) rows.add(Tracker.Row.value("Pushes left", String.valueOf(path.size() - 1), Ui.GREEN)); }
@@ -134,16 +194,29 @@ final class GridPuzzles {
         private long seen = -1;
         private List<int[]> path = List.of();
         private BlockPos button;
+        private int y;
 
-        @Override List<String> rooms() { return List.of("Boxes-Room"); }
+        @Override String name() { return "Boulder"; }
+        /** Seven by seven squares around the middle of the room, three blocks apart. */
+        private static BlockPos at(Board room, int y, int row, int col) { return room.at(3 * col - 9, y, 9 - 3 * row); }
+        private static boolean box(BlockPos p) { String b = Room.block(p); return b.equals("birch_planks") || b.equals("jungle_planks"); }
+        @Override
+        boolean here(Minecraft mc, Board room) {
+            int most = 0;
+            for (int h = 60; h <= 75; h++) {
+                int n = 0;
+                for (int r = 0; r < 7; r++) for (int c = 0; c < 7; c++) if (box(at(room, h, r, c))) n++;
+                if (n > most) { most = n; y = h; }
+            }
+            return most >= 8 && !room.find("stone_button").isEmpty();
+        }
         @Override void reset() { seen = -1; path = List.of(); button = null; }
 
         @Override
-        void tick(Minecraft mc, Room room) {
+        void tick(Minecraft mc, Board room) {
             long boxes = 0;
             for (int r = 0; r < 7; r++) for (int c = 0; c < 7; c++) {
-                String b = Room.block(room.world(24 - 3 * c, 65, 24 - 3 * r));
-                if (b.equals("birch_planks") || b.equals("jungle_planks")) boxes |= 1L << r * 7 + c;
+                if (box(at(room, y, r, c))) boxes |= 1L << r * 7 + c;
             }
             if (boxes != seen) {
                 seen = boxes;
@@ -152,10 +225,12 @@ final class GridPuzzles {
             }
             button = null;
             List<int[]> now = path;
-            for (int i = 1; i < now.size() && button == null; i++) for (int s = 0; s <= 3 && button == null; s++) {
-                int[] a = now.get(i - 1), b = now.get(i);
-                BlockPos p = room.world(24 - 3 * a[1] - (b[1] - a[1]) * s, 65, 24 - 3 * a[0] - (b[0] - a[0]) * s);
-                if (Room.block(p).equals("stone_button")) button = p;
+            for (int i = 1; i < now.size() && button == null; i++) {
+                BlockPos a = at(room, y, now.get(i - 1)[0], now.get(i - 1)[1]), b = at(room, y, now.get(i)[0], now.get(i)[1]);
+                for (int s = 0; s <= 3 && button == null; s++) for (int h = -1; h <= 1; h++) {
+                    BlockPos p = new BlockPos(a.getX() + (b.getX() - a.getX()) / 3 * s, y + h, a.getZ() + (b.getZ() - a.getZ()) / 3 * s);
+                    if (Room.block(p).equals("stone_button")) button = p;
+                }
             }
         }
 
@@ -191,111 +266,11 @@ final class GridPuzzles {
         }
 
         @Override
-        void draw(Room room, float partial) {
+        void draw(Board room, float partial) {
             List<Vec3> line = new ArrayList<>();
-            for (int[] p : path) line.add(room.middle(24 - 3 * p[1], 64, 24 - 3 * p[0]));
+            for (int[] p : path) line.add(Room.center(at(room, y, p[0], p[1])).add(0, -1, 0));
             Draw.path(line, Ui.GOLD, 5);
             if (button != null) { Draw.box(button, Ui.GREEN); Draw.label("Click", button, 0, Ui.GREEN); }
-        }
-    }
-
-    /** Opens all three doors with one flow. The timings come from Skyblocker. */
-    static final class Water extends Puzzle {
-        private static final Map<String, int[]> LEVERS = new LinkedHashMap<>();
-        /** A block that's there at the start of each of the four boards, seen from the water's entrance. Gone means the lever was used. */
-        private static final Map<String, int[][]> FIRST = Map.of(
-                "coal", new int[][] {{0, -2, 0}, {2, -1, 1}, null, {5, -1, 0}}, "gold", new int[][] {{1, -1, 0}, {3, -2, 0}, {-4, -1, 1}, {1, 0, 0}},
-                "quartz", new int[][] {{1, -4, 1}, {-1, 0, 0}, {1, 0, 0}, {-1, 0, 1}}, "diamond", new int[][] {{0, -5, 1}, {-2, -1, 0}, {-1, 0, 1}, {-3, -4, 1}},
-                "emerald", new int[][] {{-1, -10, 1}, {1, 0, 1}, {-6, 0, 0}, {1, -4, 0}}, "terracotta", new int[][] {{-1, -1, 1}, {0, -3, 1}, null, {-4, -5, 1}});
-        static {
-            LEVERS.put("coal", new int[] {20, 61, 10}); LEVERS.put("gold", new int[] {20, 61, 15}); LEVERS.put("quartz", new int[] {20, 61, 20});
-            LEVERS.put("diamond", new int[] {10, 61, 20}); LEVERS.put("emerald", new int[] {10, 61, 15}); LEVERS.put("terracotta", new int[] {10, 61, 10});
-            LEVERS.put("water", new int[] {15, 60, 5});
-        }
-
-        private Map<String, List<Double>> left = Map.of();
-        private long started;
-        private String problem = "";
-
-        @Override List<String> rooms() { return List.of("Water Puzzle"); }
-        @Override void reset() { left = Map.of(); started = 0; problem = ""; }
-
-        private static String material(String lever) { return lever.equals("terracotta") ? "terracotta" : lever + "_block"; }
-
-        /** 1 to 4, told apart by the two blocks beside the entrance. */
-        private static int board(Room room) {
-            Set<String> near = new HashSet<>();
-            for (int x = 14; x <= 16; x++) for (int y = 77; y <= 78; y++) for (int z = 26; z <= 27; z++) near.add(room.block(x, y, z));
-            boolean gold = near.contains("gold_block"), quartz = near.contains("quartz_block");
-            return gold && near.contains("terracotta") ? 1 : near.contains("emerald_block") && quartz ? 2 : quartz && near.contains("diamond_block") ? 3 : gold && quartz ? 4 : 0;
-        }
-
-        @Override
-        void tick(Minecraft mc, Room room) {
-            if (!left.isEmpty()) return;
-            int board = board(room);
-            StringBuilder doors = new StringBuilder();
-            for (int i = 0; i < 5; i++) if (!Room.air(room.world(15, 57, 19 - i))) doors.append(i);
-            var all = Data.object("water");
-            if (doors.isEmpty()) { problem = ""; return; }
-            for (int x = 6; x <= 24; x++) for (int y = 58; y <= 81; y++) if (room.block(x, y, 26).equals("water")) { problem = "Wait for the water to drain"; return; }
-            problem = board == 0 ? "Board not recognised" : all.size() == 0 ? "Timings not downloaded" : doors.length() != 3 ? "Needs exactly three closed doors" : "";
-            if (!problem.isEmpty()) return;
-            var times = all.getAsJsonObject(String.valueOf(board)).getAsJsonObject(doors.toString());
-            Map<String, List<Double>> plan = new LinkedHashMap<>();
-            for (String lever : LEVERS.keySet()) {
-                List<Double> list = new ArrayList<>();
-                if (times.has(lever)) for (JsonElement t : times.getAsJsonArray(lever)) list.add(t.getAsDouble());
-                int[] first = lever.equals("water") ? null : FIRST.get(lever)[board - 1];
-                // a lever that's already flipped has to go back first
-                if (first != null && !room.block(15 + first[0], 78 + first[1], 26 + first[2]).equals(material(lever))) {
-                    if (!list.isEmpty() && list.getFirst() == 0) list.removeFirst();
-                    else list.addFirst(0.0);
-                }
-                plan.put(lever, list);
-            }
-            left = plan;
-        }
-
-        @Override
-        void clicked(Room room, BlockPos at) {
-            LEVERS.forEach((lever, p) -> {
-                if (!room.world(p[0], p[1], p[2]).equals(at)) return;
-                if (lever.equals("water") && started == 0) started = System.currentTimeMillis();
-                if (left.containsKey(lever) && !left.get(lever).isEmpty()) left.get(lever).removeFirst();
-            });
-        }
-
-        private double now() { return started == 0 ? 0 : (System.currentTimeMillis() - started) / 1000.0; }
-
-        /** The lever to use next. Water goes last of the ones at the start. */
-        private String next() {
-            return left.entrySet().stream().filter(e -> !e.getValue().isEmpty())
-                    .min(Comparator.comparingDouble(e -> e.getValue().getFirst() + (e.getKey().equals("water") ? 0.01 : 0))).map(Map.Entry::getKey).orElse(null);
-        }
-
-        @Override
-        void draw(Room room, float partial) {
-            String next = next();
-            if (next == null) return;
-            int[] n = LEVERS.get(next);
-            Draw.pointer(room.middle(n[0], n[1], n[2]), Ui.GREEN, partial);
-            left.forEach((lever, times) -> {
-                int[] p = LEVERS.get(lever);
-                BlockPos at = room.world(p[0], p[1], p[2]);
-                for (int i = 0; i < times.size(); i++) {
-                    double wait = times.get(i) - now();
-                    Draw.label(wait <= 0.05 ? "CLICK" : String.format("%.1fs", wait), at, i, wait <= 0.05 ? Ui.GREEN : Ui.GOLD);
-                }
-                if (lever.equals(next)) Draw.box(at, Ui.GREEN);
-            });
-        }
-
-        @Override
-        void rows(List<Tracker.Row> rows) {
-            if (!problem.isEmpty()) rows.add(Tracker.Row.tip(problem));
-            String next = next();
-            if (next != null) rows.add(Tracker.Row.value("Next lever", next, Ui.GREEN));
         }
     }
 }

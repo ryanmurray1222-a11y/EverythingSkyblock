@@ -1,5 +1,5 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT' }
-version = '7.1.0'
+version = '7.3.0'
 group = 'dev.everythingsb'
 dependencies {
     minecraft "com.mojang:minecraft:26.3"
